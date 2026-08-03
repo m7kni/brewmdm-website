@@ -30,11 +30,11 @@ class SiteContractTests(unittest.TestCase):
         self.assertIn('pattern = "brewmdm.io"', worker)
         self.assertEqual(worker.count("custom_domain = true"), 2)
 
-    def test_cloudflare_workers_builds_owns_production_deployment(self) -> None:
+    def test_source_ci_does_not_contain_production_deployment_credentials(self) -> None:
         self.assertFalse((ROOT / ".github" / "workflows" / "deploy.yml").exists())
         readme = (ROOT / "README.md").read_text()
 
-        self.assertIn("Cloudflare Workers Builds", readme)
+        self.assertIn("CLOUDFLARE_API_TOKEN", readme)
 
     def test_zensical_build_generates_a_landing_and_404_page(self) -> None:
         shutil.rmtree(ROOT / "site", ignore_errors=True)

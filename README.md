@@ -17,11 +17,11 @@ python -m unittest discover -s tests -v
 
 ## Deployment
 
-Cloudflare Workers Builds deploys the `main` branch. Its production trigger runs:
+The production Worker serves `brewmdm.app` and `brewmdm.io` as Cloudflare Custom Domains. Deploy a verified build with:
 
 ```sh
 python -m pip install . && zensical build --clean -f zensical.toml
 npx wrangler deploy --config wrangler.toml
 ```
 
-`wrangler.toml` maps the Worker directly to `brewmdm.app` and `brewmdm.io` as Cloudflare Custom Domains. GitHub Actions validates source and build output only; it does not hold Cloudflare deployment credentials.
+GitHub Actions validates source and build output only. To enable the same `cloudflare/wrangler-action` deployment pattern as the m7kni site, add a narrowly scoped `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` to this repository; do not use a Global API Key for CI.
