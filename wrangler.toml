@@ -1,0 +1,18 @@
+name = "brewmdm-website"
+compatibility_date = "2026-08-03"
+workers_dev = true
+
+[assets]
+directory = "./site"
+not_found_handling = "404-page"
+
+[[routes]]
+pattern = "brewmdm.app"
+custom_domain = true
+
+[[routes]]
+pattern = "brewmdm.io"
+custom_domain = true
+
+[observability.logs]
+enabled = true

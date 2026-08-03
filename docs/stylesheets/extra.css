@@ -1,0 +1,90 @@
+:root {
+  --brew-paper: #f8f4ec;
+  --brew-ink: #1e2c27;
+  --brew-muted: #64706a;
+  --brew-line: #d9ded4;
+  --brew-green: #2f5e4e;
+  --brew-moss: #94a887;
+  --brew-gold: #dc9d2f;
+  --brew-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: var(--brew-paper);
+  --md-primary-fg-color: var(--brew-paper);
+  --md-primary-bg-color: var(--brew-ink);
+  --md-typeset-a-color: var(--brew-green);
+}
+
+[data-md-color-scheme="slate"] {
+  --brew-paper: #17211e;
+  --brew-ink: #eef1e8;
+  --brew-muted: #b4bdb3;
+  --brew-line: #33443c;
+  --brew-green: #9ac7aa;
+  --brew-moss: #658c76;
+  --md-default-bg-color: var(--brew-paper);
+  --md-primary-fg-color: var(--brew-paper);
+  --md-primary-bg-color: var(--brew-ink);
+  --md-typeset-a-color: var(--brew-green);
+}
+
+body, .md-typeset { font-family: var(--brew-sans); }
+.md-header, .md-tabs, .md-sidebar, .md-footer, .md-search, .md-content__button, .md-content__inner > h1 { display: none; }
+.md-main__inner { margin: 0; }
+.md-content { max-width: none; }
+.md-content__inner { margin: 0; padding: 0; }
+.md-content__inner::before { display: none; }
+
+.brew-landing {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 100vh;
+  overflow: hidden;
+  isolation: isolate;
+  padding: clamp(2rem, 7vw, 6rem) clamp(1.5rem, 10vw, 11rem) 2rem;
+}
+
+.brew-aurora {
+  position: absolute;
+  z-index: -1;
+  width: min(58vw, 52rem);
+  aspect-ratio: 1;
+  top: -28%;
+  right: -13%;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--brew-moss) 31%, transparent), transparent 69%);
+  filter: blur(2px);
+}
+
+.brew-hero { align-self: center; max-width: 45rem; padding-bottom: 6rem; }
+.brew-status {
+  display: inline-flex;
+  align-items: center;
+  gap: .55rem;
+  margin: 0 0 clamp(2.4rem, 8vw, 5.6rem);
+  color: var(--brew-green);
+  font-size: .72rem;
+  font-weight: 750;
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.brew-status span { width: .55rem; height: .55rem; border-radius: 50%; background: var(--brew-gold); box-shadow: 0 0 0 .28rem color-mix(in srgb, var(--brew-gold) 16%, transparent); }
+.brew-lockup { display: inline-flex; align-items: center; gap: .75rem; margin-bottom: clamp(2.5rem, 7vw, 5.5rem); color: var(--brew-ink); font-size: clamp(1.7rem, 3.4vw, 2.65rem); font-weight: 760; letter-spacing: -.075em; }
+.brew-lockup > span > span { color: var(--brew-green); }
+.brew-mark { width: clamp(2.6rem, 5vw, 3.7rem); height: clamp(2.6rem, 5vw, 3.7rem); fill: color-mix(in srgb, var(--brew-moss) 20%, transparent); stroke: var(--brew-green); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.brew-hero h1 { max-width: 12ch; margin: 0 0 1.5rem; color: var(--brew-ink); font-size: clamp(3.25rem, 9vw, 7.4rem); font-weight: 720; letter-spacing: -.075em; line-height: .93; }
+.brew-lede { max-width: 38rem; margin: 0; color: var(--brew-muted); font-size: clamp(1.1rem, 2vw, 1.34rem); line-height: 1.55; }
+.brew-rule { display: flex; gap: .35rem; margin: clamp(2.5rem, 6vw, 4.6rem) 0 1.25rem; }
+.brew-rule i { display: block; width: 2.3rem; height: .3rem; border-radius: 2rem; background: var(--brew-line); }
+.brew-rule i:first-child { background: var(--brew-gold); }
+.brew-hint { max-width: 34rem; margin: 0; color: var(--brew-green); font-size: .88rem; font-weight: 590; letter-spacing: .012em; }
+.brew-footer { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.2rem; border-top: 1px solid var(--brew-line); color: var(--brew-muted); font-size: .75rem; }
+
+@media screen and (max-width: 44rem) {
+  .brew-landing { padding-bottom: 1.5rem; }
+  .brew-hero { padding-bottom: 4rem; }
+  .brew-footer { align-items: start; flex-direction: column; gap: .35rem; }
+}

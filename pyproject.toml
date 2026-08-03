@@ -1,0 +1,9 @@
+[project]
+name = "brewmdm-website"
+version = "0.1.0"
+description = "BrewMDM public landing site"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "zensical==0.0.46",
+]

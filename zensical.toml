@@ -1,0 +1,30 @@
+[project]
+site_name = "BrewMDM"
+site_url = "https://brewmdm.app/"
+site_description = "BrewMDM is building calmer, safer Homebrew fleet management for Macs."
+site_author = "BrewMDM"
+docs_dir = "docs"
+site_dir = "site"
+nav = [{ Home = "index.md" }]
+extra_css = ["stylesheets/extra.css"]
+
+[project.theme]
+language = "en"
+custom_dir = "docs/overrides"
+variant = "modern"
+features = ["navigation.instant", "navigation.instant.prefetch"]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "black"
+accent = "amber"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "black"
+accent = "amber"
+
+[project.markdown_extensions.attr_list]
+[project.markdown_extensions.md_in_html]
