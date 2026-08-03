@@ -30,10 +30,21 @@ class SiteContractTests(unittest.TestCase):
         self.assertIn('pattern = "brewmdm.io"', worker)
         self.assertEqual(worker.count("custom_domain = true"), 2)
 
-    def test_source_ci_does_not_contain_production_deployment_credentials(self) -> None:
-        self.assertFalse((ROOT / ".github" / "workflows" / "deploy.yml").exists())
+    def test_main_pushes_deploy_with_repository_secrets(self) -> None:
+        deploy_workflow = (
+            ROOT / ".github" / "workflows" / "deploy.yml"
+        ).read_text()
         readme = (ROOT / "README.md").read_text()
 
+        self.assertIn("push:", deploy_workflow)
+        self.assertIn("branches: [main]", deploy_workflow)
+        self.assertIn(
+            "cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0",
+            deploy_workflow,
+        )
+        self.assertIn("secrets.CLOUDFLARE_API_TOKEN", deploy_workflow)
+        self.assertIn("secrets.CLOUDFLARE_ACCOUNT_ID", deploy_workflow)
+        self.assertNotIn("cfat_", deploy_workflow)
         self.assertIn("CLOUDFLARE_API_TOKEN", readme)
 
     def test_zensical_build_generates_a_landing_and_404_page(self) -> None:
