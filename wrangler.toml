@@ -1,6 +1,9 @@
 name = "brewmdm-website"
 compatibility_date = "2026-08-03"
-workers_dev = true
+# The *.workers.dev route is deliberately off: the site is served on its two custom
+# domains below, and leaving workers.dev enabled publishes a third, indexable
+# origin serving identical content.
+workers_dev = false
 
 [assets]
 directory = "./site"
