@@ -30,7 +30,7 @@ class SiteContractTests(unittest.TestCase):
         self.assertIn('pattern = "brewmdm.io"', worker)
         self.assertEqual(worker.count("custom_domain = true"), 2)
 
-    def test_main_pushes_deploy_with_repository_secrets(self) -> None:
+    def test_main_pushes_deploy_with_brokered_credentials(self) -> None:
         deploy_workflow = (
             ROOT / ".github" / "workflows" / "deploy.yml"
         ).read_text()
@@ -42,8 +42,25 @@ class SiteContractTests(unittest.TestCase):
             "cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0",
             deploy_workflow,
         )
-        self.assertIn("secrets.CLOUDFLARE_API_TOKEN", deploy_workflow)
-        self.assertIn("secrets.CLOUDFLARE_ACCOUNT_ID", deploy_workflow)
+
+        # The deploy credential comes from OpenBao, not from a GitHub secret.
+        # bao-secret exports each KV key as a masked environment variable named
+        # after it, so the wrangler step reads env rather than secrets.
+        self.assertIn("rknightion/.github/.github/actions/bao-secret@", deploy_workflow)
+        self.assertIn("role: brewmdm-website", deploy_workflow)
+        self.assertIn("path: brewmdm/website", deploy_workflow)
+        self.assertIn("env.CLOUDFLARE_API_TOKEN", deploy_workflow)
+        self.assertIn("env.CLOUDFLARE_ACCOUNT_ID", deploy_workflow)
+
+        # The point of the migration: no repository secret holds the deploy
+        # credential any more. This is the assertion that would catch a revert.
+        self.assertNotIn("secrets.CLOUDFLARE_API_TOKEN", deploy_workflow)
+        self.assertNotIn("secrets.CLOUDFLARE_ACCOUNT_ID", deploy_workflow)
+
+        # id-token: write is required for the OIDC exchange; without it the
+        # token request returns nothing and the read fails at the first step.
+        self.assertIn("id-token: write", deploy_workflow)
+
         self.assertNotIn("cfat_", deploy_workflow)
         self.assertIn("CLOUDFLARE_API_TOKEN", readme)
 
