@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   probe:
-    runs-on: ubuntu-latest
+    runs-on: arc-arm64
     timeout-minutes: 10
     permissions:
       contents: read
@@ -37,12 +37,16 @@ jobs:
     steps:
       - name: Read the canary from OpenBao
         id: bao
-        uses: rknightion/.github/.github/actions/bao-secret@7f9080f3b84a1bbbbee25f6c8e6143b12e22dd94
+        uses: rknightion/.github/.github/actions/bao-secret@5c1bdf7f2fb1456d4cb0089de1089b803135e940
         with:
           role: brewmdm-website
           path: brewmdm/website
-          tailscale-client-id: ${{ secrets.TS_WIF_CLIENT_ID }}
-          tailscale-audience: ${{ secrets.TS_WIF_AUDIENCE }}
+          # These runners live in EKS and are already on the tailnet; they also
+          # cannot join, since tailscaled needs privileges a runner pod lacks.
+          # GitHub-hosted runners are not an option here at all -- the org's
+          # hosted minutes are blocked on billing, which is why everything in
+          # brewmdm is self-hosted.
+          join-tailnet: "false"
 
       - name: The value arrived, and is masked
         # Asserts the secret is usable (correct length, non-empty) WITHOUT
