@@ -1,0 +1,47 @@
+name: OpenBao network diagnostic
+
+# Throwaway diagnostic for rknightion/openbao-plugin-secrets-github#23.
+#
+# The arc-arm64 runner pods could not resolve openbao.saga-turtle.ts.net, so
+# "the EKS runners are already on the tailnet" is not true at the POD level in
+# the way the secret-reading action needs. This establishes what IS true, so
+# the design is chosen from evidence rather than from another guess:
+#
+#   - can the pod ROUTE to OpenBao's tailnet IP at all (100.77.67.94:443)?
+#   - is there any tailscale client in the pod?
+#   - what does the pod actually use for DNS?
+#
+# If routing to 100.x works, the fix is a hosts entry / IP override. If it does
+# not, brewmdm needs its own path to OpenBao -- a tailscale sidecar on the
+# runner pod, or an ACL grant plus a route from the EKS side.
+#
+# Delete once #23's brewmdm story is settled.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diag:
+    runs-on: arc-arm64
+    timeout-minutes: 5
+    steps:
+      - name: What can this pod reach
+        run: |
+          echo "--- tailscale client present? ---"
+          command -v tailscale && tailscale status 2>&1 | head -5 || echo "no tailscale binary"
+
+          echo "--- resolv.conf ---"
+          cat /etc/resolv.conf 2>/dev/null || echo "none"
+
+          echo "--- route to OpenBao tailnet IP (100.77.67.94:443) ---"
+          code=$(curl -sk -o /dev/null -w '%{http_code}' --max-time 8 https://100.77.67.94/v1/sys/health || true)
+          echo "by-IP HTTP code: $code   (000 = unreachable)"
+
+          echo "--- does the tailnet CGNAT range route at all? ---"
+          ip route 2>/dev/null | grep -E '100\.|CGNAT' || echo "no 100.64/10 route in the pod"
+
+          echo "--- public egress (control) ---"
+          curl -s -o /dev/null -w 'api.github.com: %{http_code}\n' --max-time 8 https://api.github.com/zen || true
