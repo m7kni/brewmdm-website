@@ -146,8 +146,14 @@ job's GitHub OIDC identity: the OpenBao role pins this repository, `refs/heads/m
 self-hosted runner, and the token it issues lasts five minutes. Nothing durable is stored here.
 Rotating the credential means writing a new value to that KV path — no change to this repository.
 
-The token needs `Workers Scripts Write`, `Workers Observability Write`, `Workers Observability Read`,
-`Account Settings Read` and `D1 Write`.
+The token is `brewmdm-website-deploy`. It carries `Workers Scripts Write`, `Workers Routes Write`
+(the two custom domains), `Workers Observability Write` and `Read`, `D1 Write` and `Read`,
+`Account Settings Read`, and the `Memberships Read` / `User Details Read` pair Wrangler uses to
+resolve the account.
+
+**Cloudflare has no OIDC or federated identity for Workers deploys** — checked again 2026-08-10.
+`CLOUDFLARE_API_TOKEN` is the only supported CI credential, which is why the custody problem is
+solved in OpenBao rather than at Cloudflare.
 
 The trade is that deploys now depend on camden being up, unsealed and reachable on the tailnet. A
 failure in the OpenBao step is infrastructure, not the commit.
