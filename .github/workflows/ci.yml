@@ -35,6 +35,13 @@ jobs:
         run: npm test
       - name: Typecheck the Worker
         run: npm run typecheck
+      # The dry-run below resolves `assets.directory`, so site/ has to exist
+      # first -- without this the Worker build fails on a clean checkout and CI
+      # can never go green. The deploy workflow builds the site for the same
+      # reason, which is why deploys kept succeeding while this was red.
+      - name: Build site
+        run: zensical build --clean -f zensical.toml
+
       # Catches an unknown key under `observability`, which wrangler otherwise
       # accepts with a warning and deploys with tracing silently off.
       - name: Build the Worker
