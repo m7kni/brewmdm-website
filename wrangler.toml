@@ -1,4 +1,5 @@
 name = "brewmdm-website"
+main = "worker/index.ts"
 compatibility_date = "2026-08-03"
 # The *.workers.dev route is deliberately off: the site is served on its two custom
 # domains below, and leaving workers.dev enabled publishes a third, indexable
@@ -7,7 +8,12 @@ workers_dev = false
 
 [assets]
 directory = "./site"
+binding = "ASSETS"
 not_found_handling = "404-page"
+# Assets are served ahead of the Worker by default, so these three paths are
+# named explicitly. /confirm and /unsubscribe would otherwise be swallowed by
+# not_found_handling and never reach the handler.
+run_worker_first = ["/api/*", "/confirm", "/unsubscribe"]
 
 [[routes]]
 pattern = "brewmdm.app"
@@ -17,5 +23,52 @@ custom_domain = true
 pattern = "brewmdm.io"
 custom_domain = true
 
+[[d1_databases]]
+binding = "DB"
+database_name = "brewmdm-website-subscribers"
+database_id = "1f427aae-cc53-4fdf-be1b-73f1a7673505"
+migrations_dir = "migrations"
+
+# Email Sending is onboarded on brewmdm.app only, so EMAIL_FROM must stay on
+# that domain even for a signup that arrived via brewmdm.io.
+[[send_email]]
+name = "EMAIL"
+
+# Per-IP backstop under Turnstile, so a solved-token replay or a headless
+# solver still cannot drive the send path in a loop. `period` accepts 10 or 60
+# and nothing else.
+[[ratelimits]]
+name = "SIGNUP_RATE_LIMITER"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 5
+period = 60
+
+[vars]
+# Public by design — the site key is rendered into the page.
+TURNSTILE_SITE_KEY = "0x4AAAAAAEMC--vXWHQ2sld4"
+EMAIL_FROM = "noreply@brewmdm.app"
+EMAIL_FROM_NAME = "BrewMDM"
+SITE_ORIGIN = "https://brewmdm.app"
+# Browsers attach Origin to the signup POST; anything else is refused before it
+# reaches Turnstile. Hosts rather than origins, because `wrangler dev` rewrites
+# Origin to `http://<custom domain>` and a scheme-sensitive check would fail
+# locally while passing in production. localhost entries are for dev.
+ALLOWED_HOSTS = "brewmdm.app,brewmdm.io,localhost:8787,localhost:8000"
+# Bumped whenever the consent wording next to the button changes, so an older
+# row records what its subscriber was actually shown.
+CONSENT_VERSION = "2026-08-10"
+
+# Telemetry lands in Grafana Cloud; the Cloudflare dashboard is not a consumer
+# here, so nothing is persisted there as well. Destination slugs are
+# account-level and must match exactly.
 [observability.logs]
 enabled = true
+persist = false
+destinations = ["grafana-logs"]
+
+[observability.traces]
+enabled = true
+persist = false
+destinations = ["grafana-traces"]

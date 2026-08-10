@@ -18,7 +18,27 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.14"
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "22"
+          cache: npm
+
       - name: Install Zensical
         run: python -m pip install .
+      - name: Install Worker toolchain
+        run: npm ci
+
+      # The Worker's behaviour — double opt-in, Turnstile, token single-use,
+      # unsubscribe — lives here. These run against real D1 with the real
+      # migrations, so a schema change that breaks a query fails the build.
+      - name: Test the Worker
+        run: npm test
+      - name: Typecheck the Worker
+        run: npm run typecheck
+      # Catches an unknown key under `observability`, which wrangler otherwise
+      # accepts with a warning and deploys with tracing silently off.
+      - name: Build the Worker
+        run: npm run build
+
       - name: Verify source and build
         run: python -m unittest discover -s tests -v

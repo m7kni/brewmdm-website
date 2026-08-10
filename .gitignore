@@ -216,3 +216,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Worker toolchain
+node_modules/
+.wrangler/
+# Local secrets for `wrangler dev`. The real values live in `wrangler secret`.
+.dev.vars
+.dev.vars.*
+!.dev.vars.example

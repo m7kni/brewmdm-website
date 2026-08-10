@@ -2,11 +2,27 @@
 
 {% block extrahead %}
   {{ super() }}
-  <meta name="theme-color" content="#f8f4ec">
+  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1b1a17" media="(prefers-color-scheme: dark)">
+  {# The confirm and unsubscribe pages are reached only from a link in an
+     email. Indexing them puts "Unsubscribe" and "That link did not work" into
+     search results for the brand. #}
+  {% if page.meta and page.meta.noindex %}
+  <meta name="robots" content="noindex, nofollow">
+  {% else %}
   <meta name="robots" content="index, follow">
+  {% endif %}
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="BrewMDM">
-  <meta property="og:title" content="BrewMDM — coming soon">
-  <meta property="og:description" content="BrewMDM is building calmer, safer Homebrew fleet management for Macs.">
-  <meta property="og:url" content="https://brewmdm.app/">
+  <meta property="og:title" content="{{ page.meta.title if page.meta and page.meta.title else config.site_name }}">
+  <meta property="og:description" content="{{ page.meta.description if page.meta and page.meta.description else config.site_description }}">
+  <meta property="og:url" content="{{ page.canonical_url }}">
+  <meta name="twitter:card" content="summary">
+
+  <!-- Turnstile renders every .cf-turnstile on the page, so this is inert on
+       the pages that have no widget. Deferred: nothing above depends on it.
+       No integrity attribute, deliberately: Cloudflare ships this file
+       continuously and publishes no SRI hash for it, so pinning one would break
+       the widget at their next release rather than protect anything. -->
+  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 {% endblock %}

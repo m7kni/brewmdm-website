@@ -1,90 +1,567 @@
+/*
+ * BrewMDM landing page.
+ *
+ * Ported from the m7kni design system: same OKLCH token names and values, so a
+ * colour changed upstream is a find-and-replace here rather than a redesign.
+ * Only the slice this one page uses is copied in — there is no component
+ * library on this site to justify pulling the whole thing.
+ *
+ * ROOT SIZE. Material for MkDocs / Zensical set `html { font-size: 125% }`, so
+ * 1rem is 20px here, not the 16px the design system is authored against. This
+ * page therefore sizes type in px, and --m7-root-basis is set for any design
+ * system type token that gets used later. Author in rem here and everything
+ * silently renders a quarter too large.
+ */
+
+@font-face {
+  font-family: "Geist";
+  src: url("../assets/fonts/Geist-Variable.ttf") format("truetype-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
-  --brew-paper: #f8f4ec;
-  --brew-ink: #1e2c27;
-  --brew-muted: #64706a;
-  --brew-line: #d9ded4;
-  --brew-green: #2f5e4e;
-  --brew-moss: #94a887;
-  --brew-gold: #dc9d2f;
-  --brew-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --m7-root-basis: 0.8;
+
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  /* JetBrains Mono is the design system's machine-text face. It is not
+     vendored here: one 12px footer line does not justify a second 187KB
+     variable font on a page whose whole job is to load fast. */
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+
+  --color-canvas: oklch(0.975 0.006 85);
+  --color-surface: oklch(1 0 0);
+  --color-ink: oklch(0.2 0.02 260);
+  --color-ink-light: oklch(0.35 0.02 260);
+  --color-ink-faint: oklch(0.48 0.015 260);
+  --color-muted: oklch(0.55 0.015 260);
+
+  --color-accent: oklch(0.49 0.13 165);
+  --color-accent-hover: oklch(0.42 0.13 165);
+  --color-accent-light: oklch(0.93 0.035 165);
+  --color-accent-subtle: oklch(0.965 0.018 165);
+
+  --color-ember: oklch(0.52 0.2 25);
+  --color-success: oklch(0.49 0.15 155);
+  --color-warn: oklch(0.52 0.15 85);
+  --color-warn-light: oklch(0.94 0.04 85);
+
+  --color-border: oklch(0.9 0.007 85);
+  --color-border-hover: oklch(0.8 0.011 85);
+  --color-accent-product: oklch(0.53 0.16 300);
+  --color-chart-2: oklch(0.55 0.14 245);
+
+  --radius-control: 0.5rem;
+  --radius-card: 0.75rem;
+  --ease-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 150ms;
+  --press-scale: 0.98;
+  --shadow-glow: 0 0 0 3px oklch(0.49 0.13 165 / 0.15);
 }
 
-[data-md-color-scheme="default"] {
-  --md-default-bg-color: var(--brew-paper);
-  --md-primary-fg-color: var(--brew-paper);
-  --md-primary-bg-color: var(--brew-ink);
-  --md-typeset-a-color: var(--brew-green);
-}
-
+/* Surfaces lift rather than invert, and the accent brightens so it survives on
+   dark — the design system's dark ramp, re-pointed onto Zensical's scheme
+   attribute instead of its own `.dark` class. */
 [data-md-color-scheme="slate"] {
-  --brew-paper: #17211e;
-  --brew-ink: #eef1e8;
-  --brew-muted: #b4bdb3;
-  --brew-line: #33443c;
-  --brew-green: #9ac7aa;
-  --brew-moss: #658c76;
-  --md-default-bg-color: var(--brew-paper);
-  --md-primary-fg-color: var(--brew-paper);
-  --md-primary-bg-color: var(--brew-ink);
-  --md-typeset-a-color: var(--brew-green);
+  --color-canvas: oklch(0.165 0.008 85);
+  --color-surface: oklch(0.205 0.009 85);
+  --color-ink: oklch(0.92 0.01 90);
+  --color-ink-light: oklch(0.78 0.01 90);
+  --color-ink-faint: oklch(0.58 0.01 90);
+  --color-muted: oklch(0.6 0.015 260);
+  --color-accent: oklch(0.68 0.12 165);
+  --color-accent-hover: oklch(0.74 0.12 165);
+  --color-accent-light: oklch(0.28 0.05 165);
+  --color-accent-subtle: oklch(0.22 0.03 165);
+  --color-ember: oklch(0.68 0.18 25);
+  --color-success: oklch(0.68 0.14 155);
+  --color-warn: oklch(0.78 0.14 85);
+  --color-warn-light: oklch(0.25 0.05 85);
+  --color-border: oklch(0.305 0.009 85);
+  --color-border-hover: oklch(0.4 0.012 85);
+  --color-accent-product: oklch(0.7 0.14 300);
+  --color-chart-2: oklch(0.62 0.13 245);
+  --shadow-glow: 0 0 0 3px oklch(0.68 0.12 165 / 0.2);
 }
 
-body, .md-typeset { font-family: var(--brew-sans); }
-.md-header, .md-tabs, .md-sidebar, .md-footer, .md-search, .md-content__button, .md-content__inner > h1 { display: none; }
-.md-main__inner { margin: 0; }
+[data-md-color-scheme="default"],
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: var(--color-canvas);
+  --md-default-fg-color: var(--color-ink);
+  --md-primary-fg-color: var(--color-canvas);
+  --md-primary-bg-color: var(--color-ink);
+  --md-typeset-a-color: var(--color-accent);
+}
+
+/* Strip the documentation chrome. This site is one page and has no nav, no
+   search and no table of contents to show. */
+.md-header,
+.md-tabs,
+/* Both sidebars by name. The theme re-shows the secondary one at wide
+   viewports with its own `--secondary` rule, so hiding `.md-sidebar` alone
+   leaves a 242px column of nothing beside the page. */
+.md-sidebar--primary,
+.md-sidebar--secondary,
+.md-footer,
+.md-search,
+.md-content__button,
+.md-content__inner > h1 {
+  display: none;
+}
+
+/* Full bleed. The theme's grid caps content at 61rem and gutters it; this page
+   is edge-to-edge, and .brew-main does its own capping at the design's 1120px. */
+.md-main__inner { margin: 0; max-width: none; padding: 0; }
 .md-content { max-width: none; }
 .md-content__inner { margin: 0; padding: 0; }
 .md-content__inner::before { display: none; }
 
-.brew-landing {
+body,
+.md-typeset {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── page shell ─────────────────────────────────────────────────────────── */
+
+.md-typeset .brew {
   position: relative;
   box-sizing: border-box;
   display: grid;
   grid-template-rows: 1fr auto;
   min-height: 100vh;
   overflow: hidden;
-  isolation: isolate;
-  padding: clamp(2rem, 7vw, 6rem) clamp(1.5rem, 10vw, 11rem) 2rem;
+  background: var(--color-canvas);
+  font-family: var(--font-sans);
 }
 
-.brew-aurora {
+.md-typeset .brew *,
+.md-typeset .brew *::before,
+.md-typeset .brew *::after {
+  box-sizing: border-box;
+}
+
+/* Labels the input for a screen reader without putting a second label beside
+   the placeholder, which the design does not have room for. */
+.md-typeset .brew-sr-only {
   position: absolute;
-  z-index: -1;
-  width: min(58vw, 52rem);
-  aspect-ratio: 1;
-  top: -28%;
-  right: -13%;
-  border-radius: 50%;
-  background: radial-gradient(circle, color-mix(in srgb, var(--brew-moss) 31%, transparent), transparent 69%);
-  filter: blur(2px);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }
 
-.brew-hero { align-self: center; max-width: 45rem; padding-bottom: 6rem; }
-.brew-status {
+.md-typeset .brew-glow {
+  position: absolute;
+  top: -300px;
+  right: -200px;
+  width: min(760px, 120vw);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--color-accent-subtle) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.md-typeset .brew-main {
+  position: relative;
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: clamp(32px, 5vw, 56px) clamp(20px, 4vw, 40px) clamp(48px, 6vw, 72px);
+}
+
+/* ── masthead ───────────────────────────────────────────────────────────── */
+
+.md-typeset .brew-masthead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: clamp(40px, 6vw, 72px);
+}
+
+.md-typeset .brew-lockup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.md-typeset .brew-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  width: 44px;
+  flex: none;
+  border-radius: 12px;
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+}
+
+.md-typeset .brew-mark svg {
+  width: 26px;
+  height: 26px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.md-typeset .brew-wordmark {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--color-ink);
+}
+
+/* State is always a tinted pill, never a solid fill — that treatment is what
+   keeps it distinct from the accent, which always means "interactive". */
+.md-typeset .brew-pill {
   display: inline-flex;
   align-items: center;
-  gap: .55rem;
-  margin: 0 0 clamp(2.4rem, 8vw, 5.6rem);
-  color: var(--brew-green);
-  font-size: .72rem;
-  font-weight: 750;
-  letter-spacing: .15em;
+  gap: 8px;
+  flex: none;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--color-warn-light);
+  color: var(--color-warn);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.md-typeset .brew-pill::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+/* ── hero ───────────────────────────────────────────────────────────────── */
+
+.md-typeset .brew-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 20px;
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.brew-status span { width: .55rem; height: .55rem; border-radius: 50%; background: var(--brew-gold); box-shadow: 0 0 0 .28rem color-mix(in srgb, var(--brew-gold) 16%, transparent); }
-.brew-lockup { display: inline-flex; align-items: center; gap: .75rem; margin-bottom: clamp(2.5rem, 7vw, 5.5rem); color: var(--brew-ink); font-size: clamp(1.7rem, 3.4vw, 2.65rem); font-weight: 760; letter-spacing: -.075em; }
-.brew-lockup > span > span { color: var(--brew-green); }
-.brew-mark { width: clamp(2.6rem, 5vw, 3.7rem); height: clamp(2.6rem, 5vw, 3.7rem); fill: color-mix(in srgb, var(--brew-moss) 20%, transparent); stroke: var(--brew-green); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
-.brew-hero h1 { max-width: 12ch; margin: 0 0 1.5rem; color: var(--brew-ink); font-size: clamp(3.25rem, 9vw, 7.4rem); font-weight: 720; letter-spacing: -.075em; line-height: .93; }
-.brew-lede { max-width: 38rem; margin: 0; color: var(--brew-muted); font-size: clamp(1.1rem, 2vw, 1.34rem); line-height: 1.55; }
-.brew-rule { display: flex; gap: .35rem; margin: clamp(2.5rem, 6vw, 4.6rem) 0 1.25rem; }
-.brew-rule i { display: block; width: 2.3rem; height: .3rem; border-radius: 2rem; background: var(--brew-line); }
-.brew-rule i:first-child { background: var(--brew-gold); }
-.brew-hint { max-width: 34rem; margin: 0; color: var(--brew-green); font-size: .88rem; font-weight: 590; letter-spacing: .012em; }
-.brew-footer { display: flex; justify-content: space-between; gap: 1rem; padding-top: 1.2rem; border-top: 1px solid var(--brew-line); color: var(--brew-muted); font-size: .75rem; }
 
-@media screen and (max-width: 44rem) {
-  .brew-landing { padding-bottom: 1.5rem; }
-  .brew-hero { padding-bottom: 4rem; }
-  .brew-footer { align-items: start; flex-direction: column; gap: .35rem; }
+.md-typeset .brew-title {
+  margin: 0;
+  max-width: 16ch;
+  color: var(--color-ink);
+  font-size: clamp(38px, 6.4vw, 68px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+
+.md-typeset .brew-lede {
+  margin: 24px 0 0;
+  max-width: 56ch;
+  color: var(--color-ink-light);
+  font-size: clamp(17px, 1.6vw, 20px);
+  line-height: 1.55;
+}
+
+/* Four swatches: brand accent, product violet, a chart blue and the warn
+   amber. The one place on the page that carries the full palette. */
+.md-typeset .brew-swatches {
+  display: flex;
+  gap: 4px;
+  margin: 40px 0 0;
+}
+
+.md-typeset .brew-swatches i {
+  display: block;
+  width: 28px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.md-typeset .brew-swatches i:nth-child(1) { background: var(--color-accent); }
+.md-typeset .brew-swatches i:nth-child(2) { background: var(--color-accent-product); }
+.md-typeset .brew-swatches i:nth-child(3) { background: var(--color-chart-2); }
+.md-typeset .brew-swatches i:nth-child(4) { background: var(--color-warn); }
+
+/* ── features ───────────────────────────────────────────────────────────── */
+
+.md-typeset .brew-features {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+  margin: 40px 0 0;
+  padding-top: 32px;
+  border-top: 1px solid var(--color-border);
+}
+
+.md-typeset .brew-feature h2 {
+  margin: 14px 0 0;
+  color: var(--color-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.md-typeset .brew-feature p {
+  margin: 6px 0 0;
+  color: var(--color-ink-faint);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* An icon that identifies a thing sits in a tinted tile; one that identifies
+   an action sits bare in its control. These identify things. */
+.md-typeset .brew-tile {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  width: 36px;
+  border-radius: 8px;
+  background: var(--color-accent-light);
+  color: var(--color-accent);
+}
+
+.md-typeset .brew-tile--chart {
+  background: color-mix(in oklab, var(--color-chart-2) 14%, transparent);
+  color: var(--color-chart-2);
+}
+
+.md-typeset .brew-tile--product {
+  background: color-mix(in oklab, var(--color-accent-product) 14%, transparent);
+  color: var(--color-accent-product);
+}
+
+/* ── signup ─────────────────────────────────────────────────────────────── */
+
+.md-typeset .brew-signup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: 48px;
+  padding: 28px 32px;
+  border: 1px solid color-mix(in oklab, var(--color-accent) 22%, transparent);
+  border-radius: 16px;
+  background: var(--color-accent-subtle);
+}
+
+/* 38ch, not the 44ch used elsewhere: this column and the form column have to
+   fit side by side inside the card at 1120px, and 44ch overflows it by enough
+   to wrap the whole thing into a single stack. */
+.md-typeset .brew-signup__copy { max-width: 38ch; }
+
+.md-typeset .brew-signup h2 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.md-typeset .brew-signup__copy p {
+  margin: 6px 0 0;
+  color: var(--color-ink-light);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* max-width matters as much as min-width here: a flex item's hypothetical size
+   comes from its widest child, so an unbounded consent paragraph would push
+   this column past half the card and wrap the whole thing into one stack. */
+.md-typeset .brew-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 280px;
+  max-width: 380px;
+}
+
+.md-typeset .brew-form__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.md-typeset .brew-input {
+  width: 260px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control);
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-family: inherit;
+  font-size: 14px;
+  transition: border-color var(--duration-fast) var(--ease-standard),
+    box-shadow var(--duration-fast) var(--ease-standard);
+}
+
+.md-typeset .brew-input::placeholder { color: var(--color-muted); }
+
+.md-typeset .brew-input:hover { border-color: var(--color-border-hover); }
+
+.md-typeset .brew-input:focus {
+  outline: none;
+  border-color: var(--color-accent);
+  box-shadow: var(--shadow-glow);
+}
+
+.md-typeset .brew-button {
+  height: 36px;
+  padding: 0 16px;
+  flex: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  background: var(--color-accent);
+  color: #fff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard),
+    transform var(--duration-fast) var(--ease-standard);
+}
+
+.md-typeset .brew-button:hover:not(:disabled) { background: var(--color-accent-hover); }
+.md-typeset .brew-button:active:not(:disabled) { transform: scale(var(--press-scale)); }
+
+.md-typeset .brew-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.md-typeset .brew-input:focus-visible,
+.md-typeset .brew-button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+.md-typeset .brew-consent {
+  margin: 0;
+  color: var(--color-ink-faint);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* Reserved so the widget appearing does not shove the consent line down the
+   page while someone is reading it. */
+.md-typeset .brew-turnstile { min-height: 65px; }
+
+.md-typeset .brew-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+.md-typeset .brew-note svg { flex: none; margin-top: 1px; }
+.md-typeset .brew-note--ok { color: var(--color-success); }
+.md-typeset .brew-note--error { color: var(--color-ember); }
+.md-typeset .brew-note[hidden] { display: none; }
+
+/* ── footer ─────────────────────────────────────────────────────────────── */
+
+.md-typeset .brew-footer {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px clamp(20px, 4vw, 40px);
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-muted);
+  font-size: 12px;
+}
+
+.md-typeset .brew-footer a { color: var(--color-muted); text-decoration: underline; }
+.md-typeset .brew-footer a:hover { color: var(--color-ink-light); }
+.md-typeset .brew-footer__mono { font-family: var(--font-mono); }
+
+/* ── outcome pages ──────────────────────────────────────────────────────── */
+
+.md-typeset .brew-outcome {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  min-height: 60vh;
+  max-width: 52ch;
+}
+
+.md-typeset .brew-outcome .brew-tile {
+  height: 56px;
+  width: 56px;
+  border-radius: 16px;
+  margin-bottom: 20px;
+}
+
+.md-typeset .brew-outcome .brew-tile svg { width: 26px; height: 26px; }
+
+.md-typeset .brew-outcome--warn .brew-tile {
+  background: var(--color-warn-light);
+  color: var(--color-warn);
+}
+
+.md-typeset .brew-outcome h1 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+}
+
+.md-typeset .brew-outcome p {
+  margin: 16px 0 0;
+  color: var(--color-ink-light);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.md-typeset .brew-outcome .brew-button {
+  margin-top: 28px;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+/* ── responsive ─────────────────────────────────────────────────────────── */
+
+@media screen and (max-width: 60rem) {
+  .md-typeset .brew-features { grid-template-columns: 1fr; gap: 24px; }
+  .md-typeset .brew-signup { flex-direction: column; }
+}
+
+@media screen and (max-width: 34rem) {
+  .md-typeset .brew-masthead { flex-wrap: wrap; }
+  .md-typeset .brew-form { min-width: 0; width: 100%; }
+  .md-typeset .brew-form__row { flex-wrap: wrap; }
+  .md-typeset .brew-input { width: 100%; }
+  .md-typeset .brew-button { width: 100%; }
+  .md-typeset .brew-footer { flex-direction: column; gap: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .brew *,
+  .md-typeset .brew *::before,
+  .md-typeset .brew *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

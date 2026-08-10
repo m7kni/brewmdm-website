@@ -1,30 +1,46 @@
 [project]
 site_name = "BrewMDM"
 site_url = "https://brewmdm.app/"
-site_description = "BrewMDM is building calmer, safer Homebrew fleet management for Macs."
+site_description = "BrewMDM is a self-hosted control plane for the Homebrew installs across your Macs."
 site_author = "BrewMDM"
 docs_dir = "docs"
 site_dir = "site"
-nav = [{ Home = "index.md" }]
+nav = [
+    { Home = "index.md" },
+    { Confirmed = "confirmed.md" },
+    { "Confirmation failed" = "confirm-failed.md" },
+    { Unsubscribe = "unsubscribe.md" },
+    { Unsubscribed = "unsubscribed.md" },
+    { "Unsubscribe failed" = "unsubscribe-failed.md" },
+]
 extra_css = ["stylesheets/extra.css"]
+extra_javascript = ["javascripts/signup.js", "javascripts/unsubscribe.js"]
 
 [project.theme]
 language = "en"
+# The theme otherwise pulls Inter and JetBrains Mono from fonts.googleapis.com
+# on every page load. Geist is vendored in docs/assets/fonts and the stylesheet
+# names it directly, so that request buys nothing and leaks every visitor to a
+# third party.
+font = false
 custom_dir = "docs/overrides"
 variant = "modern"
-features = ["navigation.instant", "navigation.instant.prefetch"]
+# navigation.instant is deliberately off. It swaps page content over XHR, and
+# the signup and unsubscribe scripts bind once on load — under instant
+# navigation an internal link would land on a page whose form does nothing.
+features = []
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
 primary = "black"
-accent = "amber"
+accent = "teal"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
 primary = "black"
-accent = "amber"
+accent = "teal"
 
 [project.markdown_extensions.attr_list]
 [project.markdown_extensions.md_in_html]

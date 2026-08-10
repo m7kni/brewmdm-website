@@ -1,35 +1,103 @@
 ---
 title: BrewMDM — coming soon
-description: BrewMDM is building calmer, safer Homebrew fleet management for Macs.
+description: BrewMDM is a self-hosted control plane for the Homebrew installs across your Macs.
+hide:
+  - navigation
+  - toc
 ---
 
-<div class="brew-landing">
-  <div class="brew-aurora" aria-hidden="true"></div>
+<div class="brew">
+<div class="brew-glow" aria-hidden="true"></div>
 
-  <section class="brew-hero" aria-labelledby="brew-title">
-    <p class="brew-status"><span></span> Coming soon</p>
+<div class="brew-main">
 
-    <div class="brew-lockup" aria-label="BrewMDM">
-      <svg class="brew-mark" viewBox="0 0 72 72" aria-hidden="true" focusable="false">
-        <path d="M18 23h36v29.5A9.5 9.5 0 0 1 44.5 62h-17A9.5 9.5 0 0 1 18 52.5Z" />
-        <path d="M25 17h22" />
-        <path d="M29 11h14" />
-        <path d="M54 31h3.5a7.5 7.5 0 0 1 0 15H54" />
-        <path d="M36 30v18" />
-        <path d="M30 36h12" />
-      </svg>
-      <span>Brew<span>MDM</span></span>
-    </div>
+<div class="brew-masthead">
+<div class="brew-lockup">
+<span class="brew-mark">
+<svg viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+<path d="M18 23h36v29.5A9.5 9.5 0 0 1 44.5 62h-17A9.5 9.5 0 0 1 18 52.5Z"></path>
+<path d="M25 17h22"></path>
+<path d="M29 11h14"></path>
+<path d="M54 31h3.5a7.5 7.5 0 0 1 0 15H54"></path>
+<path d="M36 30v18"></path>
+<path d="M30 36h12"></path>
+</svg>
+</span>
+<span class="brew-wordmark">BrewMDM</span>
+</div>
+<span class="brew-pill">Coming soon</span>
+</div>
 
-    <h1 id="brew-title">Homebrew, kept in good order.</h1>
-    <p class="brew-lede">BrewMDM is brewing a calmer way to manage Homebrew across the Macs your team trusts.</p>
+<p class="brew-eyebrow">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 12.5 8 15l2 2.5"></path><path d="m14 12.5 2 2.5-2 2.5"></path></svg>
+Open source · self-hostable
+</p>
 
-    <div class="brew-rule" aria-hidden="true"><i></i><i></i><i></i></div>
-    <p class="brew-hint">A secure, multi-tenant control plane for Apple Silicon Macs is taking shape.</p>
-  </section>
+<h1 class="brew-title">Fleet-scale Homebrew management, open source.</h1>
 
-  <footer class="brew-footer">
-    <span>© BrewMDM</span>
-    <span>Built for the Mac fleet ahead.</span>
-  </footer>
+<p class="brew-lede">A control plane for the Homebrew installs across your Macs. Run it on your own infrastructure; nothing leaves it.</p>
+
+<div class="brew-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+<div class="brew-features">
+
+<div class="brew-feature">
+<span class="brew-tile">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg>
+</span>
+<h2>One view of every Mac</h2>
+<p>Inventory every formula and cask across the fleet, and see what drifted.</p>
+</div>
+
+<div class="brew-feature">
+<span class="brew-tile brew-tile--chart">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
+</span>
+<h2>Updates on your schedule</h2>
+<p>Roll updates out when you choose, not whenever someone runs brew upgrade.</p>
+</div>
+
+<div class="brew-feature">
+<span class="brew-tile brew-tile--product">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"></rect><rect width="20" height="8" x="2" y="14" rx="2" ry="2"></rect><line x1="6" x2="6.01" y1="6" y2="6"></line><line x1="6" x2="6.01" y1="18" y2="18"></line></svg>
+</span>
+<h2>Yours end to end</h2>
+<p>Multi-tenant, built for Apple Silicon, and self-hosted end to end.</p>
+</div>
+
+</div>
+
+<div class="brew-signup">
+
+<div class="brew-signup__copy">
+<h2>Be the first to know when we launch.</h2>
+<p>One email when BrewMDM is ready to install. Nothing else, and your address is not shared.</p>
+</div>
+
+<form class="brew-form" id="brew-signup" method="post" action="/api/subscribe">
+<div class="brew-form__row">
+<label class="brew-sr-only" for="brew-email">Email address</label>
+<input class="brew-input" id="brew-email" type="email" name="email" placeholder="you@company.com" autocomplete="email" maxlength="254" required>
+<button class="brew-button" type="submit" id="brew-submit">Notify me</button>
+</div>
+<div class="brew-turnstile cf-turnstile" data-sitekey="0x4AAAAAAEMC--vXWHQ2sld4" data-size="flexible" data-theme="auto"></div>
+<p class="brew-consent">By clicking “Notify me”, you agree to receive an email when we launch. You can unsubscribe at any time.</p>
+<p class="brew-note brew-note--ok" id="brew-ok" role="status" hidden>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.801 10A10 10 0 1 1 17 3.335"></path><path d="m9 11 3 3L22 4"></path></svg>
+<span id="brew-ok-text"></span>
+</p>
+<p class="brew-note brew-note--error" id="brew-error" role="alert" hidden>
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><line x1="12" x2="12" y1="8" y2="12"></line><line x1="12" x2="12.01" y1="16" y2="16"></line></svg>
+<span id="brew-error-text"></span>
+</p>
+</form>
+
+</div>
+
+</div>
+
+<footer class="brew-footer">
+<span>© BrewMDM</span>
+<span class="brew-footer__mono">Built for the Mac fleet ahead.</span>
+</footer>
 </div>

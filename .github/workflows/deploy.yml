@@ -60,6 +60,16 @@ jobs:
           join-tailnet: "false"
           resolve-via: openbao.tailscale.svc.cluster.local
 
+      # Schema before code. A Worker deployed ahead of its migration answers
+      # every signup with a D1 error, and this step failing leaves the currently
+      # deployed Worker untouched.
+      - name: Apply D1 migrations
+        uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4
+        with:
+          apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
+          command: d1 migrations apply brewmdm-website-subscribers --remote
+
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0 # v4
         with:

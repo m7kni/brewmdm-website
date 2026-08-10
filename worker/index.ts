@@ -1,0 +1,326 @@
+/**
+ * BrewMDM website Worker.
+ *
+ * Serves the built Zensical site from the assets binding and owns three
+ * endpoints behind it: signup, confirm, unsubscribe. Double opt-in throughout —
+ * an address is on the list only once someone has opened a link sent to it.
+ */
+
+import { sendConfirmationEmail } from "./email";
+import {
+  confirm,
+  findByConfirmationToken,
+  findByEmail,
+  findByUnsubscribeToken,
+  isWithinResendCooldown,
+  unsubscribe,
+  upsertPending,
+} from "./subscribers";
+import { emailLogRef, generateToken, hashToken, isPlausibleEmail, normaliseEmail } from "./tokens";
+import { verifyTurnstile } from "./turnstile";
+
+/** Every public response the signup endpoint can give. */
+const MESSAGES = {
+  /**
+   * Deliberately identical for a brand-new address, one already pending, one
+   * already confirmed, and one that unsubscribed. The endpoint is unauthenticated,
+   * so any wording that varied by outcome would turn it into an oracle for
+   * checking whether a given person is on the list.
+   */
+  accepted: "Check your inbox and confirm your address.",
+  invalidEmail: "That does not look like an email address.",
+  challengeFailed: "That check did not pass. Reload the page and try again.",
+  rateLimited: "Too many attempts. Wait a minute and try again.",
+  sendFailed: "We could not send the confirmation email. Try again shortly.",
+  badRequest: "Malformed request.",
+} as const;
+
+const MAX_BODY_BYTES = 4096;
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+
+    switch (url.pathname) {
+      case "/api/subscribe":
+        return request.method === "POST"
+          ? handleSubscribe(request, env)
+          : methodNotAllowed("POST");
+      case "/confirm":
+        return request.method === "GET" ? handleConfirm(request, env) : methodNotAllowed("GET");
+      case "/unsubscribe":
+        return handleUnsubscribe(request, env);
+      default:
+        return env.ASSETS.fetch(request);
+    }
+  },
+} satisfies ExportedHandler<Env>;
+
+/* ── signup ─────────────────────────────────────────────────────────────── */
+
+async function handleSubscribe(request: Request, env: Env): Promise<Response> {
+  if (!isAllowedOrigin(request, env)) return json(403, { ok: false, message: MESSAGES.badRequest });
+
+  const submission = await readSubmission(request);
+  if (!submission) return json(400, { ok: false, message: MESSAGES.badRequest });
+
+  const email = normaliseEmail(submission.email);
+  if (!isPlausibleEmail(email)) return json(400, { ok: false, message: MESSAGES.invalidEmail });
+
+  const clientIp = request.headers.get("CF-Connecting-IP");
+
+  // Per-IP first, so a flood costs one binding call rather than a siteverify
+  // round trip and a D1 read each.
+  if (!(await withinRateLimit(env, clientIp))) {
+    return json(429, { ok: false, message: MESSAGES.rateLimited });
+  }
+
+  const challenge = await verifyTurnstile(submission.turnstileToken, env.TURNSTILE_SECRET_KEY, clientIp);
+  if (!challenge.ok) {
+    console.warn(`turnstile rejected signup: ${challenge.errorCodes.join(",") || "unknown"}`);
+    return json(403, { ok: false, message: MESSAGES.challengeFailed });
+  }
+
+  const now = new Date();
+  const logRef = await emailLogRef(email);
+  const existing = await findByEmail(env.DB, email);
+
+  // A confirmed address is already where it needs to be, and re-sending would
+  // be an unrequested email to someone who did not ask for one.
+  if (existing?.status === "confirmed") {
+    console.log(`signup ignored, already confirmed: ${logRef}`);
+    return json(200, { ok: true, message: MESSAGES.accepted });
+  }
+
+  // Pending and recently emailed: say the same thing, send nothing. This is the
+  // per-address half of the anti-mailbomb story.
+  if (existing?.status === "pending" && isWithinResendCooldown(existing, now)) {
+    console.log(`signup throttled, confirmation already sent: ${logRef}`);
+    return json(200, { ok: true, message: MESSAGES.accepted });
+  }
+
+  const confirmationToken = generateToken();
+  // Both tokens are minted fresh. Only the hash of the previous unsubscribe
+  // token was kept, so there is no way to put the old one back in an email —
+  // which means an unsubscribe link from a superseded confirmation email stops
+  // working. That only affects addresses still pending, since a confirmed one
+  // returns above without ever reaching here.
+  const unsubscribeToken = generateToken();
+
+  await upsertPending(env.DB, {
+    email,
+    confirmationTokenHash: await hashToken(confirmationToken),
+    unsubscribeTokenHash: await hashToken(unsubscribeToken),
+    source: "landing-page",
+    consentVersion: env.CONSENT_VERSION,
+    now,
+  });
+
+  const origin = linkOrigin(request, env);
+
+  try {
+    await sendConfirmationEmail(env, {
+      to: email,
+      confirmUrl: linkTo(origin, "/confirm", confirmationToken),
+      unsubscribeUrl: linkTo(origin, "/unsubscribe", unsubscribeToken),
+    });
+  } catch (error) {
+    // The row stays pending with a live token. Nothing is on the list, and the
+    // next attempt after the cooldown re-arms it.
+    console.error(`confirmation send failed for ${logRef}: ${errorCode(error)}`);
+    return json(502, { ok: false, message: MESSAGES.sendFailed });
+  }
+
+  console.log(`confirmation sent: ${logRef}`);
+  return json(200, { ok: true, message: MESSAGES.accepted });
+}
+
+interface Submission {
+  email: string;
+  turnstileToken: string;
+}
+
+/** Accepts JSON from the page's fetch, or a form post if scripting is off. */
+async function readSubmission(request: Request): Promise<Submission | null> {
+  if (isOversized(request)) return null;
+  const contentType = request.headers.get("Content-Type") ?? "";
+
+  if (contentType.includes("application/json")) {
+    let parsed: Record<string, unknown>;
+    try {
+      parsed = (await request.json()) as Record<string, unknown>;
+    } catch {
+      return null;
+    }
+    const { email, turnstileToken } = parsed;
+    if (typeof email !== "string") return null;
+    return { email, turnstileToken: typeof turnstileToken === "string" ? turnstileToken : "" };
+  }
+
+  if (contentType.includes("application/x-www-form-urlencoded")) {
+    const form = await request.formData();
+    const email = form.get("email");
+    if (typeof email !== "string") return null;
+    const token = form.get("cf-turnstile-response");
+    return { email, turnstileToken: typeof token === "string" ? token : "" };
+  }
+
+  return null;
+}
+
+/**
+ * Bodies here are two short fields. Checked from the header rather than by
+ * reading, so an oversized request is refused without being buffered first.
+ */
+function isOversized(request: Request): boolean {
+  const declared = Number(request.headers.get("Content-Length"));
+  return Number.isFinite(declared) && declared > MAX_BODY_BYTES;
+}
+
+/* ── confirm ────────────────────────────────────────────────────────────── */
+
+async function handleConfirm(request: Request, env: Env): Promise<Response> {
+  const token = new URL(request.url).searchParams.get("token");
+  if (!token) return redirect(request, env, "/confirm-failed/");
+
+  const tokenHash = await hashToken(token);
+
+  // Read before the update purely so the log can say which case this was; the
+  // update itself is what decides, and it is atomic.
+  const subscriber = await findByConfirmationToken(env.DB, tokenHash);
+  const confirmed = await confirm(env.DB, tokenHash, new Date());
+
+  if (!confirmed) {
+    console.warn(`confirmation rejected: ${subscriber ? "expired token" : "unknown or spent token"}`);
+    return redirect(request, env, "/confirm-failed/");
+  }
+
+  console.log(`subscriber confirmed: ${await emailLogRef(subscriber!.email)}`);
+  return redirect(request, env, "/confirmed/");
+}
+
+/* ── unsubscribe ────────────────────────────────────────────────────────── */
+
+async function handleUnsubscribe(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+
+  // GET only ever shows the page. Mail clients and security scanners prefetch
+  // links, and an unsubscribe that acted on GET would drop people off the list
+  // without them ever clicking.
+  if (request.method === "GET") {
+    return env.ASSETS.fetch(new Request(new URL("/unsubscribe/", url), request));
+  }
+
+  if (request.method !== "POST") return methodNotAllowed("GET, POST");
+
+  const token = url.searchParams.get("token") ?? (await readUnsubscribeTokenFromBody(request));
+  const wantsHtml = (request.headers.get("Accept") ?? "").includes("text/html");
+
+  if (!token) {
+    return wantsHtml ? redirect(request, env, "/unsubscribe-failed/") : new Response("Missing token", { status: 400 });
+  }
+
+  const tokenHash = await hashToken(token);
+  const subscriber = await findByUnsubscribeToken(env.DB, tokenHash);
+  const removed = await unsubscribe(env.DB, tokenHash, new Date());
+
+  if (!removed) {
+    console.warn("unsubscribe rejected: unknown token");
+    return wantsHtml ? redirect(request, env, "/unsubscribe-failed/") : new Response("Unknown token", { status: 400 });
+  }
+
+  console.log(`subscriber unsubscribed: ${await emailLogRef(subscriber!.email)}`);
+
+  // RFC 8058 one-click posts come from the mail provider, not a browser, and
+  // want a plain 200 rather than somewhere to navigate to.
+  return wantsHtml ? redirect(request, env, "/unsubscribed/") : new Response("Unsubscribed", { status: 200 });
+}
+
+async function readUnsubscribeTokenFromBody(request: Request): Promise<string | null> {
+  const contentType = request.headers.get("Content-Type") ?? "";
+  if (!contentType.includes("application/x-www-form-urlencoded")) return null;
+  if (isOversized(request)) return null;
+
+  const token = (await request.formData()).get("token");
+  return typeof token === "string" ? token : null;
+}
+
+/* ── shared ─────────────────────────────────────────────────────────────── */
+
+/**
+ * The rate-limit binding is absent under `vitest-pool-workers`, and an absent
+ * limiter must not mean an absent limit in production — so this is optional
+ * here and asserted present by the deployed configuration.
+ */
+async function withinRateLimit(env: Env, clientIp: string | null): Promise<boolean> {
+  if (!env.SIGNUP_RATE_LIMITER) return true;
+  const { success } = await env.SIGNUP_RATE_LIMITER.limit({ key: clientIp ?? "unknown" });
+  return success;
+}
+
+/**
+ * Hosts, not full origins, deliberately.
+ *
+ * The scheme would carry no security weight — both domains are HTTPS-only, so
+ * an `http://` origin never reaches a browser here — and matching on it breaks
+ * `wrangler dev`, which rewrites the Origin header to `http://<custom domain>`
+ * before the Worker sees it. Matching origins made the form 403 against the
+ * local dev server while working in production, which is the worst way round.
+ */
+function isAllowedHost(env: Env, host: string): boolean {
+  return env.ALLOWED_HOSTS.split(",")
+    .map((value) => value.trim())
+    .includes(host);
+}
+
+function isAllowedOrigin(request: Request, env: Env): boolean {
+  const origin = request.headers.get("Origin");
+  // Non-browser clients omit Origin entirely. Turnstile, not this check, is
+  // what stands between those and the send path.
+  if (!origin) return true;
+  try {
+    return isAllowedHost(env, new URL(origin).host);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Which host the links in the email, and the redirects, should point at.
+ *
+ * The site answers on two domains. Someone who signed up on brewmdm.io should
+ * not be handed a brewmdm.app link halfway through — so the request's own
+ * origin wins, provided its host is one we recognise. Anything unrecognised
+ * falls back to SITE_ORIGIN rather than reflecting an attacker-chosen Host into
+ * an email we send.
+ */
+function linkOrigin(request: Request, env: Env): string {
+  const url = new URL(request.url);
+  return isAllowedHost(env, url.host) ? url.origin : env.SITE_ORIGIN;
+}
+
+function linkTo(origin: string, path: string, token: string): string {
+  const url = new URL(path, origin);
+  url.searchParams.set("token", token);
+  return url.toString();
+}
+
+function redirect(request: Request, env: Env, path: string): Response {
+  return Response.redirect(new URL(path, linkOrigin(request, env)).toString(), 303);
+}
+
+function json(status: number, body: { ok: boolean; message: string }): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+  });
+}
+
+function methodNotAllowed(allow: string): Response {
+  return new Response("Method not allowed", { status: 405, headers: { Allow: allow } });
+}
+
+function errorCode(error: unknown): string {
+  if (typeof error === "object" && error !== null && "code" in error) return String(error.code);
+  return error instanceof Error ? error.name : "unknown";
+}

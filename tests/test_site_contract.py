@@ -1,18 +1,23 @@
 from __future__ import annotations
 
 from pathlib import Path
-import shutil
+import re
 import subprocess
+import shutil
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def read(*parts: str) -> str:
+    return ROOT.joinpath(*parts).read_text()
+
+
 class SiteContractTests(unittest.TestCase):
     def test_landing_page_sets_the_expected_message_and_metadata(self) -> None:
-        config = (ROOT / "zensical.toml").read_text()
-        landing_page = (ROOT / "docs" / "index.md").read_text()
+        config = read("zensical.toml")
+        landing_page = read("docs", "index.md")
 
         self.assertIn('site_name = "BrewMDM"', config)
         self.assertIn('site_url = "https://brewmdm.app/"', config)
@@ -20,8 +25,17 @@ class SiteContractTests(unittest.TestCase):
         self.assertIn("Homebrew", landing_page)
         self.assertIn("Mac", landing_page)
 
+    def test_signup_states_what_it_will_do_with_the_address(self) -> None:
+        landing_page = read("docs", "index.md")
+
+        # Consent has to be on the page next to the button, not only in a
+        # privacy policy, because CONSENT_VERSION records that this is what the
+        # subscriber agreed to.
+        self.assertIn("you agree to receive an email when we launch", landing_page)
+        self.assertIn("You can unsubscribe at any time", landing_page)
+
     def test_worker_serves_the_built_site_with_a_real_404(self) -> None:
-        worker = (ROOT / "wrangler.toml").read_text()
+        worker = read("wrangler.toml")
 
         self.assertIn('directory = "./site"', worker)
         self.assertIn('not_found_handling = "404-page"', worker)
@@ -30,11 +44,71 @@ class SiteContractTests(unittest.TestCase):
         self.assertIn('pattern = "brewmdm.io"', worker)
         self.assertEqual(worker.count("custom_domain = true"), 2)
 
+    def test_signup_endpoints_are_reached_before_static_assets(self) -> None:
+        worker = read("wrangler.toml")
+
+        # Assets are served ahead of the Worker by default. Without these three
+        # entries /confirm and /unsubscribe are answered by the 404 page and the
+        # links in every confirmation email are dead.
+        self.assertIn('main = "worker/index.ts"', worker)
+        self.assertIn('run_worker_first = ["/api/*", "/confirm", "/unsubscribe"]', worker)
+
+    def test_the_subscriber_store_and_its_sender_are_bound(self) -> None:
+        worker = read("wrangler.toml")
+
+        self.assertIn('database_name = "brewmdm-website-subscribers"', worker)
+        self.assertIn('migrations_dir = "migrations"', worker)
+        self.assertIn("[[send_email]]", worker)
+        self.assertIn("[[ratelimits]]", worker)
+
+        # Email Sending is onboarded on brewmdm.app. A from address on any other
+        # domain fails every send with E_SENDER_NOT_VERIFIED.
+        self.assertIn('EMAIL_FROM = "noreply@brewmdm.app"', worker)
+
+    def test_turnstile_site_key_matches_between_the_page_and_the_worker(self) -> None:
+        worker = read("wrangler.toml")
+        landing_page = read("docs", "index.md")
+
+        configured = re.search(r'TURNSTILE_SITE_KEY = "([^"]+)"', worker)
+        rendered = re.search(r'data-sitekey="([^"]+)"', landing_page)
+
+        assert configured is not None, "no TURNSTILE_SITE_KEY in wrangler.toml"
+        assert rendered is not None, "no Turnstile widget on the landing page"
+        # These are two hand-maintained copies of one value. A mismatch fails
+        # every signup with a challenge error and looks like an outage.
+        self.assertEqual(configured.group(1), rendered.group(1))
+
+    def test_no_turnstile_secret_is_committed(self) -> None:
+        worker = read("wrangler.toml")
+
+        # The site key is public and belongs in the repo; the secret key does
+        # not, and lives in `wrangler secret put`.
+        self.assertNotIn("TURNSTILE_SECRET_KEY", worker)
+        self.assertIn("TURNSTILE_SECRET_KEY", read("worker", "env.d.ts"))
+
+    def test_only_hashed_tokens_are_stored(self) -> None:
+        schema = read("migrations", "0001_create_subscribers.sql")
+
+        self.assertIn("confirmation_token_hash", schema)
+        self.assertIn("unsubscribe_token_hash", schema)
+        # A column holding a raw token would make a database dump enough to
+        # confirm or unsubscribe an address nobody controls.
+        self.assertNotIn("confirmation_token TEXT", schema)
+        self.assertNotIn("unsubscribe_token TEXT", schema)
+        self.assertIn("consent_version TEXT NOT NULL", schema)
+
+    def test_worker_telemetry_reaches_grafana(self) -> None:
+        worker = read("wrangler.toml")
+
+        # Slugs are account-level and exact. Telemetry that stops at the
+        # Cloudflare dashboard is invisible to every alert that already exists.
+        self.assertIn('destinations = ["grafana-logs"]', worker)
+        self.assertIn('destinations = ["grafana-traces"]', worker)
+        self.assertIn("[observability.traces]", worker)
+
     def test_main_pushes_deploy_with_brokered_credentials(self) -> None:
-        deploy_workflow = (
-            ROOT / ".github" / "workflows" / "deploy.yml"
-        ).read_text()
-        readme = (ROOT / "README.md").read_text()
+        deploy_workflow = read(".github", "workflows", "deploy.yml")
+        readme = read("README.md")
 
         self.assertIn("push:", deploy_workflow)
         self.assertIn("branches: [main]", deploy_workflow)
@@ -64,7 +138,19 @@ class SiteContractTests(unittest.TestCase):
         self.assertNotIn("cfat_", deploy_workflow)
         self.assertIn("CLOUDFLARE_API_TOKEN", readme)
 
-    def test_zensical_build_generates_a_landing_and_404_page(self) -> None:
+    def test_deploy_applies_migrations_before_the_worker_goes_live(self) -> None:
+        deploy_workflow = read(".github", "workflows", "deploy.yml")
+
+        # A Worker deployed ahead of its schema answers every signup with a D1
+        # error, so the migration step runs first and gates the deploy.
+        self.assertIn("d1 migrations apply", deploy_workflow)
+        # Anchored on the step names: both steps use wrangler-action, so
+        # searching for the action itself finds the migration step twice.
+        migrate_at = deploy_workflow.index("name: Apply D1 migrations")
+        deploy_at = deploy_workflow.index("name: Deploy to Cloudflare Workers")
+        self.assertLess(migrate_at, deploy_at)
+
+    def test_zensical_build_generates_every_page_the_worker_redirects_to(self) -> None:
         shutil.rmtree(ROOT / "site", ignore_errors=True)
         subprocess.run(
             ["zensical", "build", "--clean", "-f", "zensical.toml"],
@@ -77,9 +163,25 @@ class SiteContractTests(unittest.TestCase):
         self.assertTrue((ROOT / "site" / "index.html").is_file())
         self.assertTrue((ROOT / "site" / "404.html").is_file())
 
+        # Every path the Worker 303s to has to exist, or a confirmed subscriber
+        # lands on the 404 page.
+        for page in ("confirmed", "confirm-failed", "unsubscribe", "unsubscribed", "unsubscribe-failed"):
+            self.assertTrue(
+                (ROOT / "site" / page / "index.html").is_file(),
+                f"the Worker redirects to /{page}/ but the build produced no such page",
+            )
+
         homepage = (ROOT / "site" / "index.html").read_text()
-        self.assertIn('<h1 id="brew-title">Homebrew, kept in good order.</h1>', homepage)
+        self.assertIn(
+            '<h1 class="brew-title">Fleet-scale Homebrew management, open source.</h1>',
+            homepage,
+        )
         self.assertNotIn("<pre><code>", homepage)
+
+        # Self-hosted Geist, so no visitor is handed to a third party to render
+        # the page.
+        self.assertNotIn("fonts.googleapis.com", homepage)
+        self.assertTrue((ROOT / "site" / "assets" / "fonts" / "Geist-Variable.ttf").is_file())
 
 
 if __name__ == "__main__":
