@@ -1,9 +1,9 @@
 name = "brewmdm-website"
 main = "worker/index.ts"
 compatibility_date = "2026-08-03"
-# The *.workers.dev route is deliberately off: the site is served on its two custom
-# domains below, and leaving workers.dev enabled publishes a third, indexable
-# origin serving identical content.
+# The *.workers.dev route is deliberately off: the site is served on brewmdm.app
+# alone, and leaving workers.dev enabled publishes a second, indexable origin
+# serving identical content.
 workers_dev = false
 
 [assets]
@@ -15,12 +15,48 @@ not_found_handling = "404-page"
 # not_found_handling and never reach the handler.
 run_worker_first = ["/api/*", "/confirm", "/unsubscribe"]
 
+# brewmdm.app is the only domain that SERVES the site. The other three are
+# attached to this Worker but never reach it: each of their zones carries a
+# Single Redirect rule that 301s every request to brewmdm.app, and the dynamic
+# redirect phase runs at the edge ahead of the Worker. Verified live —
+# brewmdm.io began redirecting while still attached here.
+#
+# They are attached anyway because a Cloudflare zone will not serve a *proxied*
+# DNS record until a Custom Domain has provisioned it at the edge. On
+# brewmdm.com a hand-created proxied A, AAAA and CNAME all returned NODATA for
+# 30+ minutes, while a DNS-only record resolved in seconds and the identical
+# proxied record on brewmdm.io resolved instantly; the two zones' settings diff
+# to nothing. Attaching the Custom Domain fixed it in 20 seconds. Without the
+# attachment there is no proxied record, so traffic never reaches Cloudflare
+# and the redirect rule can never fire.
+#
+# So: do not remove these three. Do not point them at the assets either —
+# redirecting in the Worker would need `run_worker_first = true`, because those
+# patterns are path-only with no way to match a host, which would put every
+# asset request on the canonical domain through a Worker invocation purely to
+# redirect the others.
+#
+# The redirect rules are the only thing stopping these serving an indexable
+# duplicate of the site. Deleting one silently reintroduces the duplicate
+# content this setup exists to avoid. The signup endpoints are safe regardless:
+# ALLOWED_HOSTS below names brewmdm.app alone, so a POST from any of these
+# origins is refused.
+#
+# brewmdm.uk is deliberately absent — it becomes the staging site.
 [[routes]]
 pattern = "brewmdm.app"
 custom_domain = true
 
 [[routes]]
+pattern = "brewmdm.com"
+custom_domain = true
+
+[[routes]]
 pattern = "brewmdm.io"
+custom_domain = true
+
+[[routes]]
+pattern = "brewmdm.net"
 custom_domain = true
 
 [[d1_databases]]
@@ -30,7 +66,7 @@ database_id = "1f427aae-cc53-4fdf-be1b-73f1a7673505"
 migrations_dir = "migrations"
 
 # Email Sending is onboarded on brewmdm.app only, so EMAIL_FROM must stay on
-# that domain even for a signup that arrived via brewmdm.io.
+# that domain.
 [[send_email]]
 name = "EMAIL"
 
@@ -55,7 +91,7 @@ SITE_ORIGIN = "https://brewmdm.app"
 # reaches Turnstile. Hosts rather than origins, because `wrangler dev` rewrites
 # Origin to `http://<custom domain>` and a scheme-sensitive check would fail
 # locally while passing in production. localhost entries are for dev.
-ALLOWED_HOSTS = "brewmdm.app,brewmdm.io,localhost:8787,localhost:8000"
+ALLOWED_HOSTS = "brewmdm.app,localhost:8787,localhost:8000"
 # Bumped whenever the consent wording next to the button changes, so an older
 # row records what its subscriber was actually shown.
 CONSENT_VERSION = "2026-08-10"

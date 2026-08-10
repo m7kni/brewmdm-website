@@ -293,11 +293,12 @@ function isAllowedOrigin(request: Request, env: Env): boolean {
 /**
  * Which host the links in the email, and the redirects, should point at.
  *
- * The site answers on two domains. Someone who signed up on brewmdm.io should
- * not be handed a brewmdm.app link halfway through — so the request's own
- * origin wins, provided its host is one we recognise. Anything unrecognised
- * falls back to SITE_ORIGIN rather than reflecting an attacker-chosen Host into
- * an email we send.
+ * In production this is always SITE_ORIGIN: brewmdm.app is the only host that
+ * reaches this Worker, because the other domains 301 at the edge. The
+ * request's own origin still wins when its host is recognised, which is what
+ * keeps the links in a locally captured email pointing at the dev server.
+ * Anything unrecognised falls back to SITE_ORIGIN rather than reflecting an
+ * attacker-chosen Host into an email we send.
  */
 function linkOrigin(request: Request, env: Env): string {
   const url = new URL(request.url);

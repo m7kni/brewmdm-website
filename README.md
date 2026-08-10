@@ -158,13 +158,52 @@ Recreating it from nothing:
 npx wrangler d1 create brewmdm-website-subscribers --location weur
 npx wrangler d1 migrations apply brewmdm-website-subscribers --remote
 npx wrangler email sending enable brewmdm.app
-# Turnstile widget: create for brewmdm.app, brewmdm.io and localhost, then
+# Turnstile widget: create for brewmdm.app and localhost, then
 npx wrangler secret put TURNSTILE_SECRET_KEY
 ```
 
-**`EMAIL_FROM` must stay on a domain onboarded to Email Sending.** It is `noreply@brewmdm.app`;
-`brewmdm.io` is not onboarded, so a signup arriving there still gets mail from `brewmdm.app`. Sending
-from anything else fails every send with `E_SENDER_NOT_VERIFIED`.
+**`EMAIL_FROM` must stay on a domain onboarded to Email Sending.** It is `noreply@brewmdm.app`, the
+only onboarded domain. Sending from anything else fails every send with `E_SENDER_NOT_VERIFIED`.
+
+## The other domains
+
+`brewmdm.app` is the only origin that serves the site. `brewmdm.com`, `brewmdm.io` and `brewmdm.net`
+**301 to it**, so there is one indexable copy of the page and one URL for links to accumulate
+against. `brewmdm.uk` is left alone — it becomes the staging site.
+
+Each redirect is a zone-level **Single Redirect** rule in the `http_request_dynamic_redirect` phase,
+matching `true` and targeting `concat("https://brewmdm.app", http.request.uri.path)` with
+`preserve_query_string`. Path and query survive the hop.
+
+```sh
+curl -sI https://brewmdm.com/some/path?a=1 | grep -i '^location'
+# location: https://brewmdm.app/some/path?a=1
+```
+
+Two things about this are not obvious, and both cost an evening on 2026-08-10:
+
+**The redirect rule fires ahead of the Worker.** All four domains are attached to this Worker as
+Custom Domains, but the three redirect domains never reach it — the dynamic redirect phase runs at
+the edge before origin selection. Observed directly: `brewmdm.io` started returning 301 while it was
+still serving the site through its Custom Domain.
+
+**A zone will not serve a proxied DNS record until a Custom Domain has provisioned it at the edge.**
+This is why the redirect domains are attached to the Worker at all, and they must stay attached — an
+unproxied domain never reaches Cloudflare, so its redirect rule can never run. On `brewmdm.com` a
+hand-created proxied `A`, `AAAA` and `CNAME` each returned `NOERROR` with no answer for 30+ minutes,
+while a DNS-only record in the same zone resolved in seconds and the identical proxied record on
+`brewmdm.io` resolved instantly. The zones' settings diffed to nothing. Attaching the Custom Domain
+fixed it in 20 seconds. If a redirect domain ever goes dark, check for the Custom Domain first.
+
+Diagnosing this from the machine that created the records needs `--resolve`: querying a proxied
+hostname before it is provisioned caches the empty answer locally for the zone's SOA minimum (1800s),
+so `curl` keeps reporting `Could not resolve host` well after the authoritative nameservers are
+answering correctly.
+
+**The redirect rules are the only thing keeping these domains from serving a duplicate site.** Delete
+one and that domain silently starts answering with a full, indexable copy of the page. The signup
+path is safe either way: `ALLOWED_HOSTS` names `brewmdm.app` alone, so a POST from any other origin
+is refused before it reaches Turnstile.
 
 The only secret is `TURNSTILE_SECRET_KEY`, set with `wrangler secret put`. The site key beside it in
 `wrangler.toml` is public and is rendered into the page; a contract test asserts the two copies of it
@@ -172,7 +211,8 @@ have not drifted.
 
 ## Deployment
 
-The production Worker serves `brewmdm.app` and `brewmdm.io` as Cloudflare Custom Domains. Every push
+The production Worker holds all four domains as Cloudflare Custom Domains, though only `brewmdm.app`
+reaches it — see [The other domains](#the-other-domains) for why the rest are attached. Every push
 to `main` builds the site, applies any pending D1 migration, and deploys, through GitHub Actions
 using a narrowly scoped Cloudflare API token.
 
@@ -183,7 +223,7 @@ self-hosted runner, and the token it issues lasts five minutes. Nothing durable 
 Rotating the credential means writing a new value to that KV path — no change to this repository.
 
 The token is `brewmdm-website-deploy`. It carries `Workers Scripts Write`, `Workers Routes Write`
-(the two custom domains), `Workers Observability Write` and `Read`, `D1 Write` and `Read`,
+(the four custom domains), `Workers Observability Write` and `Read`, `D1 Write` and `Read`,
 `Account Settings Read`, and the `Memberships Read` / `User Details Read` pair Wrangler uses to
 resolve the account.
 

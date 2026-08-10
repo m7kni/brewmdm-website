@@ -41,8 +41,35 @@ class SiteContractTests(unittest.TestCase):
         self.assertIn('not_found_handling = "404-page"', worker)
         self.assertNotIn("single-page-application", worker)
         self.assertIn('pattern = "brewmdm.app"', worker)
-        self.assertIn('pattern = "brewmdm.io"', worker)
-        self.assertEqual(worker.count("custom_domain = true"), 2)
+
+    def test_the_redirect_domains_stay_attached(self) -> None:
+        worker = read("wrangler.toml")
+
+        # These three redirect to brewmdm.app from a zone-level Single Redirect
+        # rule, but they have to stay attached as Custom Domains regardless:
+        # the zone will not serve a proxied DNS record until a Custom Domain has
+        # provisioned it at the edge, and without a proxied record the traffic
+        # never reaches Cloudflare for the rule to act on. Dropping one here
+        # takes that domain off the internet on the next deploy.
+        for domain in ("brewmdm.app", "brewmdm.com", "brewmdm.io", "brewmdm.net"):
+            self.assertIn(f'pattern = "{domain}"', worker)
+        self.assertEqual(worker.count("custom_domain = true"), 4)
+
+        # Staging. Attaching it here would point it at production.
+        self.assertNotIn('pattern = "brewmdm.uk"', worker)
+
+    def test_only_the_canonical_domain_serves_the_site(self) -> None:
+        worker = read("wrangler.toml")
+        config = read("zensical.toml")
+
+        # Everything the site emits about itself has to name one origin, or a
+        # confirmation link and the canonical tag disagree about where the site
+        # lives. ALLOWED_HOSTS naming brewmdm.app alone is also what keeps the
+        # redirect domains from working as a second signup surface if their
+        # redirect rule is ever removed.
+        self.assertIn('SITE_ORIGIN = "https://brewmdm.app"', worker)
+        self.assertIn('ALLOWED_HOSTS = "brewmdm.app,localhost:8787,localhost:8000"', worker)
+        self.assertIn('site_url = "https://brewmdm.app/"', config)
 
     def test_signup_endpoints_are_reached_before_static_assets(self) -> None:
         worker = read("wrangler.toml")
@@ -194,6 +221,10 @@ class SiteContractTests(unittest.TestCase):
             homepage,
         )
         self.assertNotIn("<pre><code>", homepage)
+
+        # brewmdm.com, .io and .net 301 here, so this is the one URL that should
+        # ever be indexed. The tag is the backstop if a redirect rule is removed.
+        self.assertIn('<link rel="canonical" href="https://brewmdm.app/">', homepage)
 
         # Self-hosted Geist, so no visitor is handed to a third party to render
         # the page.

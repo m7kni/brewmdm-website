@@ -202,16 +202,19 @@ describe("signup", () => {
 });
 
 describe("link origin", () => {
-  it("keeps a brewmdm.io signup on brewmdm.io", async () => {
-    const request = new Request("https://brewmdm.io/api/subscribe", {
+  // brewmdm.app is the only production host, so the recognised-but-not-canonical
+  // case is now the dev server. A link back to production in a locally captured
+  // email is unfollowable, which is exactly what this stops.
+  it("keeps a signup on the recognised host it arrived at", async () => {
+    const request = new Request("http://localhost:8787/api/subscribe", {
       method: "POST",
-      headers: { "Content-Type": "application/json", Origin: "https://brewmdm.io" },
+      headers: { "Content-Type": "application/json", Origin: "http://localhost:8787" },
       body: JSON.stringify({ email: "rob@example.com", turnstileToken: "client-token" }),
     });
 
     await worker.fetch(request, testEnv());
 
-    expect(sent[0]!.text).toContain("https://brewmdm.io/confirm?token=");
+    expect(sent[0]!.text).toContain("http://localhost:8787/confirm?token=");
     expect(sent[0]!.text).not.toContain("https://brewmdm.app/confirm");
   });
 
