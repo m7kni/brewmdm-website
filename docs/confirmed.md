@@ -10,6 +10,23 @@ hide:
 <div class="brew">
 <div class="brew-glow" aria-hidden="true"></div>
 <div class="brew-main">
+
+<div class="brew-masthead">
+<a class="brew-lockup" href="/">
+<span class="brew-mark">
+<svg viewBox="0 0 72 72" aria-hidden="true" focusable="false">
+<path d="M18 23h36v29.5A9.5 9.5 0 0 1 44.5 62h-17A9.5 9.5 0 0 1 18 52.5Z"></path>
+<path d="M25 17h22"></path>
+<path d="M29 11h14"></path>
+<path d="M54 31h3.5a7.5 7.5 0 0 1 0 15H54"></path>
+<path d="M36 30v18"></path>
+<path d="M30 36h12"></path>
+</svg>
+</span>
+<span class="brew-wordmark">BrewMDM</span>
+</a>
+</div>
+
 <div class="brew-outcome">
 
 <span class="brew-tile">

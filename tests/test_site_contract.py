@@ -171,6 +171,15 @@ class SiteContractTests(unittest.TestCase):
                 f"the Worker redirects to /{page}/ but the build produced no such page",
             )
 
+        # These pages are reached from a link in an email, which is the least
+        # trusted context the brand appears in, so they carry the same lockup
+        # and footer as the landing page rather than bare body copy.
+        for page in ("confirmed", "confirm-failed", "unsubscribe", "unsubscribed", "unsubscribe-failed"):
+            markup = (ROOT / "site" / page / "index.html").read_text()
+            self.assertIn('class="brew-lockup"', markup, f"/{page}/ is missing the brand lockup")
+            self.assertIn('class="brew-wordmark">BrewMDM<', markup, f"/{page}/ is missing the wordmark")
+            self.assertIn("brew-footer", markup, f"/{page}/ is missing the site footer")
+
         # The theme appends the site name to page.meta.title, and these titles
         # already end in the brand. Without the htmltitle override every tab
         # reads "... — BrewMDM - BrewMDM".

@@ -67,7 +67,7 @@ Open source · self-hostable
 
 </div>
 
-<div class="brew-signup">
+<div class="brew-signup" id="brew-notify">
 
 <div class="brew-signup__copy">
 <h2>Be the first to know when we launch.</h2>

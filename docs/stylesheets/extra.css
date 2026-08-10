@@ -460,6 +460,21 @@ body,
    page while someone is reading it. */
 .md-typeset .brew-turnstile { min-height: 65px; }
 
+/* Signed up: the card collapses to the confirmation alone. The field, the
+   button, the challenge and the consent line all go -- there is nothing left
+   to consent to, and a live widget would keep solving challenges for a form
+   that can no longer be submitted. */
+.md-typeset .brew-form--done .brew-form__row,
+.md-typeset .brew-form--done .brew-turnstile,
+.md-typeset .brew-form--done .brew-consent {
+  display: none;
+}
+
+/* Returning after signing up: the whole card goes. Set from an inline script
+   in the <head>, so this applies before first paint rather than flashing the
+   form and removing it. */
+:root[data-brew-notified] .md-typeset .brew-signup { display: none; }
+
 .md-typeset .brew-note {
   display: flex;
   align-items: flex-start;
@@ -496,11 +511,22 @@ body,
 
 /* ── outcome pages ──────────────────────────────────────────────────────── */
 
+/* On the landing page the lockup is not a link -- you are already there. On
+   these pages it is, so it doubles as the way back. Theme link styling would
+   underline the wordmark and recolour it, so it is reset to inherit. */
+.md-typeset a.brew-lockup,
+.md-typeset a.brew-lockup:hover {
+  color: inherit;
+  text-decoration: none;
+}
+
 .md-typeset .brew-outcome {
   display: grid;
   align-content: center;
   justify-items: start;
-  min-height: 60vh;
+  /* Shorter than the landing hero: the masthead above it is now part of the
+     page, so a 60vh block pushed the button under the fold on a laptop. */
+  min-height: 48vh;
   max-width: 52ch;
 }
 

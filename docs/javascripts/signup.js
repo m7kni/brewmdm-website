@@ -8,6 +8,12 @@
 (function () {
   "use strict";
 
+  // Read in the <head> by a separate inline script, which is what hides the
+  // card on a return visit without the form flashing up first.
+  // This writes the timestamp; the head script is what reads it and enforces
+  // the expiry window, so the two must agree on the key.
+  var STORAGE_KEY = "brewmdm:notified";
+
   var form = document.getElementById("brew-signup");
   if (!form) return;
 
@@ -26,6 +32,35 @@
   function clearMessages() {
     ok.hidden = true;
     error.hidden = true;
+  }
+
+  /**
+   * Every Turnstile token is single-use once redeemed, so a widget that has
+   * been spent must be re-armed or the *next* attempt fails the challenge
+   * rather than reporting whatever actually went wrong. Only on a failed
+   * attempt: after a success the widget is gone and there is nothing to arm.
+   */
+  function rearm() {
+    submit.disabled = false;
+    submit.textContent = "Notify me";
+    if (window.turnstile) window.turnstile.reset();
+  }
+
+  /**
+   * Collapses the card down to just the confirmation. Re-offering the form
+   * invites the same person to sign up twice and burns a fresh challenge on
+   * each go, and the reply is deliberately identical whether or not they were
+   * already on the list -- so the form cannot tell them anything useful.
+   */
+  function succeed(message) {
+    form.classList.add("brew-form--done");
+    show(ok, okText, message);
+    try {
+      localStorage.setItem(STORAGE_KEY, String(Date.now()));
+    } catch (e) {
+      // Private browsing and blocked storage both throw. The confirmation
+      // still shows; it just will not survive a reload.
+    }
   }
 
   form.addEventListener("submit", function (event) {
@@ -61,22 +96,15 @@
       })
       .then(function (result) {
         if (result.body && result.body.ok) {
-          form.reset();
-          show(ok, okText, result.body.message);
+          succeed(result.body.message);
           return;
         }
         show(error, errorText, (result.body && result.body.message) || "Something went wrong.");
+        rearm();
       })
       .catch(function () {
         show(error, errorText, "Could not reach the server. Try again shortly.");
-      })
-      .finally(function () {
-        submit.disabled = false;
-        submit.textContent = "Notify me";
-        // Every token is single-use once redeemed, so the widget has to be
-        // re-armed or a second attempt fails the challenge rather than the
-        // thing that actually went wrong.
-        if (window.turnstile) window.turnstile.reset();
+        rearm();
       });
   });
 })();

@@ -10,6 +10,28 @@
 
 {% block extrahead %}
   {{ super() }}
+
+  {# Someone who has already signed up should not be offered the form again --
+     it invites a duplicate signup and burns a Turnstile challenge each time.
+     This runs in the <head>, before the body is parsed, deliberately:
+     signup.js is loaded at the end of the body, so deciding it there would
+     paint the form for a frame and then yank it away.
+
+     Ninety days, not forever: someone who signs up and never opens the
+     confirmation email is not on the list, and a permanent flag would leave
+     them no route back to the form on this browser. #}
+  <script>
+    (function () {
+      try {
+        var at = Number(localStorage.getItem("brewmdm:notified"));
+        if (at && Date.now() - at < 90 * 864e5) {
+          document.documentElement.setAttribute("data-brew-notified", "");
+        }
+      } catch (e) {
+        // Blocked or unavailable storage just means the form is shown.
+      }
+    })();
+  </script>
   <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#1b1a17" media="(prefers-color-scheme: dark)">
   {# The confirm and unsubscribe pages are reached only from a link in an
