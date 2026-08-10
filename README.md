@@ -32,7 +32,25 @@ Double opt-in. An address is on the list only once someone has opened a link sen
    prefetch links, so acting on GET would silently unsubscribe people who never clicked.
    `POST /unsubscribe?token=…` is what removes them, and is also the RFC 8058 one-click endpoint.
 
-Confirmation tokens expire after 7 days.
+Confirmation tokens expire after 7 days, and the email states that expiry in
+both absolute and relative form, computed from the same instant the row is written.
+
+### The email itself
+
+Built on the **BrewMDM transactional email system** (Claude Design project
+`81cc5060-9b88-4e63-9962-28fea12a348f`, `email/layout.gohtml`). That system is Go templates
+for the control plane, so `worker/email.ts` is a port of the same 600px shell rather than a
+shared renderer — table-based, inline-styled with class hooks for a `prefers-color-scheme`
+override, no images, no web fonts, no JavaScript, one action, and a safety note above the
+hairline rule saying what has *not* happened.
+
+**One of that system's rules is deliberately broken.** It says "no unsubscribe link — all
+six are transactional", and its footer says the message cannot be unsubscribed from. This is
+consent mail for a launch list, not control-plane mail about someone's account, so it carries
+an unsubscribe link and the RFC 8058 headers and the footer says the opposite. Tests assert
+both the shell and this departure, so neither drifts back by accident.
+
+If the shell changes upstream, this port has to be updated by hand — nothing detects that.
 
 ### Duplicate submissions
 
@@ -82,6 +100,16 @@ npx wrangler dev
 `wrangler dev` serves `site/`, so run a Zensical build first if you have changed anything under
 `docs/`. Email is not sent for real: miniflare writes each message to
 `.wrangler/tmp/email/*/email-{text,html}/`, which is where you read the confirmation link from.
+Copying that HTML into `site/` and opening it is the quickest way to eyeball a change to the
+template.
+
+**Submitting the form in a local browser fails, and the failure is misleading.** The page
+renders the *production* Turnstile site key while `.dev.vars` holds Turnstile's *test* secret,
+and a test secret only validates a test token — so the Worker logs `invalid-input-secret` and
+the page says the check did not pass, which looks like a broken integration rather than a key
+mismatch. To exercise the success path locally, swap the key in the built page
+(`site/index.html`, gitignored) to `1x00000000000000000000AA` for the session. Driving
+`/api/subscribe` with curl needs no widget at all.
 
 Two `wrangler dev` quirks worth knowing before they waste an afternoon:
 

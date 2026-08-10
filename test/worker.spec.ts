@@ -111,6 +111,34 @@ describe("signup", () => {
     expect(sent[0]!.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
   });
 
+  it("renders the confirmation on the BrewMDM email shell", async () => {
+    await signup("rob@example.com");
+    const { html, text } = sent[0]!;
+
+    // The shell, ported from the design system's layout.gohtml. Each of these
+    // is a rule that file states rather than an incidental detail.
+    expect(html).toContain('width="600"'); // one 600px sheet
+    expect(html).toContain("#00764d"); // Jade, the only interactive colour
+    expect(html).toContain("prefers-color-scheme:dark"); // class-hook dark mode
+    expect(html).toContain("mso-line-height-rule:exactly");
+    expect(html).not.toMatch(/<img|<script|fonts\.googleapis/); // no images, JS or web fonts
+
+    // Every email carries a safety note saying what has *not* happened, and
+    // both parts state the expiry the database will actually enforce.
+    // Whitespace-normalised: the text part hard-wraps mid-sentence, so a raw
+    // substring match would depend on where the line happens to break.
+    for (const body of [html, text]) {
+      const flat = body.replace(/\s+/g, " ");
+      expect(flat).toContain("not on the list until the link");
+      expect(flat).toContain("in 7 days");
+    }
+
+    // Deliberate departure from the shell's "no unsubscribe link" rule: this
+    // is consent mail for a launch list, not control-plane transactional mail.
+    expect(html).toContain("Unsubscribe");
+    expect(html).not.toContain("cannot be unsubscribed from");
+  });
+
   it("stores only the hash of the confirmation token, never the token itself", async () => {
     await signup("rob@example.com");
 

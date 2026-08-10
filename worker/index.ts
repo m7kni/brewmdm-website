@@ -8,6 +8,7 @@
 
 import { sendConfirmationEmail } from "./email";
 import {
+  CONFIRMATION_TTL_MS,
   confirm,
   findByConfirmationToken,
   findByEmail,
@@ -123,6 +124,10 @@ async function handleSubscribe(request: Request, env: Env): Promise<Response> {
       to: email,
       confirmUrl: linkTo(origin, "/confirm", confirmationToken),
       unsubscribeUrl: linkTo(origin, "/unsubscribe", unsubscribeToken),
+      // Same instant the row was written from, so the expiry the email states
+      // is the one the database will actually enforce.
+      expiresAt: new Date(now.getTime() + CONFIRMATION_TTL_MS),
+      now,
     });
   } catch (error) {
     // The row stays pending with a live token. Nothing is on the list, and the
