@@ -456,9 +456,12 @@ body,
   line-height: 1.5;
 }
 
-/* Reserved so the widget appearing does not shove the consent line down the
-   page while someone is reading it. */
-.md-typeset .brew-turnstile { min-height: 65px; }
+/* No reserved height. The widget is `interaction-only`, so for almost everyone
+   it never renders and a 65px reservation would be permanent dead space in the
+   middle of the card. The cost is a layout shift for the minority who are
+   asked to solve something -- worth it, since they are about to be interrupted
+   by a challenge anyway. */
+.md-typeset .brew-turnstile:not(:empty) { margin-bottom: 4px; }
 
 /* Signed up: the card collapses to the confirmation alone. The field, the
    button, the challenge and the consent line all go -- there is nothing left

@@ -80,7 +80,7 @@ Open source · self-hostable
 <input class="brew-input" id="brew-email" type="email" name="email" placeholder="you@company.com" autocomplete="email" maxlength="254" required>
 <button class="brew-button" type="submit" id="brew-submit">Notify me</button>
 </div>
-<div class="brew-turnstile cf-turnstile" data-sitekey="0x4AAAAAAEMC--vXWHQ2sld4" data-size="flexible" data-theme="auto"></div>
+<div class="brew-turnstile cf-turnstile" data-sitekey="0x4AAAAAAEMC--vXWHQ2sld4" data-size="flexible" data-theme="auto" data-appearance="interaction-only"></div>
 <p class="brew-consent">By clicking “Notify me”, you agree to receive an email when we launch. You can unsubscribe at any time.</p>
 <p class="brew-note brew-note--ok" id="brew-ok" role="status" hidden>
 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21.801 10A10 10 0 1 1 17 3.335"></path><path d="m9 11 3 3L22 4"></path></svg>

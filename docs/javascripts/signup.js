@@ -74,10 +74,12 @@
     }
 
     // Turnstile writes its solved token into a hidden field inside the widget.
-    // An unsolved widget means there is nothing to send yet.
+    // An unsolved widget means there is nothing to send yet. The widget is
+    // interaction-only, so this covers two cases at once: the background check
+    // has not finished, or it has surfaced a challenge that needs solving.
     var token = form.querySelector('[name="cf-turnstile-response"]');
     if (!token || !token.value) {
-      show(error, errorText, "Wait for the check to finish, then try again.");
+      show(error, errorText, "The check has not finished. If a challenge appears, complete it, then try again.");
       return;
     }
 

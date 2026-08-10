@@ -71,7 +71,15 @@ person is on the list.
 Four layers, because each covers a case the others do not:
 
 - **Turnstile**, verified server-side and failing closed if siteverify is unreachable. Redeeming the
-  token is also what makes it single-use.
+  token is also what makes it single-use. The widget is **managed** with `appearance=interaction-only`,
+  so the challenge runs on load and almost nobody ever sees it, but a visitor who trips the heuristics
+  still gets something to solve.
+
+  **Not the Invisible widget type, deliberately.** Cloudflare makes referencing its Turnstile Privacy
+  Addendum in your own privacy policy *a condition* of invisible mode, and this site has no privacy
+  policy. Invisible also has no interactive fallback at all, so a real person on a VPN or a hardened
+  browser fails with no way to recover — on a signup form that is a silently lost subscriber.
+  `interaction-only` looks the same to virtually every visitor without either problem.
 - **Per-IP rate limit** (5/min, `ratelimit` binding), checked first so a flood costs one binding call
   rather than a siteverify round trip and a D1 read.
 - **Per-address resend cooldown** (5 min). This is the only one that keys on the *victim* rather than
