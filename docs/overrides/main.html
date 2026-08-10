@@ -1,5 +1,13 @@
 {% extends "base.html" %}
 
+{# The theme appends " - {{ site_name }}" to page.meta.title, which on this site
+   doubles the brand: "Unsubscribe — BrewMDM - BrewMDM". These titles are
+   written whole in each page's front matter, because a title is what a browser
+   tab and a search result show, so emit them verbatim. #}
+{% block htmltitle %}
+  <title>{{ page.meta.title if page.meta and page.meta.title else config.site_name }}</title>
+{% endblock %}
+
 {% block extrahead %}
   {{ super() }}
   <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">

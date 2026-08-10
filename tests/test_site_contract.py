@@ -171,6 +171,14 @@ class SiteContractTests(unittest.TestCase):
                 f"the Worker redirects to /{page}/ but the build produced no such page",
             )
 
+        # The theme appends the site name to page.meta.title, and these titles
+        # already end in the brand. Without the htmltitle override every tab
+        # reads "... — BrewMDM - BrewMDM".
+        for page in ("confirmed", "confirm-failed", "unsubscribe", "unsubscribed", "unsubscribe-failed"):
+            title = (ROOT / "site" / page / "index.html").read_text()
+            title = title[title.index("<title>") : title.index("</title>")]
+            self.assertEqual(title.count("BrewMDM"), 1, f"/{page}/ has a doubled brand in its title")
+
         homepage = (ROOT / "site" / "index.html").read_text()
         self.assertIn(
             '<h1 class="brew-title">Fleet-scale Homebrew management, open source.</h1>',
