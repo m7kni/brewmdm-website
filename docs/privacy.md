@@ -30,9 +30,8 @@ own infrastructure, and nothing it manages reaches us.
 Reach us through the [contact form on m7kni.com](https://m7kni.com/#contact). That is the only route
 in; we do not publish a mailbox, because a published address collects spam faster than it collects
 questions. We are not required to appoint a Data Protection Officer and have not appointed one — the
-contact form reaches the people who would answer to one. Using it records your IP address
-alongside your message, and is covered by the
-[m7kni.com privacy policy](https://m7kni.com/privacy/).
+contact form reaches the people who would answer to one. Messages sent through it are covered
+by the [m7kni.com privacy policy](https://m7kni.com/privacy/).
 
 ## The software collects nothing
 
