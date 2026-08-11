@@ -11,6 +11,21 @@
 {% block extrahead %}
   {{ super() }}
 
+  {# Cloudflare Zaraz, loaded explicitly rather than by edge auto-injection.
+     Carries analytics AND the cookie consent banner, so if it does not load,
+     neither exists. `autoInjectScript` is false on this zone — the two
+     mechanisms must not both run, or i.js logs "zaraz is loaded twice" and
+     only one instance initialises.
+
+     Auto-injection worked here and silently stopped working on m7kni.io on
+     2026-08-10, costing two days of analytics before anyone noticed, because
+     nothing reports that an injection did not happen. All three sites now load
+     it the same explicit way. Same-origin, so it is proxied at the edge and
+     leaks nothing to a third party.
+
+     Do not add `defer`: i.js checks document.readyState itself. #}
+  <script src="/cdn-cgi/zaraz/i.js" referrerpolicy="origin"></script>
+
   {# Someone who has already signed up should not be offered the form again --
      it invites a duplicate signup and burns a Turnstile challenge each time.
      This runs in the <head>, before the body is parsed, deliberately:
