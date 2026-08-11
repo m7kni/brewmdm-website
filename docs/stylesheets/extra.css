@@ -512,6 +512,36 @@ body,
 .md-typeset .brew-footer a:hover { color: var(--color-ink-light); }
 .md-typeset .brew-footer__mono { font-family: var(--font-mono); }
 
+/* Opens the consent dialog, so it is a button rather than a link — but it sits
+   among the footer links and has to read as one. */
+.md-typeset .brew-footer__button {
+  appearance: none;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--color-muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.md-typeset .brew-footer__button:hover { color: var(--color-ink-light); }
+
+/* The same control inside the privacy policy, where the text tells people to
+   use it. Quieter than the signup button it borrows its base styles from. */
+.md-typeset .brew-button--quiet {
+  display: inline-block;
+  margin: 4px 0 8px;
+  background: none;
+  border: 1px solid var(--color-border);
+  color: var(--color-ink-light);
+  cursor: pointer;
+}
+.md-typeset .brew-button--quiet:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
 /* ── outcome pages ──────────────────────────────────────────────────────── */
 
 /* On the landing page the lockup is not a link -- you are already there. On

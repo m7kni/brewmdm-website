@@ -98,6 +98,12 @@ Open source · self-hostable
 
 <footer class="brew-footer">
 <span>© BrewMDM</span>
+<a href="/privacy/">Privacy</a>
+<!-- The Zaraz consent modal auto-shows once and never again, so this is the only
+     route back to the choice. The privacy policy points at it by name; removing it
+     leaves nobody a way to withdraw consent. Guarded because Zaraz loads
+     asynchronously and a blocker can stop it arriving at all. -->
+<button class="brew-footer__button" type="button" onclick="if (window.zaraz &amp;&amp; zaraz.showConsentModal) zaraz.showConsentModal()">Manage cookies</button>
 <span class="brew-footer__mono">Built for the Mac fleet ahead.</span>
 </footer>
 </div>

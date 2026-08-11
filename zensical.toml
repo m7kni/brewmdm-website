@@ -12,6 +12,7 @@ nav = [
     { Unsubscribe = "unsubscribe.md" },
     { Unsubscribed = "unsubscribed.md" },
     { "Unsubscribe failed" = "unsubscribe-failed.md" },
+    { Privacy = "privacy.md" },
 ]
 extra_css = ["stylesheets/extra.css"]
 extra_javascript = ["javascripts/signup.js", "javascripts/unsubscribe.js"]
