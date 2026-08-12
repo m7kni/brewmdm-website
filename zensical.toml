@@ -14,8 +14,21 @@ nav = [
     { "Unsubscribe failed" = "unsubscribe-failed.md" },
     { Privacy = "privacy.md" },
 ]
-extra_css = ["stylesheets/extra.css"]
-extra_javascript = ["javascripts/signup.js", "javascripts/unsubscribe.js"]
+# consent-bar.css before extra.css: it is a component built on the tokens
+# extra.css declares, and it must not win the cascade over this site's own
+# styles the way a late-loading sheet would.
+extra_css = ["stylesheets/consent-bar.css", "stylesheets/extra.css"]
+# The cookie bar is this site's ONLY consent UI — Zaraz's own dialog is off via
+# consent.hideModal on the zone, so dropping either half leaves visitors no way
+# to give or withdraw consent, with GA4 correctly unloaded forever and nothing
+# on the page saying so. Both files are vendored BYTE-IDENTICAL from
+# m7kni-net-site (shared/stylesheets/, shared/consent/), which owns them —
+# change them there first, then copy outward.
+extra_javascript = [
+  "javascripts/consent-bar.js",
+  "javascripts/signup.js",
+  "javascripts/unsubscribe.js",
+]
 
 [project.theme]
 language = "en"

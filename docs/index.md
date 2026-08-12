@@ -103,7 +103,7 @@ Open source · self-hostable
      route back to the choice. The privacy policy points at it by name; removing it
      leaves nobody a way to withdraw consent. Guarded because Zaraz loads
      asynchronously and a blocker can stop it arriving at all. -->
-<button class="brew-footer__button" type="button" onclick="if (window.zaraz &amp;&amp; zaraz.showConsentModal) zaraz.showConsentModal()">Manage cookies</button>
+<button class="brew-footer__button" type="button" data-consent-open>Manage cookies</button>
 <span class="brew-footer__mono">Built for the Mac fleet ahead.</span>
 </footer>
 </div>

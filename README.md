@@ -10,6 +10,7 @@ owns three endpoints.
 | --- | --- |
 | `docs/` | Page source. `index.md` is the landing page; the rest are the outcome pages the Worker redirects to. |
 | `docs/stylesheets/extra.css` | The whole design. A port of the slice of the m7kni design system this page uses. |
+| `docs/stylesheets/consent-bar.css`, `docs/javascripts/consent-bar.js` | The cookie bar. **Vendored byte-identical from `m7kni-net-site`** — see Consent below. |
 | `worker/` | The Worker: routing, signup, confirmation, unsubscribe. |
 | `migrations/` | D1 schema. Applied by the deploy workflow before the Worker goes live. |
 | `test/` | Worker behaviour tests (vitest, real D1). |
@@ -139,6 +140,31 @@ python -m unittest discover -s tests -v
 ```
 
 `npm run types` regenerates `worker-configuration.d.ts` after any change to `wrangler.toml`.
+
+## Consent
+
+Analytics runs through Cloudflare Zaraz, and **Zaraz's own consent dialog is off** —
+`consent.hideModal` is true on the `brewmdm.app` zone. It opened with `showModal()`, so the page
+behind it was genuinely inert rather than dimmed, sitting over the signup form. The replacement is
+the bottom cookie bar: `docs/stylesheets/consent-bar.css` + `docs/javascripts/consent-bar.js`, both
+wired in `zensical.toml`. It is a region, not a dialog — it blocks nothing and traps no focus.
+
+**Both files are vendored BYTE-IDENTICAL from `m7kni-net-site`** (`shared/stylesheets/consent-bar.css`
+and `shared/consent/consent-bar.js`), which owns them. Edit the hub first, then copy outward; keeping
+them in step is a `diff`, not a reading exercise. Do not restyle them here — the colours already
+follow this site's own `--color-*` tokens.
+
+**The repo half and the zone half must ship together, and both failures are silent.** The flag
+without the bar leaves visitors with no way to give or withdraw consent, so GA4 is never granted its
+purpose and analytics simply stops with nothing on the page saying so. The bar without the flag
+renders underneath the blocking dialog. The zone half is
+`scripts/push_consent_config.py --zone brewmdm.app`, in the hub repo, run by hand and deliberately
+not in CI.
+
+The consent cookie here is **`zaraz-consent`**. The **Manage cookies** buttons in `docs/index.md` and
+`docs/privacy.md` are the only route back to the choice, because the bar shows once and then stays
+away — and they must stay `data-consent-open`. They were `zaraz.showConsentModal()`, which with
+`hideModal` set is the one thing that can put the blocking dialog back on screen.
 
 ## Cloudflare setup
 

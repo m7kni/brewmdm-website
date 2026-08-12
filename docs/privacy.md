@@ -69,11 +69,11 @@ This site uses **Google Analytics 4** to count visits and see which pages get re
 through Cloudflare Zaraz, and it does not run until you have agreed to it. The first time you arrive
 you are asked; if you decline, the tag is never loaded.
 
-<button class="brew-button brew-button--quiet" type="button" onclick="if (window.zaraz &amp;&amp; zaraz.showConsentModal) zaraz.showConsentModal()">Manage cookies</button>
+<button class="brew-button brew-button--quiet" type="button" data-consent-open>Manage cookies</button>
 
 What is stored in your browser, and why:
 
-- **Your consent choice**, in a cookie named `cf_consent`. This one is set whatever you choose,
+- **Your consent choice**, in a cookie named `zaraz-consent`. This one is set whatever you choose,
   because refusing analytics is itself a decision we have to remember — without it you would be
   asked again on every page.
 - **An analytics identifier**, but only if you agreed. It is a random value that lets Google count
