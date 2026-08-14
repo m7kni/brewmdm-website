@@ -2,7 +2,8 @@
 
 Public site. Zensical docs build plus a Cloudflare Worker in `worker/`.
 
-Parent guidance is in `../CLAUDE.md` — standing constraints and how waves run.
+The campaign model, standing constraints and wave procedures are the two board documents:
+`backlog doc list --plain`.
 
 ## Gate
 
