@@ -17,24 +17,26 @@ destinations with `persist = false`. Telemetry that stops at the Cloudflare dash
 every dashboard and alert that exists, and dashboard retention is days. `persist = false` is
 deliberate: Grafana is the only consumer, and dashboard storage bills separately.
 
-## Pushing to `main` IS a production deploy
+## Pushing to `main` publishes, and that is intended
 
-`.github/workflows/deploy.yml` runs on **every push to `main`** — it builds the site, applies D1
-migrations against the remote database and deploys the Worker. There is no separate release step and
-no approval gate.
+`.github/workflows/deploy.yml` runs on every push to `main` — it builds the site, applies D1
+migrations against the remote database and deploys the Worker. Continuous publication is the design;
+push normally.
 
-So the rule is not "don't run `wrangler deploy`", it is **don't push unless you intend to publish**.
-A commit touching only agent instructions still triggers the full deploy; it republishes identical
-content, which is harmless but is not nothing — it runs migrations and consumes a deploy. Batch
-incidental changes rather than pushing them one at a time, and never push a half-finished doc change
-to "save it".
+The site is built by Zensical from `docs_dir = "docs"` with an explicit `nav`, so nothing outside
+`docs/` is published — `backlog/`, `docs/history/` and the agent instructions are not part of the
+site.
+
+**The deploy depends on the tailnet-only secret store, and that is where it fails.** The credential
+step resolves the OpenBao host and exits non-zero when it cannot, so a deploy failure is usually that
+host being unreachable rather than anything wrong with the commit — observed 2026-08-14. The build
+step runs first and independently, so `Build site` green with `Deploy site` red means the site was
+**not** republished and the live content is unchanged. Check the failing step before assuming the
+change broke something.
 
 Running `pnpm deploy` or `wrangler deploy` by hand remains Rob-owned. CI deploys code and
 `wrangler.toml` only; runtime secrets are set out of band and are never committed, pasted or placed
 in argv.
-
-The site is built by Zensical from `docs_dir = "docs"` with an explicit `nav`. Nothing outside
-`docs/` is published — `backlog/` and the agent instructions are not part of the site.
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.50.1 -->
