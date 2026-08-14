@@ -17,10 +17,24 @@ destinations with `persist = false`. Telemetry that stops at the Cloudflare dash
 every dashboard and alert that exists, and dashboard retention is days. `persist = false` is
 deliberate: Grafana is the only consumer, and dashboard storage bills separately.
 
-## Deploys are Rob-owned
+## Pushing to `main` IS a production deploy
 
-Never run `pnpm deploy` or `wrangler deploy`. CI deploys code and `wrangler.toml` only; runtime
-secrets are set out of band and are never committed, pasted or placed in argv.
+`.github/workflows/deploy.yml` runs on **every push to `main`** — it builds the site, applies D1
+migrations against the remote database and deploys the Worker. There is no separate release step and
+no approval gate.
+
+So the rule is not "don't run `wrangler deploy`", it is **don't push unless you intend to publish**.
+A commit touching only agent instructions still triggers the full deploy; it republishes identical
+content, which is harmless but is not nothing — it runs migrations and consumes a deploy. Batch
+incidental changes rather than pushing them one at a time, and never push a half-finished doc change
+to "save it".
+
+Running `pnpm deploy` or `wrangler deploy` by hand remains Rob-owned. CI deploys code and
+`wrangler.toml` only; runtime secrets are set out of band and are never committed, pasted or placed
+in argv.
+
+The site is built by Zensical from `docs_dir = "docs"` with an explicit `nav`. Nothing outside
+`docs/` is published — `backlog/` and the agent instructions are not part of the site.
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.50.1 -->
