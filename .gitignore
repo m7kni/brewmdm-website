@@ -224,3 +224,12 @@ node_modules/
 .dev.vars
 .dev.vars.*
 !.dev.vars.example
+
+# Track only the Backlog.md guard hook and its wiring, so every agent working in
+# this repo gets the same enforcement: bare --notes/--plan silently replaces a
+# whole section, and hand-edited task markdown loses one at exit 0.
+# Everything else under .claude/ is per-machine state: worktrees, scheduler
+# locks, and settings.local.json.
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
