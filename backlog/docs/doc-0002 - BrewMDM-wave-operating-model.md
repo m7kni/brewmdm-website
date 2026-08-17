@@ -3,7 +3,7 @@ id: doc-0002
 title: BrewMDM wave operating model
 type: guide
 created_date: '2026-08-14 15:33'
-updated_date: '2026-08-14 15:49'
+updated_date: '2026-08-17 08:01'
 ---
 This document carries what is true of **BrewMDM** and nothing that is true of campaigns in general.
 
@@ -111,7 +111,91 @@ A lane that tries these burns hours or builds something thrown away.
   would be thrown away. Vault writes need a short-lived admin token the operator mints; script the
   whole onboarding and have him run it, which also keeps the token out of the transcript.
 - **Production endpoint-update keypairs**, and revoking superseded third-party keys.
-- **Deploys, host mutation and runner configuration.**
+- **Host mutation and runner configuration.** **CORRECTION 2026-08-14: this bullet used to read
+  "Deploys, host mutation and runner configuration", and the deploy half is now WRONG.** Rob granted
+  standing authority to deploy to **staging** at any time for any valid reason — see the staging
+  section below for the authority and the fix-forward obligation that comes with it. Production
+  deploys and host mutation remain his. Do not restore the old wording.
+
+## The same goal defect recurred in wave 39 — the rule below was not enough (2026-08-17)
+
+The section that follows was written after wave 37 and says to read every prohibition against the
+wave's own headline. **Wave 39 obeyed that and lost a tier anyway**, because the defect was not in the
+headline. Its goal forbade protocol cuts — correct for the headline — while tier 4 commissioned
+BMC-0009.01, **whose first acceptance criterion is "a security-reviewed protocol revision … with both
+consumers repinned"**. Both mirror tasks parked without starting a line of work.
+
+So the rule is now stronger, and it is in the canonical fan-out document as a pre-flight check:
+
+> **Check every prohibition against every lane you are commissioning, not just the headline. Read the
+> acceptance criteria of every task you commission before writing the constraints.** The requirement
+> lives on the task, not in your memory of it. Opening the task would have caught both losses.
+
+**A prohibition that contradicts a commissioned lane is a defect in the goal, never a finding about
+the lane.** Fix it before launch by narrowing the prohibition to the surface you actually mean to
+protect, or by authorising the exception with its review gate.
+
+Three smaller wave 39 defects, all in the same family of "written once and inherited unexamined":
+
+- **The root was routed at `medium` for six consecutive waves when Appendix A says `high`.** Every
+  goal from wave 34 onward carried `DESIGN+INTEGRATION, standard depth → gpt-5.6-sol, medium`;
+  Appendix A's table says `high`. **The profile table is authoritative — state the role and depth and
+  let the profile resolve the route.** A hand-written route that contradicts the table silently
+  downgrades every run that inherits it.
+- **Goals told the root to re-read the goal before every lane**, which contradicts the context-cost
+  rules the re-imported doc-0001 now carries: re-reading once per lane leaves one copy per lane in the
+  root's context. Re-read after compaction.
+- **A task inherited a control-plane definition of done for environments-only work.** Do not carry an
+  acceptance criterion or DoD across repository conventions.
+
+**"Proven by a test" is not enough for an authorisation boundary.** Wave 39's BMA-0003 review found the
+IDOR criterion satisfied against a service mock returning `ErrRefused`. The criterion said "proven by a
+test per route rather than by inspection", and a mock satisfies that literally. **Say the test must
+exercise the real service and repository over real authenticated transport**, or a mock will meet the
+words and not the intent.
+
+**Prefer the `--append-*` form of every Backlog field that has one, not just the two named.** The
+standing rule named `--notes` and `--plan`; an agent read that enumeration as exhaustive and a
+finalisation guide recommended the destructive `--final-summary`, which the hook correctly refused.
+`--final-summary` → `--append-final-summary`. Check `--help` for an append variant before using any
+field-setting flag.
+
+## Goal files are the most likely thing in the room to be wrong (wave 37, 2026-08-16)
+
+Wave 37 produced nothing. Not because a lane failed — because its goal file carried three authoring
+defects, and the wave obeyed all three correctly. The whole run cost, including a tier 2 whose test
+environment had been purpose-built for it, came from prose written by the previous session.
+
+**1. A prohibition copied forward from the last goal outlived its reason.** Waves 35 and 36 said "no
+signing or verification code is modified", which was right for them because neither went near
+signing. Wave 37's headline feature needed a signing purpose that had been in the pinned protocol
+since the wave 33 cut. The goal forbade the thing it was commissioning.
+
+> **When writing a goal, read every prohibition against that wave's own headline.** A constraint
+> inherited from a previous wave is the single likeliest defect in a new one, because it looks
+> load-bearing and reads as settled. Copying the constraint block forward is the failure mode.
+
+**2. A stop rule was written as a run stop when it should have been a lane park.** One bad
+constraint should cost one lane. Wave 37's §8 made "touches signing" halt everything, so it cost the
+run.
+
+> **Stop rules park a lane and descend. Only a genuine catastrophe stops a run** — staging broken
+> beyond fix-forward, or something irreversible or production-touching. Everything else is a park
+> with a resume boundary. Write stop rules that way and a wrong constraint stays cheap.
+
+**3. The goal asserted a gate had been passed when the task said otherwise.** It claimed three
+approved designs; BMC-0014's AC #1, "design written and adversarially reviewed before
+implementation", was unticked. The worker spotted the contradiction, decided the newer goal outranked
+the older task, recorded doing so, and was wrong.
+
+> **Where a goal and a task disagree about whether a GATE has been passed — a design review, a
+> security review, an acceptance criterion — the TASK wins. A gate is a record of evidence; a goal is
+> a statement of intent, and intent cannot retroactively supply evidence.** Where they disagree about
+> scope, priority or sequencing, the goal wins. Say which kind of disagreement it is before choosing.
+
+The wave was right to notice all of this and right to stop before editing. **A worker that surfaces a
+contradiction in its own instructions is doing the job**; the fix belongs in the next goal, not in a
+worker that argues less.
 
 ## Corrections — kept with their framing
 
@@ -162,33 +246,145 @@ Naming these is the highest-value thing any goal does. Every one has already bit
 
 ---
 
-## This repo has no wave history yet
+## The wave cycle — the assistant's side
 
-No campaign has run here and the board starts empty. That is a legitimate state, not a gap — do not
-manufacture tasks to make it look otherwise. The org-wide material above still applies, in particular
-the constraint against naming a competing product, which reaches **public** prose here and therefore
-matters more than anywhere else in the org.
+The programme runs as waves. Each wave gets a goal file and a launch prompt in this repo's gitignored
+`codex/`, and returns a run report. "Do the usual", "what's next", a pasted report or a path to one
+all mean the same cycle.
 
-## What is different about this repo
+**1. Verify every claim. Do not trust the report.** Reports here are reliable on lane outcomes and
+have a consistent blind spot on **side effects and scope**. Four checks, every cycle, because each has
+already been wrong:
 
-- It is the only **public-facing** surface. Prose here is read by people outside the org, so anything
-  describing a capability must be true of the shipped product, not of a branch.
-- It ships a **Cloudflare Worker**. Its observability is already wired to the account-level Grafana
-  logs and traces destinations with `persist = false`, deliberately: telemetry that stops at the
-  Cloudflare dashboard is invisible to every dashboard and alert that exists, dashboard retention is
-  days, and dashboard storage bills separately when Grafana is the only consumer. **Do not remove or
-  narrow that block.**
-- **Unknown keys under `observability` are a warning, not an error.** A typo still exits 0 and
-  deploys a Worker with tracing silently off. The dry-run surfaces it as `Unexpected fields found in
-  observability field`, so read the output rather than checking the exit code.
-- A strict CSP applies to anything the Worker serves; external hosts are blocked, so assets must be
-  self-contained.
+- **Branches and worktrees.** Run the patch-identity sweep yourself rather than accepting the
+  adjective. One wave called twelve branches "preserved" when nine were byte-identical duplicates of
+  `main`, and never mentioned worktrees at all.
+- **Every red CI run on `main` during the wave**, not the one the report names. One wave disclosed
+  one; six commits had failed.
+- **Side effects counted, not recalled.** Query live state. A run reports what it *meant* to create.
+- **Blockers re-derived against source.** A blocker can be real as stated and still wrong: one wave
+  correctly proved a test could not be constructed under the pinned protocol, but the acceptance
+  criterion it had been given was the defect, not the protocol. Read the schema, not a summary of it.
 
-## Rob-owned here
+  **A blocker citing a fence is the specific case to re-derive every time.** One wave parked work
+  reporting the log site was inside a fenced file. True of the *existing* nearby event; false of the
+  work itself, which happens in an unfenced file whose initialiser already ended in defaulted
+  parameters — so the change would have touched no call site at all. **The lane searched for where
+  the nearest similar thing already is, not for where the work belongs**, which is the natural search
+  and the wrong one. Ask whether the *work site* is fenced or merely a site that resembles it, and
+  check whether a defaulted parameter, a new file or a second construction site routes around it. A
+  fence on one file rarely fences a behaviour.
 
-Deploys. CI deploys code and `wrangler.toml` only — runtime secrets are set out of band, never
-committed, never placed in argv, never pasted. A first deploy against a fresh Worker therefore comes
-up with its secrets unset until someone sets them by hand.
+**2. Unblock what only the assistant can** — chiefly building, signing, notarising and deploying
+packages. Deploying restarts daemons, which publishes inventory, so record the baseline observation
+ids **before** handing over or no change-trigger proof can be distinguished from a restart-trigger
+one.
+
+**3. Capture findings durably.** The bar: a future session with no memory of this one reconstructs
+everything from the tracker alone.
+
+**4. Correct the assistant's own wrong claims in the durable store**, not just in chat.
+
+**5. Look at screenshots.** Layout defects have been found only that way; no gate catches them.
+
+**6. Deliver both artefacts, always** — the goal file and a launch prompt referencing it by absolute
+path, in the same reply, both copy-paste ready. A launch prompt alone is not the deliverable: the file
+is what survives compaction and the prompt is only the pointer. Never make the operator ask twice.
+
+## Staging rebuild — proven end to end, and the traps in it
+
+Deploying a schema-bearing commit means dropping `brewmdm_internal` and re-enrolling both VMs. It is
+the assistant's job, not a lane's, and takes about 40 minutes. **A full drop and load is standing
+authorised — do it and report it; never ask, and never flag it as a risk.**
+
+### Deploying to staging is standing authorised, and so is breaking it (Rob, 2026-08-14)
+
+**Deploy to staging at any time, for any valid reason, without asking.** Staging is destroyable by
+design; that is what it is for. A wave does not need deploy authority written into its goal, and an
+overnight run does not need to wait until morning to prove live behaviour.
+
+**The obligation attached to that authority is fix-forward, and it is the whole point of it.** If a
+deploy breaks staging, you own getting it working again before you stop, because a broken staging
+blocks every later run — including work nobody has queued yet. Do not leave it broken and report it
+as a finding; that converts your problem into everyone else's.
+
+**Rollback or restore-from-backup only when you have exhausted every fix-forward avenue.** Not when
+fixing forward looks slow, not when the cause is unclear — exhausted. Reverting is the last resort
+here, not the safe default, and reaching for it early is how a fixable stage stays broken.
+
+The normal route is the reconcile model in `brewmdm/environments`: edit
+`deploy/control-plane/releases/<env>.env`, commit it, `make deploy ENV=stage`, `make verify
+ENV=stage`. There is deliberately no way to pass a commit on the command line. `make latest` prints
+the newest candidate the registry actually has. **Never build locally and pipe an image over ssh —
+that path is deleted.** **Never hand-edit `/etc/brewmdm/stage/runtime.env`.**
+
+**Getting the image onto the host.** CI publishes to GHCR as `main-<7char>`, so building locally is
+usually wasted work — but the fetch script **cannot pull from the staging host**: verified, neither
+account there has any Docker registry auth at all, so it fails `unauthorized`. Route it through the
+Mac, which is already authenticated, and **do not provision a registry credential onto the staging
+host to avoid this**.
+
+**The multi-arch index trap applies on the Mac too.** `docker pull --platform` and `docker tag` both
+leave you holding the *index*, whose `docker image inspect` reports empty `.Os`, empty `.Architecture`
+and no labels — and the deploy script reads exactly those three fields and refuses. **Resolve the
+`linux/amd64` child manifest and pull it BY DIGEST**; that is what materialises a real
+single-platform image. Verify before shipping: `.Os`/`.Architecture` must read `linux amd64`, and the
+`org.opencontainers.image.revision` label must equal the commit.
+
+**`release.coordinate` LIES about what is deployed.** It once named a commit five behind the running
+container. It is written by the deploy script and does not self-heal when a deploy takes another
+route. **The image label is authoritative**, not the coordinate file.
+
+**The `unavailable` crash loop is a stale credential, not a code fault.** A dev-auth credential file
+opened `O_EXCL` that no shutdown path removed. **Pre-empt it: after dropping the database and BEFORE
+deploying, move the credential aside.** Once the database is gone the credential is stale by
+definition, so waiting for the crash loop to tell you costs a whole deploy cycle for nothing. The
+error is deliberately opaque; a one-line patched diagnostic image is how you read it. The
+`credential.orphaned-*` siblings accumulating beside it are inert residue.
+
+**Re-enrolment specifics.** Bootout the daemon, remove the enrolment binding and policy trust state
+plus their `.tmp`/`.lock` siblings, bootstrap, approve the claim. **Claims expire in 10 minutes and a
+restart mints a new one, so always approve the newest claim by `createdAt`** — a stale claim sitting
+in the queue is how you approve the wrong one. **Activate the policy BEFORE expecting convergence**:
+enrolling into a policy-less instance wedges both endpoints on `policy-trust-unavailable` until the
+daemon is restarted after a baseline exists. A drop orphans the previous endpoint IDs, so any endpoint
+ID from an earlier wave's notes is stale.
+
+## Things already true here that get re-derived otherwise
+
+- `device_homebrew_inventory_current_packages.facts` is jsonb holding the whole package record —
+  including `installed[].installedOnRequest`, which is on the wire, already stored, and queried by
+  nothing.
+- **No dependency edges exist anywhere**: no table, no column, no protocol field.
+- **No device facts exist.** The device-metadata schema is custodian assignments and operator notes
+  only, and the enrolment schemas carry none.
+- Schema is applied **whole**, compared against a digest — there is no incremental migration, so a
+  changed file reapplies everything. Migration numbers are an append-only registry: pre-assign them in
+  the goal, and a lane wanting a different one stops and says so.
+- **Owner API header contracts**, each of which returns a bare 400 or 401 with no explanation: every
+  owner route needs a double-submit `X-CSRF-Token` equal to the `__Host-brewmdm-csrf` cookie
+  **including on GET**; the enrolment claim *list* route rejects any request carrying a
+  `Content-Type` header at all; enrolment routes require `Idempotency-Key` of **≥16 characters** while
+  owner endpoint-update routes **reject** it entirely.
+- Policy activation requires the `required` array; omitting it returns a bare
+  `{"error":"invalid-request"}`.
+- Guessing a column name has cost time twice. Introspect `information_schema.columns` instead.
+
+## Environment
+
+- Staging is one host over direct SSH, with the control plane and PostgreSQL in containers and the
+  database `brewmdm_internal`. Aliases are in the ssh config.
+- **The lab VMs run US Pacific local time**, so log timestamps are UTC-7. Not a clock fault.
+- Signing material and CI secrets are referenced **by path** only, and the secret store is
+  tailnet-only. Policy and role always share a name; roles bind the self-hosted runner environment and
+  `refs/heads/main`, so a GitHub-hosted job is rejected **at login**.
+- **GitHub-hosted runners are not used in this org at all.** The self-hosted runner is org-scoped and
+  runs as a dedicated service account, so a signing keychain never touches a login keychain — but it
+  **persists between jobs**, which makes the release workflow's cleanup step load-bearing rather than
+  hygiene.
+- macOS `bash` is 3.2 and **caches hashed command paths**, returning 127 after a binary is deleted
+  until `hash -r`; `zsh` re-resolves. Reproduced directly.
+
 ## What adopting the tracker changed, and what it did not
 
 The fan-out protocol doc is harness-generic and predates this board, so it describes a goal file that
