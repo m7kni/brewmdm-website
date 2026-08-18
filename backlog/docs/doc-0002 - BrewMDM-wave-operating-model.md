@@ -3,10 +3,10 @@ id: doc-0002
 title: BrewMDM wave operating model
 type: guide
 created_date: '2026-08-14 15:33'
-updated_date: '2026-08-17 20:30'
+updated_date: '2026-08-18 10:36'
 ---
 > **Generated file — do not edit this copy.** Rendered from `sources/brewmdm-wave-operating-model.md` in
-> `m7kni/agent-docs` at commit `94c0578`. This copy is authoritative for `brewmdm/website`, so an agent
+> `m7kni/agent-docs` at commit `d1dc9ba`. This copy is authoritative for `brewmdm/website`, so an agent
 > with only this checkout has the whole document.
 >
 > **To change anything below, edit the source in `agent-docs` and re-render.** An edit made here is
@@ -338,7 +338,15 @@ everything from the tracker alone.
 
 **4. Correct the assistant's own wrong claims in the durable store**, not just in chat.
 
-**5. Look at screenshots.** Layout defects have been found only that way; no gate catches them.
+**5. Look at screenshots — and check their mtime against the head you are reviewing.** Layout
+defects have been found only this way; no gate catches them. But `web/screenshots/` is gitignored and
+only rewritten when the capture suite runs, so the images on disk routinely predate the last commits of
+the wave that produced them. In wave 43 they were captured two minutes *before* the commit that fixed
+the defect they were being used to check, and reading them showed the defect still present. **A
+screenshot older than the commit you are assessing is evidence about a tree that no longer exists.**
+Compare the file mtime with `git log -1 --format=%cI <sha>` before drawing any conclusion, and regenerate
+rather than reasoning from a stale capture. The same staleness is why a lane must regenerate and *look*
+after its final commit, not before it.
 
 **6. Deliver both artefacts, always** — the goal file and a launch prompt referencing it by absolute
 path, in the same reply, both copy-paste ready. A launch prompt alone is not the deliverable: the file
