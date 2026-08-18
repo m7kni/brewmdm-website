@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-08-14 16:23'
+updated_date: '2026-08-18 23:04'
 labels:
   - ci
   - ops
@@ -57,3 +58,15 @@ Migrated context: `docs/history/` does not cover this — the website repository
 - [ ] #4 If the diagnostic fix lands in rknightion/.github's bao-secret action, its other consumers are enumerated and the change is dispatched from a real consumer, because a reusable action proves nothing from its own repository.
 - [ ] #5 If the cause turns out to be transient infrastructure, that is stated explicitly along with what would make it recur, rather than closing on a green run alone.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-08-19 (assistant, wave 47 preflight): the root cause is known and lives in another tracker - rkps-awsinfra EKS-0053, Done. Argo selfHeal plus ServerSideApply reverted the Tailscale operator's rewrite of spec.externalName back to the committed placeholder on every reconcile, reporting Synced because the placeholder matched git; RespectIgnoreDifferences was absent. The Argo fix alone was not sufficient - the backed-off operator needed a rollout restart. Same fault as environments BME-0008; this repo's deploy.yml is one of the three affected workflows.
+
+AC #2 is satisfied by live evidence: 'Deploy site' succeeded on 1899b9e (2026-08-18 19:38 UTC) and again on head 67c6800 (22:01 UTC), both main pushes reaching the OpenBao step, so the path is fixed and staying green rather than passing once.
+
+AC #1 is therefore answerable with that citation. AC #5 is answerable now: the cause was not transient infra, it was a persistent Argo/operator conflict, and it recurs if any future Argo Application onboards a Service the operator also field-manages without the same ignoreDifferences plus RespectIgnoreDifferences pairing.
+
+AC #3 and AC #4 remain genuinely out of this repository's write scope: they land in rknightion/.github's bao-secret composite action, and AC #4 requires dispatching from a real consumer because a reusable action proves nothing from its own repository.
+<!-- SECTION:NOTES:END -->
