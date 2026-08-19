@@ -71,7 +71,12 @@ jobs:
         # accidentally granted secret/* would look identical to a correct one.
         run: |
           set -euo pipefail
-          ip=$(getent hosts openbao.tailscale.svc.cluster.local | head -1 | awk '{print $1}')
+          resolve_via=openbao.tailscale.svc.cluster.local
+          ip=$(getent hosts "$resolve_via" 2>/dev/null | head -1 | awk '{print $1}' || true)
+          if [ -z "$ip" ]; then
+            echo "::error::could not resolve ${resolve_via}; the operator-managed ExternalName may still be set to its placeholder"
+            exit 1
+          fi
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
             --resolve "openbao.saga-turtle.ts.net:443:${ip}" \
             https://openbao.saga-turtle.ts.net/v1/secret/data/brewmdm/nonexistent)
