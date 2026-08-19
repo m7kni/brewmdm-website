@@ -6,7 +6,7 @@
  * unsubscribe people who never clicked. Confirming here is what makes it a
  * deliberate act.
  */
-(function () {
+(() => {
   "use strict";
 
   var form = document.getElementById("brew-unsubscribe");
@@ -15,11 +15,11 @@
   var token = new URLSearchParams(window.location.search).get("token");
   if (!token) {
     form.hidden = true;
-    var missing = document.getElementById("brew-unsubscribe-missing");
+    const missing = document.getElementById("brew-unsubscribe-missing");
     if (missing) missing.hidden = false;
     return;
   }
 
   form.querySelector('input[name="token"]').value = token;
-  form.action = "/unsubscribe?token=" + encodeURIComponent(token);
+  form.action = `/unsubscribe?token=${encodeURIComponent(token)}`;
 })();

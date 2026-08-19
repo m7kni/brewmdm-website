@@ -5,7 +5,7 @@
  * urlencoded submission, which /api/subscribe accepts. All this adds is
  * staying on the page.
  */
-(function () {
+(() => {
   "use strict";
 
   // Read in the <head> by a separate inline script, which is what hides the
@@ -57,13 +57,13 @@
     show(ok, okText, message);
     try {
       localStorage.setItem(STORAGE_KEY, String(Date.now()));
-    } catch (e) {
+    } catch (_e) {
       // Private browsing and blocked storage both throw. The confirmation
       // still shows; it just will not survive a reload.
     }
   }
 
-  form.addEventListener("submit", function (event) {
+  form.addEventListener("submit", (event) => {
     event.preventDefault();
     clearMessages();
 
@@ -78,7 +78,7 @@
     // interaction-only, so this covers two cases at once: the background check
     // has not finished, or it has surfaced a challenge that needs solving.
     var token = form.querySelector('[name="cf-turnstile-response"]');
-    if (!token || !token.value) {
+    if (!token?.value) {
       show(error, errorText, "The check has not finished. If a challenge appears, complete it, then try again.");
       return;
     }
@@ -91,20 +91,16 @@
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ email: email, turnstileToken: token.value }),
     })
-      .then(function (response) {
-        return response.json().then(function (body) {
-          return { status: response.status, body: body };
-        });
-      })
-      .then(function (result) {
-        if (result.body && result.body.ok) {
+      .then((response) => response.json().then((body) => ({ status: response.status, body: body })))
+      .then((result) => {
+        if (result.body?.ok) {
           succeed(result.body.message);
           return;
         }
-        show(error, errorText, (result.body && result.body.message) || "Something went wrong.");
+        show(error, errorText, (result.body?.message) || "Something went wrong.");
         rearm();
       })
-      .catch(function () {
+      .catch(() => {
         show(error, errorText, "Could not reach the server. Try again shortly.");
         rearm();
       });

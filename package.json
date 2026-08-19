@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Worker that serves the BrewMDM landing site and its launch-notification signup",
   "scripts": {
+    "lint": "biome lint .",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test/tsconfig.json",
@@ -12,6 +13,7 @@
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
+    "@biomejs/biome": "2.5.6",
     "@cloudflare/vitest-pool-workers": "^0.20.3",
     "typescript": "^5.9.0",
     "vitest": "^4.1.10",

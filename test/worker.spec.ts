@@ -19,6 +19,12 @@ interface SentEmail {
 const sent: SentEmail[] = [];
 let sendShouldFail = false;
 
+function sentEmail(index: number): SentEmail {
+  const email = sent[index];
+  if (!email) throw new Error(`expected sent email at index ${index}`);
+  return email;
+}
+
 /**
  * The real `send_email` and `ratelimit` bindings do not exist under the test
  * runner, so those two are supplied here. D1 is the genuine article — the SQL
@@ -80,7 +86,9 @@ async function row(email: string): Promise<Subscriber | null> {
 function tokenFromEmail(email: SentEmail, path: "confirm" | "unsubscribe"): string {
   const match = email.text.match(new RegExp(`https://\\S*/${path}\\?token=([A-Za-z0-9_-]+)`));
   if (!match) throw new Error(`no ${path} link in email:\n${email.text}`);
-  return match[1]!;
+  const token = match[1];
+  if (!token) throw new Error(`no ${path} token in email:\n${email.text}`);
+  return token;
 }
 
 beforeEach(() => {
@@ -107,13 +115,13 @@ describe("signup", () => {
     expect(subscriber?.source).toBe("landing-page");
 
     expect(sent).toHaveLength(1);
-    expect(sent[0]!.to).toBe("rob@example.com");
-    expect(sent[0]!.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+    expect(sentEmail(0).to).toBe("rob@example.com");
+    expect(sentEmail(0).headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
   });
 
   it("renders the confirmation on the BrewMDM email shell", async () => {
     await signup("rob@example.com");
-    const { html, text } = sent[0]!;
+    const { html, text } = sentEmail(0);
 
     // The shell, ported from the design system's layout.gohtml. Each of these
     // is a rule that file states rather than an incidental detail.
@@ -142,7 +150,7 @@ describe("signup", () => {
   it("stores only the hash of the confirmation token, never the token itself", async () => {
     await signup("rob@example.com");
 
-    const rawToken = tokenFromEmail(sent[0]!, "confirm");
+    const rawToken = tokenFromEmail(sentEmail(0), "confirm");
     const subscriber = await row("rob@example.com");
 
     expect(subscriber?.confirmation_token_hash).toBe(await hashToken(rawToken));
@@ -214,8 +222,8 @@ describe("link origin", () => {
 
     await worker.fetch(request, testEnv());
 
-    expect(sent[0]!.text).toContain("http://localhost:8787/confirm?token=");
-    expect(sent[0]!.text).not.toContain("https://brewmdm.app/confirm");
+    expect(sentEmail(0).text).toContain("http://localhost:8787/confirm?token=");
+    expect(sentEmail(0).text).not.toContain("https://brewmdm.app/confirm");
   });
 
   it("falls back to SITE_ORIGIN rather than reflecting an unrecognised host", async () => {
@@ -228,8 +236,8 @@ describe("link origin", () => {
 
     await worker.fetch(request, testEnv());
 
-    expect(sent[0]!.text).toContain(`${bindings.SITE_ORIGIN}/confirm?token=`);
-    expect(sent[0]!.text).not.toContain("spoofed.example");
+    expect(sentEmail(0).text).toContain(`${bindings.SITE_ORIGIN}/confirm?token=`);
+    expect(sentEmail(0).text).not.toContain("spoofed.example");
   });
 });
 
@@ -293,7 +301,7 @@ describe("duplicate signups", () => {
 
   it("re-sends with a new token once the cooldown has passed, retiring the old link", async () => {
     await signup("rob@example.com");
-    const firstToken = tokenFromEmail(sent[0]!, "confirm");
+    const firstToken = tokenFromEmail(sentEmail(0), "confirm");
 
     await bindings.DB.prepare("UPDATE subscribers SET confirmation_sent_at = ? WHERE email = ?")
       .bind(new Date(Date.now() - 60 * 60 * 1000).toISOString(), "rob@example.com")
@@ -302,7 +310,7 @@ describe("duplicate signups", () => {
     await signup("rob@example.com");
     expect(sent).toHaveLength(2);
 
-    const secondToken = tokenFromEmail(sent[1]!, "confirm");
+    const secondToken = tokenFromEmail(sentEmail(1), "confirm");
     expect(secondToken).not.toBe(firstToken);
 
     // The superseded link must not still work.
@@ -312,7 +320,7 @@ describe("duplicate signups", () => {
 
   it("sends nothing to an address that is already confirmed, and still says the same thing", async () => {
     await signup("rob@example.com");
-    await confirmWith(tokenFromEmail(sent[0]!, "confirm"));
+    await confirmWith(tokenFromEmail(sentEmail(0), "confirm"));
 
     const response = await signup("rob@example.com");
     const body = (await response.json()) as { ok: boolean; message: string };
@@ -329,8 +337,8 @@ describe("duplicate signups", () => {
 
   it("requires a fresh confirmation before an unsubscribed address comes back", async () => {
     await signup("rob@example.com");
-    await confirmWith(tokenFromEmail(sent[0]!, "confirm"));
-    await unsubscribeWith(tokenFromEmail(sent[0]!, "unsubscribe"));
+    await confirmWith(tokenFromEmail(sentEmail(0), "confirm"));
+    await unsubscribeWith(tokenFromEmail(sentEmail(0), "unsubscribe"));
     expect((await row("rob@example.com"))?.status).toBe("unsubscribed");
 
     await signup("rob@example.com");
@@ -338,7 +346,7 @@ describe("duplicate signups", () => {
     expect(sent).toHaveLength(2);
     expect((await row("rob@example.com"))?.status).toBe("pending");
 
-    await confirmWith(tokenFromEmail(sent[1]!, "confirm"));
+    await confirmWith(tokenFromEmail(sentEmail(1), "confirm"));
     const resubscribed = await row("rob@example.com");
     expect(resubscribed?.status).toBe("confirmed");
     expect(resubscribed?.unsubscribed_at).toBeNull();
@@ -348,7 +356,7 @@ describe("duplicate signups", () => {
 describe("confirmation", () => {
   it("confirms once and records when", async () => {
     await signup("rob@example.com");
-    const response = await confirmWith(tokenFromEmail(sent[0]!, "confirm"));
+    const response = await confirmWith(tokenFromEmail(sentEmail(0), "confirm"));
 
     expect(response.status).toBe(303);
     expect(response.headers.get("Location")).toContain("/confirmed/");
@@ -362,7 +370,7 @@ describe("confirmation", () => {
 
   it("refuses a reused token", async () => {
     await signup("rob@example.com");
-    const token = tokenFromEmail(sent[0]!, "confirm");
+    const token = tokenFromEmail(sentEmail(0), "confirm");
 
     await confirmWith(token);
     const replay = await confirmWith(token);
@@ -380,7 +388,7 @@ describe("confirmation", () => {
 
   it("refuses an expired token and leaves the subscriber pending", async () => {
     await signup("rob@example.com");
-    const token = tokenFromEmail(sent[0]!, "confirm");
+    const token = tokenFromEmail(sentEmail(0), "confirm");
 
     await bindings.DB.prepare("UPDATE subscribers SET confirmation_expires_at = ? WHERE email = ?")
       .bind(new Date(Date.now() - 1000).toISOString(), "rob@example.com")
@@ -396,7 +404,7 @@ describe("confirmation", () => {
 describe("unsubscribe", () => {
   it("does not act on GET, because mail clients prefetch links", async () => {
     await signup("rob@example.com");
-    const token = tokenFromEmail(sent[0]!, "unsubscribe");
+    const token = tokenFromEmail(sentEmail(0), "unsubscribe");
 
     const response = await worker.fetch(
       new Request(`${ORIGIN}/unsubscribe?token=${token}`),
@@ -409,7 +417,7 @@ describe("unsubscribe", () => {
 
   it("unsubscribes on a one-click POST from a mail provider", async () => {
     await signup("rob@example.com");
-    const response = await unsubscribeWith(tokenFromEmail(sent[0]!, "unsubscribe"));
+    const response = await unsubscribeWith(tokenFromEmail(sentEmail(0), "unsubscribe"));
 
     expect(response.status).toBe(200);
 
@@ -422,7 +430,7 @@ describe("unsubscribe", () => {
 
   it("redirects a browser form post to the confirmation page", async () => {
     await signup("rob@example.com");
-    const token = tokenFromEmail(sent[0]!, "unsubscribe");
+    const token = tokenFromEmail(sentEmail(0), "unsubscribe");
 
     const response = await worker.fetch(
       new Request(`${ORIGIN}/unsubscribe`, {
@@ -439,7 +447,7 @@ describe("unsubscribe", () => {
 
   it("is idempotent, so a provider retry does not error", async () => {
     await signup("rob@example.com");
-    const token = tokenFromEmail(sent[0]!, "unsubscribe");
+    const token = tokenFromEmail(sentEmail(0), "unsubscribe");
 
     expect((await unsubscribeWith(token)).status).toBe(200);
     expect((await unsubscribeWith(token)).status).toBe(200);

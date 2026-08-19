@@ -27,7 +27,7 @@
  * zones: purposes = {analytics}. If a zone ever gains a second purpose this
  * file is no longer sufficient and needs per-purpose controls.
  */
-(function () {
+(() => {
   "use strict";
 
   var PURPOSE = "analytics";
@@ -50,25 +50,25 @@
      why Zaraz merges over it. */
   function choiceMade() {
     var jar = document.cookie.split("; ");
-    for (var i = 0; i < COOKIES.length; i++) {
-      var prefix = COOKIES[i] + "=";
-      var raw = null;
-      for (var j = 0; j < jar.length; j++) {
+    for (let i = 0; i < COOKIES.length; i++) {
+      const prefix = `${COOKIES[i]}=`;
+      let raw = null;
+      for (let j = 0; j < jar.length; j++) {
         if (jar[j].indexOf(prefix) === 0) { raw = jar[j]; break; }
       }
       if (!raw) continue;
-      var value = raw.slice(prefix.length);
+      const value = raw.slice(prefix.length);
       if (!value) continue; // setAll(null) clears it by writing an empty value
       try {
-        var parsed;
+        let parsed;
         try {
           // Written URL-encoded by some browsers, raw by others; try both.
           parsed = JSON.parse(decodeURIComponent(value));
-        } catch (e) {
+        } catch (_e) {
           parsed = JSON.parse(value);
         }
         if (parsed && typeof parsed[PURPOSE] === "boolean") return true;
-      } catch (e) {
+      } catch (_e) {
         /* unparseable: treat as never asked */
       }
     }
@@ -94,8 +94,8 @@
         '</div>' +
       '</div>';
 
-    bar.addEventListener("click", function (event) {
-      var action = event.target.getAttribute && event.target.getAttribute("data-consent");
+    bar.addEventListener("click", (event) => {
+      var action = event.target.getAttribute?.("data-consent");
       if (!action) return;
       var granted = action === "accept";
       window.zaraz.consent.setAll(granted);
@@ -136,7 +136,7 @@
   function show(bar) {
     bar.hidden = false;
     // Next frame, so the transition has a state to move from.
-    requestAnimationFrame(function () { bar.classList.add("is-open"); });
+    requestAnimationFrame(() => { bar.classList.add("is-open"); });
   }
 
   function hide(bar) {
@@ -144,7 +144,7 @@
     // hidden removes it from the accessibility tree, but setting it in the same
     // tick would cut the slide-out. 320ms matches the transition in
     // shared/stylesheets/consent-bar.css.
-    setTimeout(function () {
+    setTimeout(() => {
       if (!bar.classList.contains("is-open")) bar.hidden = true;
     }, 320);
   }
@@ -154,8 +154,8 @@
     addManageControl();
     if (!choiceMade()) show(bar);
 
-    document.addEventListener("click", function (event) {
-      var trigger = event.target.closest && event.target.closest("[data-consent-open]");
+    document.addEventListener("click", (event) => {
+      var trigger = event.target.closest?.("[data-consent-open]");
       if (!trigger) return;
       event.preventDefault();
       show(bar);
@@ -165,7 +165,7 @@
   function boot() {
     // APIReady may already be true if Zaraz finished before this ran; the event
     // fires once and would never be seen in that case.
-    if (window.zaraz && window.zaraz.consent && window.zaraz.consent.APIReady) {
+    if (window.zaraz?.consent?.APIReady) {
       start();
     } else {
       document.addEventListener("zarazConsentAPIReady", start, { once: true });

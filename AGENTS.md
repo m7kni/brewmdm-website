@@ -7,7 +7,7 @@ The campaign model, standing constraints and wave procedures are the two board d
 
 ## Gate
 
-`pnpm typecheck && pnpm test && pnpm build`. `build` is `wrangler deploy --dry-run`, so it validates
+`npm run lint && npm run typecheck && npm test && npm run build`. `build` is `wrangler deploy --dry-run`, so it validates
 the Worker config as well as the bundle — read its output rather than trusting the exit code, because
 unknown keys under `observability` are a **warning** and still exit 0.
 

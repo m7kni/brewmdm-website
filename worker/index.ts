@@ -200,7 +200,8 @@ async function handleConfirm(request: Request, env: Env): Promise<Response> {
     return redirect(request, env, "/confirm-failed/");
   }
 
-  console.log(`subscriber confirmed: ${await emailLogRef(subscriber!.email)}`);
+  const logRef = subscriber ? await emailLogRef(subscriber.email) : "unknown";
+  console.log(`subscriber confirmed: ${logRef}`);
   return redirect(request, env, "/confirmed/");
 }
 
@@ -234,7 +235,8 @@ async function handleUnsubscribe(request: Request, env: Env): Promise<Response> 
     return wantsHtml ? redirect(request, env, "/unsubscribe-failed/") : new Response("Unknown token", { status: 400 });
   }
 
-  console.log(`subscriber unsubscribed: ${await emailLogRef(subscriber!.email)}`);
+  const logRef = subscriber ? await emailLogRef(subscriber.email) : "unknown";
+  console.log(`subscriber unsubscribed: ${logRef}`);
 
   // RFC 8058 one-click posts come from the mail provider, not a browser, and
   // want a plain 200 rather than somewhere to navigate to.
