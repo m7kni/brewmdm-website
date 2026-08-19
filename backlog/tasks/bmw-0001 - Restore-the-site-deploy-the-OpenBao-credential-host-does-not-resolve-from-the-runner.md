@@ -3,10 +3,10 @@ id: BMW-0001
 title: >-
   Restore the site deploy: the OpenBao credential host does not resolve from the
   runner
-status: To Do
+status: Parked
 assignee: []
 created_date: '2026-08-14 16:23'
-updated_date: '2026-08-18 23:04'
+updated_date: '2026-08-19 00:23'
 labels:
   - ci
   - ops
@@ -52,11 +52,11 @@ Migrated context: `docs/history/` does not cover this — the website repository
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Root cause named with evidence: credential host down, runner DNS/tailnet loss, or a changed service name — not a guess.
-- [ ] #2 A push to main produces a Deploy site run that completes successfully end to end.
+- [x] #1 Root cause named with evidence: credential host down, runner DNS/tailnet loss, or a changed service name — not a guess.
+- [x] #2 A push to main produces a Deploy site run that completes successfully end to end.
 - [ ] #3 The resolution step emits a diagnostic naming the unresolved host instead of exiting mute; the existing guard is proven reachable, since set -e plus pipefail currently kills the script on getent's exit 2 before it runs.
 - [ ] #4 If the diagnostic fix lands in rknightion/.github's bao-secret action, its other consumers are enumerated and the change is dispatched from a real consumer, because a reusable action proves nothing from its own repository.
-- [ ] #5 If the cause turns out to be transient infrastructure, that is stated explicitly along with what would make it recur, rather than closing on a green run alone.
+- [x] #5 If the cause turns out to be transient infrastructure, that is stated explicitly along with what would make it recur, rather than closing on a green run alone.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -69,4 +69,12 @@ AC #2 is satisfied by live evidence: 'Deploy site' succeeded on 1899b9e (2026-08
 AC #1 is therefore answerable with that citation. AC #5 is answerable now: the cause was not transient infra, it was a persistent Argo/operator conflict, and it recurs if any future Argo Application onboards a Service the operator also field-manages without the same ignoreDifferences plus RespectIgnoreDifferences pairing.
 
 AC #3 and AC #4 remain genuinely out of this repository's write scope: they land in rknightion/.github's bao-secret composite action, and AC #4 requires dispatching from a real consumer because a reusable action proves nothing from its own repository.
+
+Wave 47 live verification (2026-08-19): full SHA 1899b9eff232908002c323c4534378cf70bc93c5 has Deploy site run 32177709259 completed/success on push; full SHA 67c68003bf7a13c774f3b7ef07225581d7f017c2 has Deploy site run 32190757580 completed/success on push. Root cause remains rkps-awsinfra EKS-0053: Argo selfHeal plus ServerSideApply repeatedly restored the operator-managed ExternalName placeholder; the fix required ignoreDifferences plus RespectIgnoreDifferences and an operator rollout restart. This was persistent, not transient, and recurs if another operator-managed Service is onboarded without both Argo protections.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Wave 47 reconciliation: ACs 1, 2 and 5 are proven by EKS-0053 and two successful real main-push deploys at 1899b9e and 67c6800. Parked with ACs 3 and 4 open. Resume boundary: rknightion/.github must harden bao-secret so getent failure reaches a host-naming diagnostic, enumerate every consumer, then dispatch and prove the changed shared action from a real consumer. That repository is outside this wave write authority.
+<!-- SECTION:FINAL_SUMMARY:END -->
