@@ -1,0 +1,21 @@
+# BrewMDM
+
+> BrewMDM is a self-hosted control plane for the Homebrew installs across your
+> Macs. The product is pre-release; this site is a launch page and a signup
+> list, not documentation.
+
+## Pages
+
+- [Home](https://brewmdm.app/): what BrewMDM is and the launch-list signup.
+- [Privacy](https://brewmdm.app/privacy/): what the launch list stores, what
+  the site measures, and how to leave both.
+
+## Notes for agents
+
+- There is no product documentation yet, and no public API, MCP or A2A endpoint
+  on this domain. When docs exist they will be linked from here.
+- The remaining pages — /confirmed/, /confirm-failed/, /unsubscribed/,
+  /unsubscribe-failed/ — are landing pages for the signup and unsubscribe email
+  flows. They carry `noindex, nofollow` and are not content.
+- brewmdm.com, brewmdm.io and brewmdm.net all 301 here. brewmdm.app is the only
+  canonical origin.

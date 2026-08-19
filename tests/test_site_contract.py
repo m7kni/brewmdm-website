@@ -234,3 +234,83 @@ class SiteContractTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+CONTENT_SIGNAL = "Content-Signal: search=yes, ai-input=yes, ai-train=yes"
+
+
+class AgentReadinessTests(unittest.TestCase):
+    """https://contentsignals.org/ and RFC 8288/9309.
+
+    Before these, brewmdm.app shipped no robots.txt at all. Cloudflare filled
+    the gap with the Content Signals *preamble* alone — 25 lines of comments
+    explaining what a content signal is, with no User-agent line and no actual
+    directive — so the live file parsed to nothing.
+    """
+
+    def _groups(self, robots: str) -> dict[str, list[str]]:
+        """Split robots.txt into {user-agent: [directives]}, the way a crawler does.
+
+        Per RFC 9309 a run of consecutive User-agent lines opens one shared
+        group, and blank lines are ignored rather than closing anything.
+        """
+        groups: dict[str, list[str]] = {}
+        current: list[list[str]] = []
+        prev_was_agent = False
+        for line in robots.splitlines():
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#"):
+                continue
+            key, _, value = stripped.partition(":")
+            if key.strip().lower() == "user-agent":
+                if not prev_was_agent:
+                    current = []
+                current.append(groups.setdefault(value.strip(), []))
+                prev_was_agent = True
+                continue
+            prev_was_agent = False
+            for directives in current:
+                directives.append(stripped)
+        return groups
+
+    def test_robots_txt_declares_a_content_signal_in_every_group(self) -> None:
+        groups = self._groups(read("docs", "robots.txt"))
+
+        self.assertIn("*", groups)
+        # A crawler with its own group reads only that group, so the wildcard's
+        # signal never reaches it. Repetition is the only placement that works.
+        for agent in ("GPTBot", "ClaudeBot", "Google-Extended", "*"):
+            self.assertIn(agent, groups)
+            self.assertIn(CONTENT_SIGNAL, groups[agent], f"{agent} has no content signal")
+
+    def test_robots_txt_points_at_the_sitemap(self) -> None:
+        self.assertIn("Sitemap: https://brewmdm.app/sitemap.xml", read("docs", "robots.txt"))
+
+    def test_headers_file_advertises_llms_txt_for_agent_discovery(self) -> None:
+        headers = read("docs", "_headers")
+
+        self.assertIn('rel="describedby"', headers)
+        self.assertIn("</llms.txt>", headers)
+        self.assertIn(CONTENT_SIGNAL, headers)
+        # An indented line inside a rule block is parsed as a header, so a
+        # comment can only ever sit flush left.
+        in_rule = False
+        for line in headers.splitlines():
+            if line.startswith("/"):
+                in_rule = True
+                continue
+            if not line.strip():
+                in_rule = False
+                continue
+            if in_rule:
+                self.assertFalse(
+                    line.strip().startswith("#"),
+                    f"indented comment inside a _headers rule: {line!r}",
+                )
+
+    def test_llms_txt_links_every_indexable_page(self) -> None:
+        llms = read("docs", "llms.txt")
+
+        self.assertTrue(llms.startswith("# BrewMDM"))
+        for url in ("https://brewmdm.app/", "https://brewmdm.app/privacy/"):
+            self.assertIn(url, llms)
