@@ -1,5 +1,0 @@
-# https://www.rfc-editor.org/rfc/rfc9116
-Contact: mailto:security@m7kni.com
-Expires: 2030-01-01T00:00:00Z
-Preferred-Languages: en
-Canonical: https://brewmdm.app/.well-known/security.txt

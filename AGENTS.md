@@ -11,27 +11,29 @@ The campaign model, standing constraints and wave procedures are the two board d
 the Worker config as well as the bundle — read its output rather than trusting the exit code, because
 unknown keys under `observability` are a **warning** and still exit 0.
 
-## Zensical silently skips dot-directories
+## security.txt is zone config — do not put it in `docs/`
 
-`docs/.well-known/security.txt` is **never** copied into `site/` by `zensical build`. The build
-exits 0 and the only symptom is a 404 on a path nothing links to. Verified against Zensical 0.0.46
-on 2026-08-20.
+All five m7kni sites serve `/.well-known/security.txt` from **Cloudflare Security Center's managed
+security.txt**, `GET|PUT|DELETE /zones/{zone_id}/security-center/securitytxt`. Nothing in this repo
+produces it and nothing here tests it. `PUT` replaces the whole document, so resend every field.
+Contact is `security@m7kni.com` fleet-wide.
 
-`scripts/copy_well_known.py` is the fix and runs **after** the build in both `ci.yml` and
-`deploy.yml` — after, because `--clean` wipes `site/` first, so running it earlier is a no-op that
-looks like it worked. A contract test asserts the step is still wired into both workflows.
+A `docs/.well-known/` copy plus a post-build script existed for a few hours on 2026-08-20 and was
+removed when the fleet standardised on the edge feature. **Both layers at once produce an
+inconsistent answer, not a redundant one** — measured on trustheader.app with the two carrying
+different `Expires` values: the first request returned the asset and every later one returned the
+edge copy.
 
-**`test_zensical_build_generates_every_page_the_worker_redirects_to` rmtree's and rebuilds `site/`
-without re-running that copy**, so anything asserting on a leftover `site/.well-known/` passes or
-fails on test *order*. Test the script by running it, not by inspecting the directory. CI is
-unaffected: `deploy.yml` never runs this suite, so the copy made after its build survives to the
-deploy step.
+Two findings from that attempt are worth keeping, because they will bite anything else that needs a
+file in `site/` that Zensical does not put there:
 
-The `Contact` is the fleet's central `security@m7kni.com` — the address m7kni.io publishes in
-preference to its own domain — written `mailto:security@m7kni.com` with **no space**. m7kni.com's
-served copy has a space, which makes it a malformed URI under RFC 9116 that a parser may reject.
-`Expires` is mandatory, and a lapsed file is worse than none because a researcher trusts a contact
-nobody monitors; the test fails once it is within 90 days rather than after it has lapsed.
+- **Zensical silently skips dot-directories.** `docs/.well-known/` is never copied into `site/`, the
+  build exits 0, and the only symptom is a 404 on a path nothing links to. Verified against Zensical
+  0.0.46 on 2026-08-20. Anything that fixes this must run **after** the build — `--clean` wipes
+  `site/` first, so running it earlier is a no-op that looks like it worked.
+- **`test_zensical_build_generates_every_page_the_worker_redirects_to` rmtree's and rebuilds
+  `site/`.** Any test asserting on a build artifact another step produced will pass or fail on test
+  *order*. Assert by running the producing step, not by inspecting the directory.
 
 ## Worker observability is already wired — do not remove it
 
