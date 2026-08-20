@@ -33,6 +33,12 @@ jobs:
       - name: Build site
         run: zensical build --clean -f zensical.toml
 
+      # Zensical silently skips dot-directories, so docs/.well-known/ never
+      # reaches site/ and the build still exits 0. Must run AFTER the build:
+      # --clean wipes site/ first.
+      - name: Copy .well-known into the build
+        run: python scripts/copy_well_known.py
+
       - name: Set up Node.js
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:

@@ -11,6 +11,28 @@ The campaign model, standing constraints and wave procedures are the two board d
 the Worker config as well as the bundle — read its output rather than trusting the exit code, because
 unknown keys under `observability` are a **warning** and still exit 0.
 
+## Zensical silently skips dot-directories
+
+`docs/.well-known/security.txt` is **never** copied into `site/` by `zensical build`. The build
+exits 0 and the only symptom is a 404 on a path nothing links to. Verified against Zensical 0.0.46
+on 2026-08-20.
+
+`scripts/copy_well_known.py` is the fix and runs **after** the build in both `ci.yml` and
+`deploy.yml` — after, because `--clean` wipes `site/` first, so running it earlier is a no-op that
+looks like it worked. A contract test asserts the step is still wired into both workflows.
+
+**`test_zensical_build_generates_every_page_the_worker_redirects_to` rmtree's and rebuilds `site/`
+without re-running that copy**, so anything asserting on a leftover `site/.well-known/` passes or
+fails on test *order*. Test the script by running it, not by inspecting the directory. CI is
+unaffected: `deploy.yml` never runs this suite, so the copy made after its build survives to the
+deploy step.
+
+The `Contact` is the fleet's central `security@m7kni.com` — the address m7kni.io publishes in
+preference to its own domain — written `mailto:security@m7kni.com` with **no space**. m7kni.com's
+served copy has a space, which makes it a malformed URI under RFC 9116 that a parser may reject.
+`Expires` is mandatory, and a lapsed file is worse than none because a researcher trusts a contact
+nobody monitors; the test fails once it is within 90 days rather than after it has lapsed.
+
 ## Worker observability is already wired — do not remove it
 
 `wrangler.toml` exports logs and traces to the account-level `grafana-logs` and `grafana-traces`

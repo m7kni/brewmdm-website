@@ -44,6 +44,12 @@ jobs:
       - name: Build site
         run: zensical build --clean -f zensical.toml
 
+      # Zensical silently skips dot-directories, so docs/.well-known/ never
+      # reaches site/ and the build still exits 0. Must run AFTER the build:
+      # --clean wipes site/ first.
+      - name: Copy .well-known into the build
+        run: python scripts/copy_well_known.py
+
       # Catches an unknown key under `observability`, which wrangler otherwise
       # accepts with a warning and deploys with tracing silently off.
       - name: Build the Worker

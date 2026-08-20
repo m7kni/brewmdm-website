@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import datetime
 from pathlib import Path
 import re
 import subprocess
+import sys
 import shutil
 import unittest
 
@@ -314,3 +316,72 @@ class AgentReadinessTests(unittest.TestCase):
         self.assertTrue(llms.startswith("# BrewMDM"))
         for url in ("https://brewmdm.app/", "https://brewmdm.app/privacy/"):
             self.assertIn(url, llms)
+
+
+class WellKnownTests(unittest.TestCase):
+    """security.txt, and the build step that exists only because of a trap.
+
+    Zensical silently skips dot-directories, so `docs/.well-known/` is never
+    copied into `site/` and the build still exits 0 — the only symptom is a 404
+    on a path nothing links to. `scripts/copy_well_known.py` runs after the
+    build to put it there; these pin both halves.
+    """
+
+    def test_the_source_file_is_valid_under_rfc_9116(self) -> None:
+        txt = read("docs", ".well-known", "security.txt")
+        fields = dict(
+            (k.strip(), v.strip())
+            for k, _, v in (
+                line.partition(":")
+                for line in txt.splitlines()
+                if line and not line.startswith("#")
+            )
+        )
+
+        # Contact must be a URI. m7kni.com's served copy is
+        # "mailto: security@m7kni.com", and that space makes it malformed —
+        # a parser is entitled to reject the contact entirely.
+        self.assertEqual(fields["Contact"], "mailto:security@m7kni.com")
+        self.assertNotIn(" ", fields["Contact"])
+
+        # Expires is mandatory, and a file past it is worse than no file: a
+        # researcher reads it and trusts a contact nobody monitors. The 90-day
+        # margin fails with runway rather than the morning after it lapses.
+        expires = datetime.datetime.fromisoformat(fields["Expires"].replace("Z", "+00:00"))
+        self.assertGreater(
+            expires,
+            datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=90),
+            "security.txt Expires is within 90 days — push it out and re-confirm the contact",
+        )
+
+    def test_the_copy_step_is_wired_into_both_workflows(self) -> None:
+        """A build that quietly stops copying it looks completely healthy."""
+        for workflow in ("deploy.yml", "ci.yml"):
+            with self.subTest(workflow=workflow):
+                self.assertIn(
+                    "scripts/copy_well_known.py",
+                    read(".github", "workflows", workflow),
+                )
+
+    def test_the_copy_script_puts_it_into_the_build(self) -> None:
+        """Runs the script rather than asserting on whatever is lying in
+        site/. test_zensical_build_generates_every_page_the_worker_redirects_to
+        rmtree's and rebuilds site/ without re-running the copy, so an
+        artifact-based assertion here would pass or fail on test ORDER.
+
+        CI is unaffected by that rebuild: deploy.yml never runs this suite, so
+        the copy made after its build survives to the deploy step.
+        """
+        built = ROOT / "site" / ".well-known" / "security.txt"
+        built.unlink(missing_ok=True)
+
+        result = subprocess.run(
+            [sys.executable, "scripts/copy_well_known.py"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue(built.is_file())
+        self.assertEqual(built.read_text(), read("docs", ".well-known", "security.txt"))
