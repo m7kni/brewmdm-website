@@ -10,10 +10,43 @@ workers_dev = false
 directory = "./site"
 binding = "ASSETS"
 not_found_handling = "404-page"
-# Assets are served ahead of the Worker by default, so these three paths are
-# named explicitly. /confirm and /unsubscribe would otherwise be swallowed by
-# not_found_handling and never reach the handler.
-run_worker_first = ["/api/*", "/confirm", "/unsubscribe"]
+# Assets are served ahead of the Worker by default, which would leave the Worker
+# unable to see the content pages at all. Three things need it in front:
+#
+#   * /api/*, /confirm and /unsubscribe, which would otherwise be swallowed by
+#     not_found_handling and never reach their handlers;
+#   * the pages that content-negotiate (/, /about/, /contact/, /privacy/ and
+#     their .md siblings), because Accept negotiation cannot happen in a layer
+#     that has already chosen the representation;
+#   * every miss below, because "404-page" answers with the 404 asset directly
+#     and a client that asked for text/markdown would get HTML.
+#
+# The exclusions are the build's own output -- hashed CSS and JS, the fonts, the
+# search index -- which has exactly one representation and never 404s in normal
+# use. Leaving those on the asset path keeps a page view at one Worker
+# invocation rather than one per subresource.
+#
+# So the recovery 404 is a promise about the paths a person or an agent types,
+# not literally every path: a miss under an excluded prefix still returns a real
+# 404 from 404.html, without the Markdown variant. Adding a prefix here narrows
+# that promise, so add one only for build output.
+#
+# `assets_navigation_prefers_asset_serving` is on by default from 2025-04-01 and
+# would otherwise serve 404.html ahead of the Worker for navigation requests.
+run_worker_first = [
+  "/*",
+  "!/assets/*",
+  "!/javascripts/*",
+  "!/stylesheets/*",
+  "!/overrides/*",
+  "!/search.json",
+  "!/objects.inv",
+]
+
+# The Markdown twin of each content page is bundled into the Worker by
+# scripts/generate_markdown_module.py, not copied into site/. Zensical would
+# publish a stray .md under docs/ as a page of its own, and a post-build copy
+# step is wiped by the next `--clean`.
 
 # brewmdm.app is the only domain that SERVES the site. The other three are
 # attached to this Worker but never reach it: each of their zones carries a

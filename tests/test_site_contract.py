@@ -1,17 +1,59 @@
 from __future__ import annotations
 
+from functools import lru_cache
 from pathlib import Path
+import json
 import re
 import subprocess
 import shutil
+import sys
 import unittest
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
+sys.path.insert(0, str(ROOT / "scripts"))
+import generate_markdown_module  # noqa: E402
+
 
 def read(*parts: str) -> str:
-    return ROOT.joinpath(*parts).read_text()
+    # Explicit, because these pages carry em-dashes and the locale decides
+    # otherwise before Python 3.15.
+    return ROOT.joinpath(*parts).read_text(encoding="utf-8")
+
+
+@lru_cache(maxsize=1)
+def build_site() -> Path:
+    """Build the site and return its output directory.
+
+    Asserting on `site/` without running the build makes a test pass or fail on
+    the order the suite happens to run in, because another test rmtree's and
+    rebuilds it. Every test that reads a built page goes through here instead.
+    """
+    shutil.rmtree(ROOT / "site", ignore_errors=True)
+    subprocess.run(
+        ["zensical", "build", "--clean", "-f", "zensical.toml"],
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return ROOT / "site"
+
+
+def text_content(markup: str) -> str:
+    """The text a crawler sees with scripting off."""
+    body = markup[markup.index("<body") :]
+    body = re.sub(r"<script.*?</script>", " ", body, flags=re.DOTALL)
+    body = re.sub(r"<style.*?</style>", " ", body, flags=re.DOTALL)
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)).strip()
+
+
+def headings(markup: str) -> list[tuple[int, str]]:
+    return [
+        (int(level), re.sub(r"<[^>]+>", "", inner).strip())
+        for level, inner in re.findall(r"<h([1-6])[^>]*>(.*?)</h\1>", markup, flags=re.DOTALL)
+    ]
 
 
 class SiteContractTests(unittest.TestCase):
@@ -74,11 +116,27 @@ class SiteContractTests(unittest.TestCase):
     def test_signup_endpoints_are_reached_before_static_assets(self) -> None:
         worker = read("wrangler.toml")
 
-        # Assets are served ahead of the Worker by default. Without these three
-        # entries /confirm and /unsubscribe are answered by the 404 page and the
-        # links in every confirmation email are dead.
+        # Assets are served ahead of the Worker by default. Without a
+        # run_worker_first pattern covering them, /confirm and /unsubscribe are
+        # answered by the 404 page and the links in every confirmation email are
+        # dead. `/*` covers those, the content pages that negotiate, and every
+        # miss; the exceptions are build output with one representation each.
         self.assertIn('main = "worker/index.ts"', worker)
-        self.assertIn('run_worker_first = ["/api/*", "/confirm", "/unsubscribe"]', worker)
+        patterns = re.search(r"run_worker_first = \[(.*?)\]", worker, flags=re.DOTALL)
+        assert patterns is not None, "no run_worker_first in wrangler.toml"
+        entries = re.findall(r'"([^"]+)"', patterns.group(1))
+
+        self.assertIn("/*", entries)
+        for excluded in ("!/assets/*", "!/javascripts/*", "!/stylesheets/*"):
+            self.assertIn(excluded, entries)
+        # An exclusion that swallowed a form endpoint or a content page would
+        # take it off the Worker silently, and the symptom is a dead email link.
+        for reachable in ("/api/subscribe", "/confirm", "/unsubscribe", "/", "/about/", "/privacy/"):
+            for entry in entries:
+                if entry.startswith("!") and re.fullmatch(
+                    entry[1:].replace("*", ".*"), reachable
+                ):
+                    self.fail(f"{reachable} is excluded from the Worker by {entry}")
 
     def test_the_subscriber_store_and_its_sender_are_bound(self) -> None:
         worker = read("wrangler.toml")
@@ -178,14 +236,7 @@ class SiteContractTests(unittest.TestCase):
         self.assertLess(migrate_at, deploy_at)
 
     def test_zensical_build_generates_every_page_the_worker_redirects_to(self) -> None:
-        shutil.rmtree(ROOT / "site", ignore_errors=True)
-        subprocess.run(
-            ["zensical", "build", "--clean", "-f", "zensical.toml"],
-            cwd=ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+        build_site()
 
         self.assertTrue((ROOT / "site" / "index.html").is_file())
         self.assertTrue((ROOT / "site" / "404.html").is_file())
@@ -202,7 +253,7 @@ class SiteContractTests(unittest.TestCase):
         # trusted context the brand appears in, so they carry the same lockup
         # and footer as the landing page rather than bare body copy.
         for page in ("confirmed", "confirm-failed", "unsubscribe", "unsubscribed", "unsubscribe-failed"):
-            markup = (ROOT / "site" / page / "index.html").read_text()
+            markup = (ROOT / "site" / page / "index.html").read_text(encoding="utf-8")
             self.assertIn('class="brew-lockup"', markup, f"/{page}/ is missing the brand lockup")
             self.assertIn('class="brew-wordmark">BrewMDM<', markup, f"/{page}/ is missing the wordmark")
             self.assertIn("brew-footer", markup, f"/{page}/ is missing the site footer")
@@ -211,11 +262,11 @@ class SiteContractTests(unittest.TestCase):
         # already end in the brand. Without the htmltitle override every tab
         # reads "... — BrewMDM - BrewMDM".
         for page in ("confirmed", "confirm-failed", "unsubscribe", "unsubscribed", "unsubscribe-failed"):
-            title = (ROOT / "site" / page / "index.html").read_text()
+            title = (ROOT / "site" / page / "index.html").read_text(encoding="utf-8")
             title = title[title.index("<title>") : title.index("</title>")]
             self.assertEqual(title.count("BrewMDM"), 1, f"/{page}/ has a doubled brand in its title")
 
-        homepage = (ROOT / "site" / "index.html").read_text()
+        homepage = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
         self.assertIn(
             '<h1 class="brew-title">Fleet-scale Homebrew management, open source.</h1>',
             homepage,
@@ -312,6 +363,288 @@ class AgentReadinessTests(unittest.TestCase):
         llms = read("docs", "llms.txt")
 
         self.assertTrue(llms.startswith("# BrewMDM"))
-        for url in ("https://brewmdm.app/", "https://brewmdm.app/privacy/"):
+        # The bare homepage URL is a prefix of every other URL here, so it has
+        # to be checked in its link form or the assertion passes on any file
+        # that mentions the domain at all.
+        self.assertIn("[Home](https://brewmdm.app/)", llms)
+        for url in (
+            "https://brewmdm.app/about/",
+            "https://brewmdm.app/contact/",
+            "https://brewmdm.app/privacy/",
+        ):
             self.assertIn(url, llms)
+
+    def test_llms_txt_says_when_an_agent_should_reach_for_this_site(self) -> None:
+        llms = read("docs", "llms.txt")
+
+        # Marketing copy does not read as guidance. What an agent needs is the
+        # jobs this site is the right answer for, the jobs it is the wrong
+        # answer for, and the questions it must not answer from here at all.
+        self.assertIn("## When to use this site", llms)
+        self.assertIn("## How to call this site", llms)
+        for job in ("fleet of Macs", "not released", "security"):
+            self.assertIn(job, llms)
+        # The most expensive failure mode is an agent inventing an install
+        # command for a product that has not shipped.
+        self.assertIn("bad one for", llms)
+        self.assertIn("fabricated", llms)
+
+
+class ServerRenderedContentTests(unittest.TestCase):
+    """What a crawler with no JavaScript sees."""
+
+    def test_the_homepage_carries_real_content_without_scripting(self) -> None:
+        homepage = (build_site() / "index.html").read_text(encoding="utf-8")
+
+        text = text_content(homepage)
+        # 500 characters is the readiness bar and this asserts three times it,
+        # deliberately. The homepage is a launch page, so it is the one page
+        # that gets trimmed back towards a headline and a form; a floor set at
+        # the bar itself would let it lose two thirds of its content and still
+        # pass the day before an audit.
+        self.assertGreater(len(text), 1500, "the homepage has too little text without scripting")
+
+    def test_the_homepage_heading_structure_is_nested_rather_than_flat(self) -> None:
+        levels = [level for level, _ in headings((build_site() / "index.html").read_text(encoding="utf-8"))]
+
+        self.assertEqual(levels.count(1), 1, "a page needs exactly one h1")
+        self.assertEqual(levels[0], 1)
+        self.assertIn(2, levels)
+        self.assertIn(3, levels, "an h1 followed only by h2s reads as a flat outline")
+        # No level may be skipped -- an h1 followed by an h3 is not a hierarchy.
+        for previous, current in zip(levels, levels[1:]):
+            self.assertLessEqual(current - previous, 1, f"h{previous} is followed by h{current}")
+
+    def test_every_trust_anchor_page_is_substantial(self) -> None:
+        site = build_site()
+
+        # These are the pages an agent reads to decide whether a business is
+        # real before recommending it. A stub page is worse than none.
+        for page in ("about", "contact", "privacy"):
+            markup = (site / page / "index.html").read_text(encoding="utf-8")
+            self.assertGreater(
+                len(text_content(markup)),
+                500,
+                f"/{page}/ has under 500 characters of text",
+            )
+            self.assertTrue(headings(markup), f"/{page}/ has no headings")
+
+    def test_the_trust_anchor_pages_are_reachable_and_advertised(self) -> None:
+        sitemap = (build_site() / "sitemap.xml").read_text(encoding="utf-8")
+        homepage = (build_site() / "index.html").read_text(encoding="utf-8")
+
+        for page in ("about", "contact", "privacy"):
+            self.assertIn(f"<loc>https://brewmdm.app/{page}/</loc>", sitemap)
+            # A page nothing links to is a page an agent has to guess at.
+            self.assertIn(f'href="/{page}/"', homepage)
+
+    def test_the_contact_page_states_a_reachable_address_and_a_postal_one(self) -> None:
+        contact = read("docs", "contact.md")
+
+        self.assertIn("hello@brewmdm.app", contact)
+        self.assertIn("security@m7kni.com", contact)
+        self.assertIn("BH16 6FA", contact)
+        self.assertIn("17385187", contact)
+
+    def test_the_privacy_policy_no_longer_claims_no_mailbox_is_published(self) -> None:
+        privacy = read("docs", "privacy.md")
+
+        # It said "we do not publish a mailbox" until hello@brewmdm.app was
+        # published. Two pages disagreeing about how to reach a controller is
+        # exactly what a trust check is looking for.
+        self.assertNotIn("we do not publish a mailbox", privacy)
+        self.assertIn("hello@brewmdm.app", privacy)
+
+
+class MetadataTests(unittest.TestCase):
+    def test_the_homepage_carries_all_four_entity_resolution_signals(self) -> None:
+        homepage = (build_site() / "index.html").read_text(encoding="utf-8")
+
+        self.assertIn('<link rel="canonical" href="https://brewmdm.app/">', homepage)
+        self.assertIn('<html lang="en"', homepage)
+        self.assertIn('<meta property="og:type" content="website">', homepage)
+        self.assertIn(
+            '<meta property="og:image" content="https://brewmdm.app/assets/social/og-image.png">',
+            homepage,
+        )
+
+    def test_the_social_image_is_absolute_real_and_the_declared_size(self) -> None:
+        site = build_site()
+        homepage = (site / "index.html").read_text(encoding="utf-8")
+
+        # A scraper never saw the page's base URL, so a relative og:image is
+        # unusable to it.
+        for tag in re.findall(r'<meta property="og:image"[^>]*content="([^"]+)"', homepage):
+            self.assertTrue(tag.startswith("https://"), f"og:image is not absolute: {tag}")
+
+        image = site / "assets" / "social" / "og-image.png"
+        self.assertTrue(image.is_file(), "og:image points at a file the build does not produce")
+
+        header = image.read_bytes()[:33]
+        self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
+        width = int.from_bytes(header[16:20], "big")
+        height = int.from_bytes(header[20:24], "big")
+        # A declared size that does not match the file makes a card render wrong
+        # on every network that trusts the declaration.
+        self.assertEqual((width, height), (1200, 630))
+        self.assertIn('<meta property="og:image:width" content="1200">', homepage)
+        self.assertIn('<meta property="og:image:height" content="630">', homepage)
+
+    def test_the_social_image_is_generated_from_the_committed_source(self) -> None:
+        # The PNG is a build artefact of the SVG, and the SVG is what carries the
+        # design tokens. Committing one without the other leaves nothing to
+        # regenerate from.
+        self.assertTrue((ROOT / "docs" / "assets" / "social" / "og-image.svg").is_file())
+        self.assertTrue((ROOT / "docs" / "assets" / "social" / "logo.svg").is_file())
+
+
+class StructuredDataTests(unittest.TestCase):
+    def _graph(self) -> list[dict]:
+        homepage = (build_site() / "index.html").read_text(encoding="utf-8")
+        blocks = re.findall(
+            r'<script type="application/ld\+json">(.*?)</script>', homepage, flags=re.DOTALL
+        )
+        self.assertEqual(len(blocks), 1, "expected exactly one JSON-LD block on the homepage")
+        # Parsed rather than pattern-matched: a JSON-LD block that does not parse
+        # is worth nothing and looks fine in a grep.
+        return json.loads(blocks[0])["@graph"]
+
+    def _node(self, node_type: str) -> dict:
+        for node in self._graph():
+            if node["@type"] == node_type:
+                return node
+        self.fail(f"no {node_type} node in the homepage JSON-LD")
+
+    def test_the_homepage_declares_the_software_and_who_publishes_it(self) -> None:
+        software = self._node("SoftwareApplication")
+
+        for field in ("name", "description", "url", "applicationCategory", "operatingSystem"):
+            self.assertIn(field, software)
+        self.assertEqual(software["name"], "BrewMDM")
+        self.assertEqual(software["url"], "https://brewmdm.app/")
+        self.assertEqual(software["publisher"]["@id"], "https://brewmdm.app/#organization")
+
+    def test_the_organization_can_be_contacted_and_located(self) -> None:
+        org = self._node("Organization")
+
+        address = org["address"]
+        self.assertEqual(address["@type"], "PostalAddress")
+        for field in ("streetAddress", "addressLocality", "postalCode", "addressCountry"):
+            self.assertIn(field, address)
+
+        contacts = org["contactPoint"]
+        self.assertTrue(contacts, "Organization has no contactPoint")
+        for contact in contacts:
+            self.assertEqual(contact["@type"], "ContactPoint")
+            self.assertIn("contactType", contact)
+            # An email or a phone number, not only a form URL: a contactPoint
+            # with neither cannot answer a contact query.
+            self.assertTrue(
+                contact.get("email") or contact.get("telephone"),
+                f"contactPoint {contact.get('contactType')} has no email or telephone",
+            )
+
+    def test_the_structured_data_agrees_with_the_pages_it_describes(self) -> None:
+        org = self._node("Organization")
+        contact_page = read("docs", "contact.md")
+        privacy = read("docs", "privacy.md")
+
+        # Three places state the same postal address and company number. A
+        # structured-data claim a human-readable page contradicts is worse than
+        # no claim at all.
+        self.assertIn(org["address"]["postalCode"], contact_page)
+        self.assertIn(org["address"]["postalCode"], privacy)
+        self.assertIn(org["identifier"][0]["value"], contact_page)
+        self.assertIn(org["identifier"][0]["value"], privacy)
+        self.assertIn(org["email"], contact_page)
+
+    def test_structured_data_is_on_the_homepage_only(self) -> None:
+        site = build_site()
+
+        # The graph describes the site and the software, not each page. Repeating
+        # it on every page invites two copies that disagree.
+        for page in ("privacy", "about", "contact"):
+            self.assertNotIn("application/ld+json", (site / page / "index.html").read_text(encoding="utf-8"))
+        self.assertNotIn("application/ld+json", (site / "404.html").read_text(encoding="utf-8"))
+
+
+class NotFoundTests(unittest.TestCase):
+    def test_the_404_page_tells_a_reader_where_to_go_next(self) -> None:
+        page = (build_site() / "404.html").read_text(encoding="utf-8")
+
+        # The stock template is a bare "404 - Not found", which is a dead end.
+        self.assertNotIn("404 - Not found", page)
+        for route in ("/", "/about/", "/contact/", "/privacy/", "/llms.txt", "/sitemap.xml"):
+            self.assertIn(f'href="{route}"', page)
+        self.assertGreater(len(text_content(page)), 500)
+
+    def test_the_html_and_markdown_404s_point_at_the_same_places(self) -> None:
+        page = (build_site() / "404.html").read_text(encoding="utf-8")
+        markdown = read("worker", "markdown", "not-found.md")
+
+        # Two representations of one resource. A caller that asked for Markdown
+        # and a caller that did not must not be sent to different places.
+        for route in ("/about/", "/contact/", "/privacy/", "/llms.txt", "/sitemap.xml", "/robots.txt"):
+            self.assertIn(f'href="{route}"', page)
+            self.assertIn(route, markdown)
+
+
+class MarkdownRepresentationTests(unittest.TestCase):
+    def test_the_generated_module_is_current(self) -> None:
+        # Generated, not hand-written, so the Markdown cannot drift from the
+        # HTML it is a representation of. This asserts by running the producing
+        # step rather than by trusting whatever is on disk.
+        self.assertEqual(
+            read("worker", "markdown.generated.ts"),
+            generate_markdown_module.generate(),
+            "worker/markdown.generated.ts is stale -- run `npm run gen:markdown`",
+        )
+
+    def test_every_negotiable_page_has_a_markdown_twin(self) -> None:
+        generated = read("worker", "markdown.generated.ts")
+        site_module = read("worker", "site.ts")
+
+        for path in ("/", "/about/", "/contact/", "/privacy/"):
+            self.assertIn(f'{json.dumps(path)}:', generated)
+            self.assertIn(f'"{path}"', site_module)
+        self.assertIn('"404":', generated)
+
+    def test_the_landing_pages_markdown_says_what_the_html_says(self) -> None:
+        markdown = generate_markdown_module.render("/", ROOT / "docs" / "index.md")
+        homepage_headings = [text for _, text in headings(read("docs", "index.md"))]
+
+        # The landing page's prose lives inside its markup, so the Markdown twin
+        # is extracted from it rather than written twice. Every heading the page
+        # renders has to survive that extraction.
+        for heading in homepage_headings:
+            self.assertIn(heading, markdown, f"the markdown twin dropped the heading {heading!r}")
+
+        self.assertEqual(
+            len([line for line in markdown.splitlines() if line.startswith("# ")]),
+            1,
+            "the markdown twin has more than one h1",
+        )
+        # Interaction and chrome are not content: a form's placeholder text and
+        # the cookie button read as nonsense in a document.
+        self.assertNotIn("Manage cookies", markdown)
+        self.assertNotIn("Notify me", markdown)
+
+    def test_the_markdown_twins_carry_no_front_matter(self) -> None:
+        for page in ("/about/", "/contact/", "/privacy/"):
+            source = ROOT / "docs" / f"{page.strip('/')}.md"
+            rendered = generate_markdown_module.render(page, source)
+            # YAML front matter is build metadata. Left in, it reads to an agent
+            # as content and the first line of the document is `---`.
+            self.assertFalse(rendered.startswith("---"))
+            self.assertNotIn("hide:\n", rendered)
+            self.assertTrue(rendered.startswith("# "))
+
+    def test_the_worker_negotiates_by_quality_rather_than_by_substring(self) -> None:
+        negotiate = read("worker", "negotiate.ts")
+
+        # The behaviour is covered by test/worker.spec.ts; this is the guard on
+        # the one shortcut that passes those tests for the common cases and
+        # fails for a browser's own Accept header.
+        self.assertNotIn('.includes("text/markdown")', negotiate)
+        self.assertIn("specificity", negotiate)
 

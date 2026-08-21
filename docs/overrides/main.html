@@ -62,7 +62,139 @@
   <meta property="og:title" content="{{ page.meta.title if page.meta and page.meta.title else config.site_name }}">
   <meta property="og:description" content="{{ page.meta.description if page.meta and page.meta.description else config.site_description }}">
   <meta property="og:url" content="{{ page.canonical_url }}">
-  <meta name="twitter:card" content="summary">
+  {# Absolute, because og:image is resolved by scrapers that never saw the page's
+     base URL. site_url carries its trailing slash, so these do not repeat it. #}
+  <meta property="og:image" content="{{ config.site_url }}assets/social/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:alt" content="BrewMDM — fleet-scale Homebrew management, open source. A control plane for the Homebrew installs across your Macs.">
+  <meta property="og:locale" content="en_GB">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="{{ config.site_url }}assets/social/og-image.png">
+  <meta name="twitter:image:alt" content="BrewMDM — fleet-scale Homebrew management, open source.">
+
+  {# Structured data, homepage only -- `page` is None when the 404 template
+     renders, so the guard is not decoration. Kept as one @graph so the
+     Organization node can be referenced by @id from the software and site
+     nodes rather than repeated three times. The postal address, company
+     number and contact addresses are the same ones the privacy and contact
+     pages state; changing one means changing all three. #}
+  {% if page and page.canonical_url == config.site_url %}
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://brewmdm.app/#organization",
+        "name": "M7KNI Ltd",
+        "legalName": "M7KNI Ltd",
+        "alternateName": "BrewMDM",
+        "url": "https://brewmdm.app/",
+        "description": "M7KNI Ltd makes BrewMDM, a self-hosted control plane for the Homebrew installs across a fleet of Macs.",
+        "logo": {
+          "@type": "ImageObject",
+          "@id": "https://brewmdm.app/#logo",
+          "url": "https://brewmdm.app/assets/social/logo.png",
+          "contentUrl": "https://brewmdm.app/assets/social/logo.png",
+          "width": 512,
+          "height": 512,
+          "caption": "BrewMDM"
+        },
+        "image": {
+          "@id": "https://brewmdm.app/#logo"
+        },
+        "email": "hello@brewmdm.app",
+        "identifier": [
+          {
+            "@type": "PropertyValue",
+            "name": "Companies House company number",
+            "value": "17385187"
+          }
+        ],
+        "address": {
+          "@type": "PostalAddress",
+          "streetAddress": "Unit 13 Freeland Park, Wareham Road, Lytchett Matravers",
+          "addressLocality": "Poole",
+          "addressRegion": "England",
+          "postalCode": "BH16 6FA",
+          "addressCountry": "GB"
+        },
+        "contactPoint": [
+          {
+            "@type": "ContactPoint",
+            "contactType": "customer support",
+            "email": "hello@brewmdm.app",
+            "url": "https://brewmdm.app/contact/",
+            "availableLanguage": [
+              "en"
+            ],
+            "areaServed": "Worldwide"
+          },
+          {
+            "@type": "ContactPoint",
+            "contactType": "technical support",
+            "email": "security@m7kni.com",
+            "url": "https://brewmdm.app/contact/",
+            "availableLanguage": [
+              "en"
+            ],
+            "areaServed": "Worldwide"
+          }
+        ],
+        "sameAs": [
+          "https://m7kni.com/",
+          "https://github.com/m7kni"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://brewmdm.app/#website",
+        "url": "https://brewmdm.app/",
+        "name": "BrewMDM",
+        "description": "BrewMDM is a self-hosted control plane for the Homebrew installs across your Macs.",
+        "inLanguage": "en",
+        "publisher": {
+          "@id": "https://brewmdm.app/#organization"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://brewmdm.app/#software",
+        "name": "BrewMDM",
+        "url": "https://brewmdm.app/",
+        "description": "BrewMDM is a self-hosted control plane for the Homebrew installs across a fleet of Macs. It inventories every formula and cask, detects drift, and rolls updates out on a schedule you choose, from a control plane you run on your own infrastructure.",
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "Package and device management",
+        "operatingSystem": "macOS",
+        "processorRequirements": "Apple Silicon",
+        "softwareRequirements": "A self-hosted server with a PostgreSQL database",
+        "releaseNotes": "Pre-release. Not yet available to download.",
+        "image": {
+          "@id": "https://brewmdm.app/#logo"
+        },
+        "screenshot": "https://brewmdm.app/assets/social/og-image.png",
+        "isAccessibleForFree": true,
+        "publisher": {
+          "@id": "https://brewmdm.app/#organization"
+        },
+        "author": {
+          "@id": "https://brewmdm.app/#organization"
+        },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "GBP",
+          "availability": "https://schema.org/PreOrder",
+          "url": "https://brewmdm.app/",
+          "description": "Pre-release. Self-hosted and free to run; join the launch list to be told when it ships."
+        }
+      }
+    ]
+  }
+  </script>
+  {% endif %}
 
   <!-- Turnstile renders every .cf-turnstile on the page, so this is inert on
        the pages that have no widget. Deferred: nothing above depends on it.

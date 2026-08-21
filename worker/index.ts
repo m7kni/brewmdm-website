@@ -4,6 +4,11 @@
  * Serves the built Zensical site from the assets binding and owns three
  * endpoints behind it: signup, confirm, unsubscribe. Double opt-in throughout —
  * an address is on the list only once someone has opened a link sent to it.
+ *
+ * Site requests are handled by ./site, which content-negotiates the pages that
+ * have a Markdown twin and turns an asset miss into a 404 an agent can recover
+ * from. `assets.run_worker_first` in wrangler.toml is what routes them here;
+ * without it the assets binding would answer first and neither would happen.
  */
 
 import { sendConfirmationEmail } from "./email";
@@ -17,6 +22,7 @@ import {
   unsubscribe,
   upsertPending,
 } from "./subscribers";
+import { handleSite } from "./site";
 import { emailLogRef, generateToken, hashToken, isPlausibleEmail, normaliseEmail } from "./tokens";
 import { verifyTurnstile } from "./turnstile";
 
@@ -52,7 +58,10 @@ export default {
       case "/unsubscribe":
         return handleUnsubscribe(request, env);
       default:
-        return env.ASSETS.fetch(request);
+        // Everything else is the built site. It goes through handleSite rather
+        // than straight to the assets binding so the content pages can be
+        // negotiated and a miss can answer with somewhere to go next.
+        return handleSite(request, env);
     }
   },
 } satisfies ExportedHandler<Env>;

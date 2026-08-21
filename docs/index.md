@@ -39,13 +39,18 @@ Open source · self-hostable
 
 <div class="brew-swatches" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
 
+<div class="brew-section">
+<h2 class="brew-section__title">What BrewMDM does</h2>
+<p class="brew-section__lede">Three jobs, on hardware you already own. BrewMDM keeps a live picture of the Homebrew packages installed across a fleet of Macs, decides when those packages move, and does both from a control plane you run yourself.</p>
+</div>
+
 <div class="brew-features">
 
 <div class="brew-feature">
 <span class="brew-tile">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"></path><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"></path><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"></path></svg>
 </span>
-<h2>One view of every Mac</h2>
+<h3>One view of every Mac</h3>
 <p>Inventory every formula and cask across the fleet, and see what drifted.</p>
 </div>
 
@@ -53,7 +58,7 @@ Open source · self-hostable
 <span class="brew-tile brew-tile--chart">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"></path><path d="M21 3v5h-5"></path><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"></path><path d="M8 16H3v5"></path></svg>
 </span>
-<h2>Updates on your schedule</h2>
+<h3>Updates on your schedule</h3>
 <p>Roll updates out when you choose, not whenever someone runs brew upgrade.</p>
 </div>
 
@@ -61,8 +66,32 @@ Open source · self-hostable
 <span class="brew-tile brew-tile--product">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect width="20" height="8" x="2" y="2" rx="2" ry="2"></rect><rect width="20" height="8" x="2" y="14" rx="2" ry="2"></rect><line x1="6" x2="6.01" y1="6" y2="6"></line><line x1="6" x2="6.01" y1="18" y2="18"></line></svg>
 </span>
-<h2>Yours end to end</h2>
+<h3>Yours end to end</h3>
 <p>Multi-tenant, built for Apple Silicon, and self-hosted end to end.</p>
+</div>
+
+</div>
+
+<div class="brew-section">
+<h2 class="brew-section__title">How it works</h2>
+<p class="brew-section__lede">A control plane you host, an agent on each Mac, and a versioned protocol between them. Nothing about your fleet is sent anywhere else, because there is nowhere else for it to go.</p>
+</div>
+
+<div class="brew-detail">
+
+<div class="brew-detail__item">
+<h3>You run the control plane</h3>
+<p>The server and its console are yours to deploy — a container and a Postgres database on infrastructure you already operate. It is multi-tenant, so one deployment can hold several estates apart. There is no hosted tier to sign up for, no licence check to phone home, and no telemetry: the software has nothing to report back to us, so a fleet inventory never leaves the network you put it on.</p>
+</div>
+
+<div class="brew-detail__item">
+<h3>An agent enrols each Mac</h3>
+<p>A signed daemon runs on every managed Mac, reports the formulae and casks Homebrew has actually installed, and applies the changes the control plane asks for. It is built for Apple Silicon and for machines that come and go — a laptop that has been shut in a bag for a fortnight reconciles when it reappears rather than falling out of the picture.</p>
+</div>
+
+<div class="brew-detail__item">
+<h3>Updates move when you say so</h3>
+<p>Homebrew upgrades whatever is newest whenever somebody runs it, which is fine for one machine and unworkable for a hundred. BrewMDM puts a schedule and an approval in front of that: choose which packages move, choose when, and see which Macs have drifted from what you asked for. Cask installs and upgrades fail closed, so a package that cannot be applied cleanly is reported rather than half-applied.</p>
 </div>
 
 </div>
@@ -98,6 +127,8 @@ Open source · self-hostable
 
 <footer class="brew-footer">
 <span>© BrewMDM</span>
+<a href="/about/">About</a>
+<a href="/contact/">Contact</a>
 <a href="/privacy/">Privacy</a>
 <!-- The Zaraz consent modal auto-shows once and never again, so this is the only
      route back to the choice. The privacy policy points at it by name; removing it

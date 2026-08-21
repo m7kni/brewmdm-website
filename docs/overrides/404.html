@@ -1,0 +1,46 @@
+{% extends "main.html" %}
+
+{# The stock template is a bare `<h1>404 - Not found</h1>`, which tells a person
+   nothing and an agent less: a crawler that lands here gets a real 404 status
+   and no route onward, so the visit is a dead end.
+
+   Everything below is deliberately in the raw HTML rather than behind script.
+   The Worker serves this same document to a browser and hands a Markdown
+   equivalent to a client that asked for `text/markdown`; the two are kept
+   saying the same thing by tests/test_site_contract.py, which reads the links
+   out of this page and out of worker/markdown/not-found.md. #}
+
+{% block htmltitle %}
+  <title>Page not found — BrewMDM</title>
+{% endblock %}
+
+{% block content %}
+  <h1>404 — page not found</h1>
+
+  <p id="brew-404-lede">There is no page at this address on brewmdm.app. Nothing has moved recently,
+  so this is most likely a mistyped or truncated URL rather than a broken link.</p>
+
+  <h2>Where to go instead</h2>
+
+  <ul id="brew-404-routes">
+    <li><a href="/">Home</a> — what BrewMDM is, how it works, and the launch-list signup.</li>
+    <li><a href="/about/">About</a> — the product's scope, its release state, and the company behind it.</li>
+    <li><a href="/contact/">Contact</a> — general, security, press and data-protection routes in.</li>
+    <li><a href="/privacy/">Privacy</a> — what the launch list stores and how to leave it.</li>
+  </ul>
+
+  <h2>For agents and crawlers</h2>
+
+  <ul id="brew-404-machine">
+    <li><a href="/llms.txt">/llms.txt</a> — what this site is for, when to cite it, and how to call it.</li>
+    <li><a href="/sitemap.xml">/sitemap.xml</a> — every indexable URL on the domain.</li>
+    <li><a href="/robots.txt">/robots.txt</a> — crawl permissions and content signals.</li>
+  </ul>
+
+  <p>This response is a real HTTP 404, not a soft 404 dressed as a 200 — an address that is not here
+  will never report itself as present. Ask for this page with <code>Accept: text/markdown</code> and
+  the same list comes back as Markdown.</p>
+
+  <p>If you followed a link from somewhere else and it landed here, tell us where it was and we will
+  either fix the page or get the link corrected: <a href="mailto:hello@brewmdm.app">hello@brewmdm.app</a>.</p>
+{% endblock %}

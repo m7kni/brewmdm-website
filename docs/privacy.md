@@ -8,7 +8,7 @@ hide:
 
 # Privacy policy
 
-Last updated 11 August 2026.
+Last updated 21 August 2026.
 
 BrewMDM is made by M7KNI Ltd. This policy covers **this website** — the launch-notification
 form on it, and the analytics that count visits. BrewMDM itself is self-hosted: you run it on your
@@ -27,11 +27,12 @@ own infrastructure, and nothing it manages reaches us.
 **M7KNI Ltd** is the data controller. We are registered in England and Wales, company number
 **17385187**, at Unit 13 Freeland Park, Wareham Road, Lytchett Matravers, Poole, England, BH16 6FA.
 
-Reach us through the [contact form on m7kni.com](https://m7kni.com/#contact). That is the only route
-in; we do not publish a mailbox, because a published address collects spam faster than it collects
-questions. We are not required to appoint a Data Protection Officer and have not appointed one — the
-contact form reaches the people who would answer to one. Messages sent through it are covered
-by the [m7kni.com privacy policy](https://m7kni.com/privacy/).
+Reach us at [hello@brewmdm.app](mailto:hello@brewmdm.app), or through the
+[contact form on m7kni.com](https://m7kni.com/#contact). Both reach the same people, and the
+[contact page](/contact/) lists every route including the one for security reports. We are not
+required to appoint a Data Protection Officer and have not appointed one — those addresses reach the
+people who would answer to one. Messages sent through the m7kni.com form are covered by the
+[m7kni.com privacy policy](https://m7kni.com/privacy/).
 
 ## The software collects nothing
 
@@ -144,7 +145,8 @@ Over the personal data we hold about you, you have the right to:
 
 For the list, deletion and withdrawal are the same thing and they are instant: every email we send
 carries an **unsubscribe** link, and one click is enough — you do not have to reply, log in or
-explain. For analytics, use the Manage cookies button above. For anything else, use the
+explain. For analytics, use the Manage cookies button above. For anything else, email
+[hello@brewmdm.app](mailto:hello@brewmdm.app) or use the
 [contact form](https://m7kni.com/#contact). We will respond within one month and we do not charge
 for it.
 

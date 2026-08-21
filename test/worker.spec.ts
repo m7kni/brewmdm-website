@@ -487,13 +487,217 @@ describe("email delivery failure", () => {
 
 describe("asset passthrough", () => {
   it("hands every other path to the assets binding untouched", async () => {
-    const env = testEnv({
-      ASSETS: { fetch: async (request: Request) => new Response(`asset:${new URL(request.url).pathname}`) },
-    } as unknown as Partial<Env>);
-
-    const response = await worker.fetch(new Request(`${ORIGIN}/some/page/`), env);
+    const response = await worker.fetch(new Request(`${ORIGIN}/some/page/`), siteEnv());
 
     expect(await response.text()).toBe("asset:/some/page/");
+    // A path with one representation must not be given a negotiation vocabulary
+    // it cannot honour: no Vary, and an odd Accept can never make it 406.
+    expect(response.headers.get("Vary")).toBeNull();
+  });
+
+  it("leaves a stylesheet alone whatever it is asked for", async () => {
+    const response = await worker.fetch(
+      new Request(`${ORIGIN}/stylesheets/extra.css`, { headers: { Accept: "text/markdown" } }),
+      siteEnv(),
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Vary")).toBeNull();
+  });
+});
+
+/* ── content negotiation ────────────────────────────────────────────────── */
+
+/**
+ * A stand-in for the assets binding that answers the four content pages and
+ * 404s everything else, so the Worker's own routing is what is under test.
+ */
+function siteEnv(): Env {
+  const pages = new Set(["/", "/about/", "/contact/", "/privacy/"]);
+  return testEnv({
+    ASSETS: {
+      fetch: async (request: Request) => {
+        const path = new URL(request.url).pathname;
+        if (pages.has(path)) {
+          return new Response(`<!doctype html><title>asset:${path}</title>`, {
+            headers: { "Content-Type": "text/html; charset=utf-8", Link: '</llms.txt>; rel="describedby"' },
+          });
+        }
+        if (path.startsWith("/stylesheets/") || path.startsWith("/assets/")) {
+          return new Response(`asset:${path}`, { headers: { "Content-Type": "text/css" } });
+        }
+        if (path === "/some/page/") return new Response(`asset:${path}`);
+        return new Response("<!doctype html><h1>404 — page not found</h1>", {
+          status: 404,
+          headers: { "Content-Type": "text/html; charset=utf-8" },
+        });
+      },
+    },
+  } as unknown as Partial<Env>);
+}
+
+async function get(path: string, accept?: string, method = "GET"): Promise<Response> {
+  return worker.fetch(
+    new Request(`${ORIGIN}${path}`, { method, headers: accept === undefined ? {} : { Accept: accept } }),
+    siteEnv(),
+  );
+}
+
+describe("markdown content negotiation", () => {
+  const NEGOTIABLE = ["/", "/about/", "/contact/", "/privacy/"] as const;
+
+  it.each(NEGOTIABLE)("serves %s as markdown when markdown is asked for", async (path) => {
+    const response = await get(path, "text/markdown");
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
+    expect(response.headers.get("Vary")).toBe("Accept");
+    expect(await response.text()).toContain("# ");
+  });
+
+  it.each(NEGOTIABLE)("still serves %s as HTML to a browser", async (path) => {
+    // The header Chrome and Safari actually send. It names no markdown at all,
+    // so a substring match for "text/markdown" would be wrong here either way;
+    // what this pins is that the wildcard at q=0.8 does not outrank text/html.
+    const response = await get(path, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toContain(`asset:${path}`);
+  });
+
+  it("defaults to HTML when no Accept header is sent at all", async () => {
+    const response = await get("/");
+
+    expect(await response.text()).toContain("asset:/");
+  });
+
+  it("defaults to HTML for a bare wildcard, which is what curl sends", async () => {
+    const response = await get("/", "*/*");
+
+    expect(await response.text()).toContain("asset:/");
+  });
+
+  it("advertises the markdown twin on the HTML response", async () => {
+    const response = await get("/about/", "text/html");
+
+    expect(response.headers.get("Vary")).toBe("Accept");
+    // Appended rather than set: the assets layer's own describedby link to
+    // /llms.txt has to survive.
+    const link = response.headers.get("Link") ?? "";
+    expect(link).toContain('</llms.txt>; rel="describedby"');
+    expect(link).toContain('</about.md>; rel="alternate"; type="text/markdown"');
+  });
+
+  it("honours q-values rather than the order types happen to appear in", async () => {
+    const markdownWins = await get("/", "text/html;q=0.5, text/markdown;q=0.9");
+    expect(markdownWins.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
+
+    const htmlWins = await get("/", "text/markdown;q=0.2, text/html;q=0.8");
+    expect(await htmlWins.text()).toContain("asset:/");
+  });
+
+  it("breaks an exact q tie on the order the client stated", async () => {
+    const response = await get("/", "text/markdown, text/html");
+
+    expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
+  });
+
+  it("treats a more specific q=0 as a refusal the wildcard cannot undo", async () => {
+    // The trap the specificity rule exists for: */*;q=1 appears to accept HTML,
+    // but text/html;q=0 is the more specific statement and it wins.
+    const response = await get("/", "text/html;q=0, */*;q=1");
+
+    expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
+  });
+
+  it("returns 406 when the client accepts neither representation", async () => {
+    const response = await get("/", "application/pdf");
+
+    expect(response.status).toBe(406);
+    expect(response.headers.get("Vary")).toBe("Accept");
+    expect(await response.text()).toContain("text/markdown");
+  });
+
+  it("returns 406 when every representation is explicitly refused", async () => {
+    const response = await get("/privacy/", "text/html;q=0, text/markdown;q=0");
+
+    expect(response.status).toBe(406);
+  });
+
+  it("keeps the markdown body out of shared caches", async () => {
+    // Cloudflare does not honour Vary on arbitrary request headers, so the only
+    // thing stopping a markdown body being handed to a browser under the page's
+    // own URL is that it is never stored.
+    const response = await get("/", "text/markdown");
+
+    expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+
+  it("sends no body for a HEAD, but the same headers", async () => {
+    const response = await get("/", "text/markdown", "HEAD");
+
+    expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
+    expect(await response.text()).toBe("");
+  });
+});
+
+describe("markdown siblings", () => {
+  it.each([
+    ["/index.md", "/"],
+    ["/about.md", "/about/"],
+    ["/contact.md", "/contact/"],
+    ["/privacy.md", "/privacy/"],
+    ["/about/index.md", "/about/"],
+  ])("serves %s for the agents that follow a link instead of setting a header", async (path, canonical) => {
+    const response = await get(path);
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
+    expect(response.headers.get("Link")).toBe(`<${canonical}>; rel="canonical"`);
+    // A .md URL has one representation, so it does not vary by Accept.
+    expect(response.headers.get("Vary")).toBeNull();
+  });
+
+  it("hands a markdown sibling the same bytes the negotiated page returns", async () => {
+    const negotiated = await get("/about/", "text/markdown");
+    const sibling = await get("/about.md");
+
+    expect(await sibling.text()).toBe(await negotiated.text());
+  });
+});
+
+describe("agent-recoverable 404s", () => {
+  it("returns a real 404 for a path that does not exist", async () => {
+    const response = await get("/no-such-page/");
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Vary")).toBe("Accept");
+  });
+
+  it("gives a markdown client a markdown body naming where to look next", async () => {
+    const response = await get("/no-such-page/", "text/markdown");
+    const body = await response.text();
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
+    for (const route of ["/llms.txt", "/sitemap.xml", "/about/", "/privacy/"]) {
+      expect(body).toContain(route);
+    }
+  });
+
+  it("stays a 404 even when the client accepts neither representation", async () => {
+    // 406 would describe the request; the useful fact about /nonsense is that
+    // there is nothing there, and an agent told 406 may go on believing the
+    // path exists.
+    const response = await get("/no-such-page/", "application/pdf");
+
+    expect(response.status).toBe(404);
+  });
+
+  it("never answers a miss with 200", async () => {
+    for (const accept of [undefined, "*/*", "text/html", "text/markdown"]) {
+      expect((await get("/definitely/not/here", accept)).status).toBe(404);
+    }
   });
 });
 

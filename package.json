@@ -5,6 +5,7 @@
   "description": "Worker that serves the BrewMDM landing site and its launch-notification signup",
   "scripts": {
     "lint": "biome lint .",
+    "gen:markdown": "python3 scripts/generate_markdown_module.py",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit && tsc --noEmit -p test/tsconfig.json",

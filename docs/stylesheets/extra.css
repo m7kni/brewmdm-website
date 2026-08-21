@@ -295,6 +295,64 @@ body,
 .md-typeset .brew-swatches i:nth-child(3) { background: var(--color-chart-2); }
 .md-typeset .brew-swatches i:nth-child(4) { background: var(--color-warn); }
 
+/* ── section headings and body sections ─────────────────────────────────── */
+
+/* The landing page is one document, so its sections are h2s with the feature
+   and detail titles as h3s beneath them. That nesting is what a reader with
+   scripting off, and every crawler, uses to work out the shape of the page. */
+
+.md-typeset .brew-section {
+  margin: 48px 0 0;
+  padding-top: 32px;
+  border-top: 1px solid var(--color-border);
+}
+
+.md-typeset .brew-section__title {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.md-typeset .brew-section__lede {
+  margin: 8px 0 0;
+  max-width: 68ch;
+  color: var(--color-ink-faint);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+/* The features grid already draws its own rule above itself. Directly under a
+   section heading that would be a second line 32px below the first. */
+.md-typeset .brew-section + .brew-features,
+.md-typeset .brew-section + .brew-detail {
+  border-top: 0;
+  padding-top: 0;
+  margin-top: 24px;
+}
+
+.md-typeset .brew-detail {
+  display: grid;
+  gap: 24px;
+  margin: 24px 0 0;
+}
+
+.md-typeset .brew-detail__item h3 {
+  margin: 0;
+  color: var(--color-ink);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.md-typeset .brew-detail__item p {
+  margin: 6px 0 0;
+  max-width: 76ch;
+  color: var(--color-ink-faint);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
 /* ── features ───────────────────────────────────────────────────────────── */
 
 .md-typeset .brew-features {
@@ -306,7 +364,7 @@ body,
   border-top: 1px solid var(--color-border);
 }
 
-.md-typeset .brew-feature h2 {
+.md-typeset .brew-feature h3 {
   margin: 14px 0 0;
   color: var(--color-ink);
   font-size: 16px;
