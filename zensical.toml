@@ -39,7 +39,11 @@ language = "en"
 # names it directly, so that request buys nothing and leaks every visitor to a
 # third party.
 font = false
-custom_dir = "docs/overrides"
+# Outside docs_dir deliberately. Zensical copies every non-Markdown file under
+# docs/ into site/, so a custom_dir inside it publishes the raw Jinja of each
+# override -- /overrides/main was served as text/html on the live site until
+# 2026-08-21, a crawlable page of template source that nothing links to.
+custom_dir = "overrides"
 variant = "modern"
 # navigation.instant is deliberately off. It swaps page content over XHR, and
 # the signup and unsubscribe scripts bind once on load — under instant

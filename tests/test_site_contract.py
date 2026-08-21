@@ -490,6 +490,17 @@ class MetadataTests(unittest.TestCase):
         self.assertIn('<meta property="og:image:width" content="1200">', homepage)
         self.assertIn('<meta property="og:image:height" content="630">', homepage)
 
+    def test_the_theme_overrides_are_not_published_as_pages(self) -> None:
+        site = build_site()
+
+        # custom_dir has to stay outside docs_dir. Inside it, Zensical copies
+        # each override into site/ like any other non-Markdown file and the raw
+        # Jinja is served as text/html -- /overrides/main was live until
+        # 2026-08-21. Nothing links to it, which is exactly why nobody noticed.
+        self.assertFalse((site / "overrides").exists())
+        self.assertIn('custom_dir = "overrides"', read("zensical.toml"))
+        self.assertFalse((ROOT / "docs" / "overrides").exists())
+
     def test_the_social_image_is_generated_from_the_committed_source(self) -> None:
         # The PNG is a build artefact of the SVG, and the SVG is what carries the
         # design tokens. Committing one without the other leaves nothing to
