@@ -26,15 +26,26 @@ def page_path(url: str) -> Path:
     return SITE / (path.lstrip("/") or "index.html") / "index.html" if path != "/" else SITE / "index.html"
 
 
+def source_path(url: str) -> Path:
+    slug = urlparse(url).path.strip("/") or "index"
+    return ROOT / "docs" / f"{slug}.md"
+
+
+def git_date(path: Path) -> str:
+    date = subprocess.run(
+        ["git", "log", "-1", "--format=%cs", "--", str(path.relative_to(ROOT))],
+        cwd=ROOT, check=True, capture_output=True, text=True,
+    ).stdout.strip()
+    if not date:
+        raise RuntimeError(f"no Git date for sitemap source {path.relative_to(ROOT)}")
+    return date
+
+
 def main() -> None:
     sitemap = SITE / "sitemap.xml"
     ET.register_namespace("", NS)
     tree = ET.parse(sitemap)
     root = tree.getroot()
-    lastmod = subprocess.run(
-        ["git", "log", "-1", "--format=%cs"], cwd=ROOT, check=True,
-        capture_output=True, text=True,
-    ).stdout.strip()
     for url in list(root.findall(f"{{{NS}}}url")):
         loc = url.findtext(f"{{{NS}}}loc")
         parser = RobotsParser()
@@ -42,7 +53,7 @@ def main() -> None:
         if parser.noindex:
             root.remove(url)
             continue
-        ET.SubElement(url, f"{{{NS}}}lastmod").text = lastmod
+        ET.SubElement(url, f"{{{NS}}}lastmod").text = git_date(source_path(loc))
     ET.indent(tree, space="  ")
     tree.write(sitemap, encoding="utf-8", xml_declaration=True)
 
