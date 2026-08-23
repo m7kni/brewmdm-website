@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 sys.path.insert(0, str(ROOT / "scripts"))
 import generate_markdown_module  # noqa: E402
+import finalize_sitemap  # noqa: E402
 
 
 def read(*parts: str) -> str:
@@ -38,6 +39,7 @@ def build_site() -> Path:
         capture_output=True,
         text=True,
     )
+    finalize_sitemap.main()
     return ROOT / "site"
 
 
@@ -569,14 +571,25 @@ class StructuredDataTests(unittest.TestCase):
         self.assertIn(org["identifier"][0]["value"], privacy)
         self.assertIn(org["email"], contact_page)
 
-    def test_structured_data_is_on_the_homepage_only(self) -> None:
+    def test_content_pages_carry_page_specific_structured_data(self) -> None:
         site = build_site()
-
-        # The graph describes the site and the software, not each page. Repeating
-        # it on every page invites two copies that disagree.
-        for page in ("privacy", "about", "contact"):
-            self.assertNotIn("application/ld+json", (site / page / "index.html").read_text(encoding="utf-8"))
+        expected = {"about": "AboutPage", "contact": "ContactPage", "privacy": "PrivacyPolicy"}
+        for page, node_type in expected.items():
+            markup = (site / page / "index.html").read_text(encoding="utf-8")
+            blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', markup, re.DOTALL)
+            self.assertEqual(len(blocks), 1)
+            node = json.loads(blocks[0])
+            self.assertEqual(node["@type"], node_type)
+            self.assertEqual(node["url"], f"https://brewmdm.app/{page}/")
+            self.assertEqual(node["isPartOf"]["@id"], "https://brewmdm.app/#website")
         self.assertNotIn("application/ld+json", (site / "404.html").read_text(encoding="utf-8"))
+
+    def test_sitemap_excludes_noindex_pages_and_dates_every_entry(self) -> None:
+        sitemap = (build_site() / "sitemap.xml").read_text(encoding="utf-8")
+        self.assertEqual(sitemap.count("<url>"), 4)
+        self.assertEqual(sitemap.count("<lastmod>"), 4)
+        for page in ("confirm-failed", "confirmed", "unsubscribe", "unsubscribe-failed", "unsubscribed"):
+            self.assertNotIn(f"https://brewmdm.app/{page}/", sitemap)
 
 
 class NotFoundTests(unittest.TestCase):
@@ -658,4 +671,3 @@ class MarkdownRepresentationTests(unittest.TestCase):
         # fails for a browser's own Accept header.
         self.assertNotIn('.includes("text/markdown")', negotiate)
         self.assertIn("specificity", negotiate)
-

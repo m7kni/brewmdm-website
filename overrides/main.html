@@ -194,6 +194,12 @@
     ]
   }
   </script>
+  {% elif page and page.canonical_url == config.site_url ~ "about/" %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"AboutPage","@id":"https://brewmdm.app/about/#page","url":"https://brewmdm.app/about/","name":"About BrewMDM","isPartOf":{"@id":"https://brewmdm.app/#website"},"about":{"@id":"https://brewmdm.app/#software"},"publisher":{"@id":"https://brewmdm.app/#organization"}}</script>
+  {% elif page and page.canonical_url == config.site_url ~ "contact/" %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"ContactPage","@id":"https://brewmdm.app/contact/#page","url":"https://brewmdm.app/contact/","name":"Contact BrewMDM","isPartOf":{"@id":"https://brewmdm.app/#website"},"about":{"@id":"https://brewmdm.app/#organization"},"publisher":{"@id":"https://brewmdm.app/#organization"}}</script>
+  {% elif page and page.canonical_url == config.site_url ~ "privacy/" %}
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"PrivacyPolicy","@id":"https://brewmdm.app/privacy/#page","url":"https://brewmdm.app/privacy/","name":"BrewMDM privacy policy","isPartOf":{"@id":"https://brewmdm.app/#website"},"publisher":{"@id":"https://brewmdm.app/#organization"}}</script>
   {% endif %}
 
   <!-- Turnstile renders every .cf-turnstile on the page, so this is inert on

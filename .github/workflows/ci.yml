@@ -42,7 +42,9 @@ jobs:
       # can never go green. The deploy workflow builds the site for the same
       # reason, which is why deploys kept succeeding while this was red.
       - name: Build site
-        run: zensical build --clean -f zensical.toml
+        run: |
+          zensical build --clean -f zensical.toml
+          python3 scripts/finalize_sitemap.py
 
       # Catches an unknown key under `observability`, which wrangler otherwise
       # accepts with a warning and deploys with tracing silently off.
