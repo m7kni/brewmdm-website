@@ -60,7 +60,7 @@ jobs:
           # join: tailscaled needs privileges a runner pod lacks. The Tailscale
           # operator's egress ProxyGroup is the path in (m7kni/rkps-awsinfra#292).
           join-tailnet: "false"
-          resolve-via: unresolved-openbao.invalid
+          resolve-via: openbao.tailscale.svc.cluster.local
 
       # Schema before code. A Worker deployed ahead of its migration answers
       # every signup with a D1 error, and this step failing leaves the currently
