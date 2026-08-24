@@ -3,10 +3,10 @@ id: BMW-0001
 title: >-
   Restore the site deploy: the OpenBao credential host does not resolve from the
   runner
-status: Parked
+status: To Do
 assignee: []
 created_date: '2026-08-14 16:23'
-updated_date: '2026-08-19 00:23'
+updated_date: '2026-08-24 07:36'
 labels:
   - ci
   - ops
@@ -71,6 +71,8 @@ AC #1 is therefore answerable with that citation. AC #5 is answerable now: the c
 AC #3 and AC #4 remain genuinely out of this repository's write scope: they land in rknightion/.github's bao-secret composite action, and AC #4 requires dispatching from a real consumer because a reusable action proves nothing from its own repository.
 
 Wave 47 live verification (2026-08-19): full SHA 1899b9eff232908002c323c4534378cf70bc93c5 has Deploy site run 32177709259 completed/success on push; full SHA 67c68003bf7a13c774f3b7ef07225581d7f017c2 has Deploy site run 32190757580 completed/success on push. Root cause remains rkps-awsinfra EKS-0053: Argo selfHeal plus ServerSideApply repeatedly restored the operator-managed ExternalName placeholder; the fix required ignoreDifferences plus RespectIgnoreDifferences and an operator rollout restart. This was persistent, not transient, and recurs if another operator-managed Service is onboarded without both Argo protections.
+
+2026-08-24 (assistant, wave 62 read-out): unparked. AC1/AC2/AC5 are checked and the root cause is settled in rkps-awsinfra EKS-0053; the live remainder is AC3 and AC4 only - harden the bao-secret resolution diagnostic in rknightion/.github and prove it from a real consumer. Deploy site is currently green (run at fee74509, 2026-08-23), so this is no longer a broken publish path, it is an unreachable-guard defect in a shared action.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
