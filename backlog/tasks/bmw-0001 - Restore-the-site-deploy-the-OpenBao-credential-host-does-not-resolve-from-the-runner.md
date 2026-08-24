@@ -3,10 +3,11 @@ id: BMW-0001
 title: >-
   Restore the site deploy: the OpenBao credential host does not resolve from the
   runner
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@codex'
 created_date: '2026-08-14 16:23'
-updated_date: '2026-08-24 07:36'
+updated_date: '2026-08-24 09:43'
 labels:
   - ci
   - ops
@@ -54,10 +55,16 @@ Migrated context: `docs/history/` does not cover this — the website repository
 <!-- AC:BEGIN -->
 - [x] #1 Root cause named with evidence: credential host down, runner DNS/tailnet loss, or a changed service name — not a guess.
 - [x] #2 A push to main produces a Deploy site run that completes successfully end to end.
-- [ ] #3 The resolution step emits a diagnostic naming the unresolved host instead of exiting mute; the existing guard is proven reachable, since set -e plus pipefail currently kills the script on getent's exit 2 before it runs.
-- [ ] #4 If the diagnostic fix lands in rknightion/.github's bao-secret action, its other consumers are enumerated and the change is dispatched from a real consumer, because a reusable action proves nothing from its own repository.
+- [x] #3 The resolution step emits a diagnostic naming the unresolved host instead of exiting mute; the existing guard is proven reachable, since set -e plus pipefail currently kills the script on getent's exit 2 before it runs.
+- [x] #4 If the diagnostic fix lands in rknightion/.github's bao-secret action, its other consumers are enumerated and the change is dispatched from a real consumer, because a reusable action proves nothing from its own repository.
 - [x] #5 If the cause turns out to be transient infrastructure, that is stated explicitly along with what would make it recur, rather than closing on a green run alone.
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Wave 63: make the shared bao-secret unresolved-host guard reachable without changing resolution semantics; enumerate all consumers; update the real website consumer to the landed shared-action SHA; dispatch Deploy site and verify the host-naming diagnostic through a controlled unresolved input, then restore/prove the normal green path.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -73,10 +80,14 @@ AC #3 and AC #4 remain genuinely out of this repository's write scope: they land
 Wave 47 live verification (2026-08-19): full SHA 1899b9eff232908002c323c4534378cf70bc93c5 has Deploy site run 32177709259 completed/success on push; full SHA 67c68003bf7a13c774f3b7ef07225581d7f017c2 has Deploy site run 32190757580 completed/success on push. Root cause remains rkps-awsinfra EKS-0053: Argo selfHeal plus ServerSideApply repeatedly restored the operator-managed ExternalName placeholder; the fix required ignoreDifferences plus RespectIgnoreDifferences and an operator rollout restart. This was persistent, not transient, and recurs if another operator-managed Service is onboarded without both Argo protections.
 
 2026-08-24 (assistant, wave 62 read-out): unparked. AC1/AC2/AC5 are checked and the root cause is settled in rkps-awsinfra EKS-0053; the live remainder is AC3 and AC4 only - harden the bao-secret resolution diagnostic in rknightion/.github and prove it from a real consumer. Deploy site is currently green (run at fee74509, 2026-08-23), so this is no longer a broken publish path, it is an unreachable-guard defect in a shared action.
+
+Wave 63: shared bao-secret action f2c547ab3f199be26bd439664edaa16cd72450d1 makes the unresolved-host guard reachable without changing successful resolution. CodeRabbit returned zero findings; actionlint, shellcheck, bash syntax, deterministic unresolved/success harnesses, and shared-action CI run 32711411013 passed. Fourteen call sites across twelve repositories were enumerated. Real consumer negative run 32711550733 failed closed with 'could not resolve unresolved-openbao.invalid' and exit 1; the restored website head b3a5bf3b309fe95910968026d6d59ddf3c2d321f then completed Deploy site successfully in run 32711701574.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Wave 47 reconciliation: ACs 1, 2 and 5 are proven by EKS-0053 and two successful real main-push deploys at 1899b9e and 67c6800. Parked with ACs 3 and 4 open. Resume boundary: rknightion/.github must harden bao-secret so getent failure reaches a host-naming diagnostic, enumerate every consumer, then dispatch and prove the changed shared action from a real consumer. That repository is outside this wave write authority.
+
+Done in shared action f2c547ab3f199be26bd439664edaa16cd72450d1 and website head b3a5bf3b309fe95910968026d6d59ddf3c2d321f. Real consumer run 32711550733 proved the host-naming failure; restored run 32711701574 proved the normal end-to-end deploy.
 <!-- SECTION:FINAL_SUMMARY:END -->
