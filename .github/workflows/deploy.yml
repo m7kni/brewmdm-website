@@ -52,7 +52,7 @@ jobs:
       # Placed after the build so a camden outage does not burn a build first;
       # a failure here is infrastructure, not the commit.
       - name: Read the deploy credential from OpenBao
-        uses: rknightion/.github/.github/actions/bao-secret@06d6727487515cd6628e01696af6f886f1421e04
+        uses: rknightion/.github/.github/actions/bao-secret@f2c547ab3f199be26bd439664edaa16cd72450d1
         with:
           role: brewmdm-website
           path: brewmdm/website
@@ -60,7 +60,7 @@ jobs:
           # join: tailscaled needs privileges a runner pod lacks. The Tailscale
           # operator's egress ProxyGroup is the path in (m7kni/rkps-awsinfra#292).
           join-tailnet: "false"
-          resolve-via: openbao.tailscale.svc.cluster.local
+          resolve-via: unresolved-openbao.invalid
 
       # Schema before code. A Worker deployed ahead of its migration answers
       # every signup with a D1 error, and this step failing leaves the currently
