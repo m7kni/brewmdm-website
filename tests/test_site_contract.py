@@ -621,7 +621,7 @@ class MarkdownRepresentationTests(unittest.TestCase):
         self.assertEqual(
             read("worker", "markdown.generated.ts"),
             generate_markdown_module.generate(),
-            "worker/markdown.generated.ts is stale -- run `npm run gen:markdown`",
+            "worker/markdown.generated.ts is stale -- run `just gen`",
         )
 
     def test_every_negotiable_page_has_a_markdown_twin(self) -> None:

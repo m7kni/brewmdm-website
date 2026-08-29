@@ -110,7 +110,11 @@ export function selectMediaType(
   if (entries.length === 0) return first;
 
   const candidates = available
-    .map((mediaType, preference) => ({ mediaType, preference, match: qualityFor(entries, mediaType) }))
+    .map((mediaType, preference) => ({
+      mediaType,
+      preference,
+      match: qualityFor(entries, mediaType),
+    }))
     .filter((candidate) => candidate.match !== null && candidate.match.q > 0);
 
   if (candidates.length === 0) return null;

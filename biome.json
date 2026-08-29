@@ -6,7 +6,14 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!!**/*.css", "!!**/*.html", "!!worker-configuration.d.ts"]
+    "includes": [
+      "**",
+      "!!**/*.css",
+      "!!**/*.html",
+      "!!backlog",
+      "!!worker-configuration.d.ts",
+      "!!worker/markdown.generated.ts"
+    ]
   },
   "formatter": {
     "enabled": true,

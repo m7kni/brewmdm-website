@@ -50,9 +50,7 @@ export default {
 
     switch (url.pathname) {
       case "/api/subscribe":
-        return request.method === "POST"
-          ? handleSubscribe(request, env)
-          : methodNotAllowed("POST");
+        return request.method === "POST" ? handleSubscribe(request, env) : methodNotAllowed("POST");
       case "/confirm":
         return request.method === "GET" ? handleConfirm(request, env) : methodNotAllowed("GET");
       case "/unsubscribe":
@@ -85,7 +83,11 @@ async function handleSubscribe(request: Request, env: Env): Promise<Response> {
     return json(429, { ok: false, message: MESSAGES.rateLimited });
   }
 
-  const challenge = await verifyTurnstile(submission.turnstileToken, env.TURNSTILE_SECRET_KEY, clientIp);
+  const challenge = await verifyTurnstile(
+    submission.turnstileToken,
+    env.TURNSTILE_SECRET_KEY,
+    clientIp,
+  );
   if (!challenge.ok) {
     console.warn(`turnstile rejected signup: ${challenge.errorCodes.join(",") || "unknown"}`);
     return json(403, { ok: false, message: MESSAGES.challengeFailed });
@@ -205,7 +207,9 @@ async function handleConfirm(request: Request, env: Env): Promise<Response> {
   const confirmed = await confirm(env.DB, tokenHash, new Date());
 
   if (!confirmed) {
-    console.warn(`confirmation rejected: ${subscriber ? "expired token" : "unknown or spent token"}`);
+    console.warn(
+      `confirmation rejected: ${subscriber ? "expired token" : "unknown or spent token"}`,
+    );
     return redirect(request, env, "/confirm-failed/");
   }
 
@@ -232,7 +236,9 @@ async function handleUnsubscribe(request: Request, env: Env): Promise<Response> 
   const wantsHtml = (request.headers.get("Accept") ?? "").includes("text/html");
 
   if (!token) {
-    return wantsHtml ? redirect(request, env, "/unsubscribe-failed/") : new Response("Missing token", { status: 400 });
+    return wantsHtml
+      ? redirect(request, env, "/unsubscribe-failed/")
+      : new Response("Missing token", { status: 400 });
   }
 
   const tokenHash = await hashToken(token);
@@ -241,7 +247,9 @@ async function handleUnsubscribe(request: Request, env: Env): Promise<Response> 
 
   if (!removed) {
     console.warn("unsubscribe rejected: unknown token");
-    return wantsHtml ? redirect(request, env, "/unsubscribe-failed/") : new Response("Unknown token", { status: 400 });
+    return wantsHtml
+      ? redirect(request, env, "/unsubscribe-failed/")
+      : new Response("Unknown token", { status: 400 });
   }
 
   const logRef = subscriber ? await emailLogRef(subscriber.email) : "unknown";
@@ -249,7 +257,9 @@ async function handleUnsubscribe(request: Request, env: Env): Promise<Response> 
 
   // RFC 8058 one-click posts come from the mail provider, not a browser, and
   // want a plain 200 rather than somewhere to navigate to.
-  return wantsHtml ? redirect(request, env, "/unsubscribed/") : new Response("Unsubscribed", { status: 200 });
+  return wantsHtml
+    ? redirect(request, env, "/unsubscribed/")
+    : new Response("Unsubscribed", { status: 200 });
 }
 
 async function readUnsubscribeTokenFromBody(request: Request): Promise<string | null> {

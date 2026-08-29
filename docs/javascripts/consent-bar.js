@@ -54,7 +54,10 @@
       const prefix = `${COOKIES[i]}=`;
       let raw = null;
       for (let j = 0; j < jar.length; j++) {
-        if (jar[j].indexOf(prefix) === 0) { raw = jar[j]; break; }
+        if (jar[j].indexOf(prefix) === 0) {
+          raw = jar[j];
+          break;
+        }
       }
       if (!raw) continue;
       const value = raw.slice(prefix.length);
@@ -85,14 +88,14 @@
     bar.setAttribute("aria-label", "Cookies");
     bar.innerHTML =
       '<div class="m7-cookiebar__inner">' +
-        '<p class="m7-cookiebar__text">We use Google Analytics to see which pages get read. ' +
-        'It does not run unless you agree, and saying no changes nothing about how the site ' +
-        'works. <a href="/privacy/">Privacy policy</a>.</p>' +
-        '<div class="m7-cookiebar__actions">' +
-          '<button type="button" class="m7-cookiebar__btn m7-cookiebar__btn--reject" data-consent="reject">Reject</button>' +
-          '<button type="button" class="m7-cookiebar__btn m7-cookiebar__btn--accept" data-consent="accept">Accept</button>' +
-        '</div>' +
-      '</div>';
+      '<p class="m7-cookiebar__text">We use Google Analytics to see which pages get read. ' +
+      "It does not run unless you agree, and saying no changes nothing about how the site " +
+      'works. <a href="/privacy/">Privacy policy</a>.</p>' +
+      '<div class="m7-cookiebar__actions">' +
+      '<button type="button" class="m7-cookiebar__btn m7-cookiebar__btn--reject" data-consent="reject">Reject</button>' +
+      '<button type="button" class="m7-cookiebar__btn m7-cookiebar__btn--accept" data-consent="accept">Accept</button>' +
+      "</div>" +
+      "</div>";
 
     bar.addEventListener("click", (event) => {
       var action = event.target.getAttribute?.("data-consent");
@@ -136,7 +139,9 @@
   function show(bar) {
     bar.hidden = false;
     // Next frame, so the transition has a state to move from.
-    requestAnimationFrame(() => { bar.classList.add("is-open"); });
+    requestAnimationFrame(() => {
+      bar.classList.add("is-open");
+    });
   }
 
   function hide(bar) {

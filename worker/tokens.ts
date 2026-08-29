@@ -40,7 +40,9 @@ export function normaliseEmail(raw: string): string {
 export function isPlausibleEmail(email: string): boolean {
   if (email.length < 3 || email.length > 254) return false;
   if (/\s/.test(email)) return false;
-  return /^[^@,;:<>"\\]+@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(email);
+  return /^[^@,;:<>"\\]+@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(
+    email,
+  );
 }
 
 /**

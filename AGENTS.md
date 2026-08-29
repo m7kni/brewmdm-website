@@ -7,9 +7,25 @@ The campaign model, standing constraints and wave procedures are the two board d
 
 ## Gate
 
-`npm run lint && npm run typecheck && npm test && npm run build`. `build` is `wrangler deploy --dry-run`, so it validates
-the Worker config as well as the bundle — read its output rather than trusting the exit code, because
+`just check`. `check`'s `build` step is `wrangler deploy --dry-run`, so it validates the Worker
+config as well as the bundle — read its output rather than trusting the exit code, because
 unknown keys under `observability` are a **warning** and still exit 0.
+
+## Task interface
+
+This repo's task surface is a `justfile`. Discover it, don't guess it:
+
+    just --list                        # human-readable
+    just --dump --dump-format json     # machine-readable
+    just --show <recipe>               # what a recipe actually runs
+
+- `just check` is the full gate and is exactly what CI enforces. It must pass before you commit.
+- Prefer `just <recipe>` over the underlying tool. If you are typing `pytest` or `vitest`, you want
+  `just test`.
+- Run `just` with stdin from /dev/null. Recipes marked `[confirm]` are destructive — stop and ask
+  before running one; never pass `--yes` or `JUST_YES=1`.
+- If a task you need does not exist, add a recipe with a `#` doc comment and a `[group(...)]` rather
+  than running a bare command.
 
 ## security.txt is zone config — do not put it in `docs/`
 

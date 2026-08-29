@@ -114,7 +114,11 @@ function withNegotiationHeaders(response: Response, alternate: string | undefine
     // every asset, and replacing it would take `/llms.txt` off the wire.
     headers.append("Link", `<${alternate}>; rel="alternate"; type="text/markdown"`);
   }
-  return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
+  });
 }
 
 /**
@@ -167,7 +171,11 @@ async function notFound(request: Request, assetResponse: Response): Promise<Resp
 
   const headers = new Headers(assetResponse.headers);
   addVaryAccept(headers);
-  return new Response(assetResponse.body, { status: 404, statusText: assetResponse.statusText, headers });
+  return new Response(assetResponse.body, {
+    status: 404,
+    statusText: assetResponse.statusText,
+    headers,
+  });
 }
 
 /** The one case that earns a 406: the client refused every representation on offer. */

@@ -98,8 +98,7 @@ function text(env: Env, message: ConfirmationEmail): string {
 
 /* ── HTML ───────────────────────────────────────────────────────────────── */
 
-const SANS =
-  "Geist, -apple-system, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif";
+const SANS = "Geist, -apple-system, 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif";
 const MONO = "'JetBrains Mono', 'SFMono-Regular', Consolas, 'Courier New', monospace";
 
 /**
@@ -121,8 +120,7 @@ function html(env: Env, message: ConfirmationEmail): string {
   const origin = escapeHtml(env.SITE_ORIGIN);
   const expiry = formatExpiry(message.expiresAt, message.now);
 
-  const preheader =
-    "Confirm this address and we will email you once, on the day BrewMDM launches.";
+  const preheader = "Confirm this address and we will email you once, on the day BrewMDM launches.";
 
   return `<!DOCTYPE html>
 <html lang="en">

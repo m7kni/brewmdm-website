@@ -2,7 +2,7 @@ project_name: "BrewMDM website"
 default_status: "To Do"
 statuses: ["To Do", "In Progress", "Parked", "Done"]
 definition_of_done:
-  - "pnpm typecheck && pnpm test && pnpm build"
+  - "just check"
   - "read the wrangler dry-run output: unknown observability keys are a warning and still exit 0"
 labels: []
 date_format: yyyy-mm-dd

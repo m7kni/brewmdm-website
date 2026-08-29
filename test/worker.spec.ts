@@ -52,7 +52,8 @@ function testEnv(overrides: Partial<Env> = {}): Env {
 /** Turnstile is an outbound fetch, so the stub sits on the global. */
 function stubTurnstile(success: boolean, errorCodes: string[] = []) {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-    const url = typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
+    const url =
+      typeof input === "string" ? input : input instanceof Request ? input.url : String(input);
     if (url.startsWith(SITEVERIFY)) {
       return Response.json({ success, "error-codes": errorCodes });
     }
@@ -408,7 +409,9 @@ describe("unsubscribe", () => {
 
     const response = await worker.fetch(
       new Request(`${ORIGIN}/unsubscribe?token=${token}`),
-      testEnv({ ASSETS: { fetch: async () => new Response("the unsubscribe page") } } as unknown as Partial<Env>),
+      testEnv({
+        ASSETS: { fetch: async () => new Response("the unsubscribe page") },
+      } as unknown as Partial<Env>),
     );
 
     expect(await response.text()).toBe("the unsubscribe page");
@@ -520,7 +523,10 @@ function siteEnv(): Env {
         const path = new URL(request.url).pathname;
         if (pages.has(path)) {
           return new Response(`<!doctype html><title>asset:${path}</title>`, {
-            headers: { "Content-Type": "text/html; charset=utf-8", Link: '</llms.txt>; rel="describedby"' },
+            headers: {
+              "Content-Type": "text/html; charset=utf-8",
+              Link: '</llms.txt>; rel="describedby"',
+            },
           });
         }
         if (path.startsWith("/stylesheets/") || path.startsWith("/assets/")) {
@@ -538,7 +544,10 @@ function siteEnv(): Env {
 
 async function get(path: string, accept?: string, method = "GET"): Promise<Response> {
   return worker.fetch(
-    new Request(`${ORIGIN}${path}`, { method, headers: accept === undefined ? {} : { Accept: accept } }),
+    new Request(`${ORIGIN}${path}`, {
+      method,
+      headers: accept === undefined ? {} : { Accept: accept },
+    }),
     siteEnv(),
   );
 }
@@ -559,7 +568,10 @@ describe("markdown content negotiation", () => {
     // The header Chrome and Safari actually send. It names no markdown at all,
     // so a substring match for "text/markdown" would be wrong here either way;
     // what this pins is that the wildcard at q=0.8 does not outrank text/html.
-    const response = await get(path, "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8");
+    const response = await get(
+      path,
+      "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+    );
 
     expect(response.status).toBe(200);
     expect(await response.text()).toContain(`asset:${path}`);
@@ -648,15 +660,18 @@ describe("markdown siblings", () => {
     ["/contact.md", "/contact/"],
     ["/privacy.md", "/privacy/"],
     ["/about/index.md", "/about/"],
-  ])("serves %s for the agents that follow a link instead of setting a header", async (path, canonical) => {
-    const response = await get(path);
+  ])(
+    "serves %s for the agents that follow a link instead of setting a header",
+    async (path, canonical) => {
+      const response = await get(path);
 
-    expect(response.status).toBe(200);
-    expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
-    expect(response.headers.get("Link")).toBe(`<${canonical}>; rel="canonical"`);
-    // A .md URL has one representation, so it does not vary by Accept.
-    expect(response.headers.get("Vary")).toBeNull();
-  });
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8");
+      expect(response.headers.get("Link")).toBe(`<${canonical}>; rel="canonical"`);
+      // A .md URL has one representation, so it does not vary by Accept.
+      expect(response.headers.get("Vary")).toBeNull();
+    },
+  );
 
   it("hands a markdown sibling the same bytes the negotiated page returns", async () => {
     const negotiated = await get("/about/", "text/markdown");
@@ -702,7 +717,10 @@ describe("agent-recoverable 404s", () => {
 });
 
 async function confirmWith(token: string): Promise<Response> {
-  return worker.fetch(new Request(`${ORIGIN}/confirm?token=${encodeURIComponent(token)}`), testEnv());
+  return worker.fetch(
+    new Request(`${ORIGIN}/confirm?token=${encodeURIComponent(token)}`),
+    testEnv(),
+  );
 }
 
 async function unsubscribeWith(token: string): Promise<Response> {

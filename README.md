@@ -93,20 +93,20 @@ address itself.
 ## Local development
 
 ```sh
-uv venv && uv pip install .
-.venv/bin/zensical serve
+just setup
+just docs-serve
 ```
 
 For the Worker, including the API:
 
 ```sh
-npm install
+just setup
 cp .dev.vars.example .dev.vars          # Turnstile test keys, always-pass
-npx wrangler d1 migrations apply brewmdm-website-subscribers --local
-npx wrangler dev
+just migrate-local
+just run
 ```
 
-`wrangler dev` serves `site/`, so run a Zensical build first if you have changed anything under
+`just run` serves `site/`, so run `just site` first if you have changed anything under
 `docs/`. Email is not sent for real: miniflare writes each message to
 `.wrangler/tmp/email/*/email-{text,html}/`, which is where you read the confirmation link from.
 Copying that HTML into `site/` and opening it is the quickest way to eyeball a change to the
@@ -133,13 +133,11 @@ The local database is separate from production; `--local` and `--remote` are dif
 ## Verification
 
 ```sh
-npm test            # Worker behaviour, against real D1 and the real migrations
-npm run typecheck
-npm run build       # wrangler dry-run; surfaces unknown observability keys
-python -m unittest discover -s tests -v
+just check          # fmt-check, lint, typecheck, build, test -- everything CI enforces
 ```
 
-`npm run types` regenerates `worker-configuration.d.ts` after any change to `wrangler.toml`.
+`just gen` regenerates `worker-configuration.d.ts` (via `wrangler types`) and the Markdown twin
+(`worker/markdown.generated.ts`) after any change to `wrangler.toml` or a negotiated page's source.
 
 ## Consent
 
@@ -266,7 +264,7 @@ with a D1 error, and a failed migration leaves the currently deployed Worker unt
 To deploy a verified build manually:
 
 ```sh
-uv pip install . && .venv/bin/zensical build --clean -f zensical.toml
+just site
 npx wrangler d1 migrations apply brewmdm-website-subscribers --remote
 npx wrangler deploy
 ```

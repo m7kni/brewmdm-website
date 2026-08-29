@@ -1,10 +1,10 @@
 ---
 id: BMW-0006
 title: Migrate the repo task surface to just and retire Makefiles and ad-hoc scripts
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-08-28 19:33'
-updated_date: '2026-08-29 10:43'
+updated_date: '2026-08-29 14:32'
 labels:
   - 'wave:2-fleet'
 dependencies: []
@@ -537,6 +537,15 @@ Backlog.md guidelines block).
 - [ ] #1 pnpm typecheck && pnpm test && pnpm build
 - [ ] #2 read the wrangler dry-run output: unknown observability keys are a warning and still exit 0
 <!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Add the top-level justfile with the mandatory and website-specific recipes, then normalize any newly enforced formatting.
+2. Replace CI and deploy build/setup commands with the runner-appropriate just surface while preserving all existing uses-based deployment and secret steps.
+3. Update the agent contract, README, and Backlog definition of done; search every retired command and script entry point.
+4. Run format, dump, local gate, workflow checks, focused review if applicable, commit/push main, verify exact-head CI, then finalize BMW-0006 with evidence.
+<!-- SECTION:PLAN:END -->
 
 ## Comments
 

@@ -79,7 +79,11 @@
     // has not finished, or it has surfaced a challenge that needs solving.
     var token = form.querySelector('[name="cf-turnstile-response"]');
     if (!token?.value) {
-      show(error, errorText, "The check has not finished. If a challenge appears, complete it, then try again.");
+      show(
+        error,
+        errorText,
+        "The check has not finished. If a challenge appears, complete it, then try again.",
+      );
       return;
     }
 
@@ -97,7 +101,7 @@
           succeed(result.body.message);
           return;
         }
-        show(error, errorText, (result.body?.message) || "Something went wrong.");
+        show(error, errorText, result.body?.message || "Something went wrong.");
         rearm();
       })
       .catch(() => {

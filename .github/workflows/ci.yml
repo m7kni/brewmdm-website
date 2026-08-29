@@ -15,6 +15,8 @@ jobs:
     runs-on: arc-arm64
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.14"
@@ -23,33 +25,14 @@ jobs:
           node-version: "24"
           cache: npm
 
-      - name: Install Zensical
-        run: python -m pip install .
-      - name: Install Worker toolchain
-        run: npm ci
-      - name: Lint the Worker and site scripts
-        run: npm run lint
+      # Just is baked into the arc-arm64 runner image; assert its required version.
+      - name: Assert runner Just version
+        run: test "$(just --version)" = "just 1.58.0"
+      - uses: astral-sh/setup-uv@20cfd1bf945f4377ade1205e4dbc17946fc9a30d # v10.0.1
+        with:
+          enable-cache: true
 
-      # The Worker's behaviour — double opt-in, Turnstile, token single-use,
-      # unsubscribe — lives here. These run against real D1 with the real
-      # migrations, so a schema change that breaks a query fails the build.
-      - name: Test the Worker
-        run: npm test
-      - name: Typecheck the Worker
-        run: npm run typecheck
-      # The dry-run below resolves `assets.directory`, so site/ has to exist
-      # first -- without this the Worker build fails on a clean checkout and CI
-      # can never go green. The deploy workflow builds the site for the same
-      # reason, which is why deploys kept succeeding while this was red.
-      - name: Build site
-        run: |
-          zensical build --clean -f zensical.toml
-          python3 scripts/finalize_sitemap.py
-
-      # Catches an unknown key under `observability`, which wrangler otherwise
-      # accepts with a warning and deploys with tracing silently off.
-      - name: Build the Worker
-        run: npm run build
-
-      - name: Verify source and build
-        run: python -m unittest discover -s tests -v
+      - name: Install dependencies
+        run: just setup
+      - name: Run the gate
+        run: just check
