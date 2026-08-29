@@ -1,10 +1,10 @@
 ---
 id: BMW-0006
 title: Migrate the repo task surface to just and retire Makefiles and ad-hoc scripts
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-08-28 19:33'
-updated_date: '2026-08-29 14:32'
+updated_date: '2026-08-29 14:47'
 labels:
   - 'wave:2-fleet'
 dependencies: []
@@ -520,22 +520,22 @@ Backlog.md guidelines block).
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A top-level justfile exists defining all seven mandatory recipes (default, setup, fmt, fmt-check, lint, test, check) plus build, gen, run and docs-serve
-- [ ] #2 just check passes locally and its recipe body (fmt-check lint typecheck build test) is exactly what ci.yml's gate job runs
-- [ ] #3 just --fmt --check passes and is part of fmt-check
-- [ ] #4 just --list shows a # doc comment and a [group(...)] for every public recipe
-- [ ] #5 No Makefile exists in the repo (verified none did before this task and none was introduced)
-- [ ] #6 scripts/finalize_sitemap.py and scripts/generate_markdown_module.py remain as files and are reachable only via just site and just gen respectively, never typed directly
-- [ ] #7 ci.yml and deploy.yml call just <recipe> for setup/lint/typecheck/test/build/site steps, keep every uses: step (checkout, setup-python, setup-node, bao-secret, wrangler-action) unconverted, and ci.yml's single build job still runs on every push/PR to main
-- [ ] #8 AGENTS.md's Gate section reads just check and includes the Task interface block from the fleet standard, with no pasted recipe list
-- [ ] #9 README.md's Local development, Verification and Deployment sections reference just setup / just docs-serve / just check / just site instead of raw npm/uv/python commands
-- [ ] #10 backlog/config.yml's definition_of_done names just check instead of the current pnpm-based line
+- [x] #1 A top-level justfile exists defining all seven mandatory recipes (default, setup, fmt, fmt-check, lint, test, check) plus build, gen, run and docs-serve
+- [x] #2 just check passes locally and its recipe body (fmt-check lint typecheck build test) is exactly what ci.yml's gate job runs
+- [x] #3 just --fmt --check passes and is part of fmt-check
+- [x] #4 just --list shows a # doc comment and a [group(...)] for every public recipe
+- [x] #5 No Makefile exists in the repo (verified none did before this task and none was introduced)
+- [x] #6 scripts/finalize_sitemap.py and scripts/generate_markdown_module.py remain as files and are reachable only via just site and just gen respectively, never typed directly
+- [x] #7 ci.yml and deploy.yml call just <recipe> for setup/lint/typecheck/test/build/site steps, keep every uses: step (checkout, setup-python, setup-node, bao-secret, wrangler-action) unconverted, and ci.yml's single build job still runs on every push/PR to main
+- [x] #8 AGENTS.md's Gate section reads just check and includes the Task interface block from the fleet standard, with no pasted recipe list
+- [x] #9 README.md's Local development, Verification and Deployment sections reference just setup / just docs-serve / just check / just site instead of raw npm/uv/python commands
+- [x] #10 backlog/config.yml's definition_of_done names just check instead of the current pnpm-based line
 <!-- AC:END -->
 
 ## Definition of Done
 <!-- DOD:BEGIN -->
-- [ ] #1 pnpm typecheck && pnpm test && pnpm build
-- [ ] #2 read the wrangler dry-run output: unknown observability keys are a warning and still exit 0
+- [x] #1 read the wrangler dry-run output: unknown observability keys are a warning and still exit 0
+- [x] #2 just check
 <!-- DOD:END -->
 
 ## Implementation Plan
@@ -546,6 +546,12 @@ Backlog.md guidelines block).
 3. Update the agent contract, README, and Backlog definition of done; search every retired command and script entry point.
 4. Run format, dump, local gate, workflow checks, focused review if applicable, commit/push main, verify exact-head CI, then finalize BMW-0006 with evidence.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Validated the formatted justfile, JSON dump, complete local gate, actionlint, and zizmor. The local gate passed with 60 Vitest tests and 41 Python contract tests; the Worker dry-run output was inspected. CodeRabbit found one pre-existing minor sitemap lastmod concern, left outside this migration scope.
+<!-- SECTION:NOTES:END -->
 
 ## Comments
 
@@ -590,3 +596,9 @@ Eleven of the 42 lanes arrived at this shape independently before it was ratifie
 **If this repo has no such legs, it has no `ci` recipe at all** and `check` is the whole gate. Do not add an empty one.
 ---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Migrated the repository task surface to just, updated CI and deployment build steps, and refreshed the agent, README, and Backlog contracts. The pushed Build site workflow passed at the implementation commit.
+<!-- SECTION:FINAL_SUMMARY:END -->
