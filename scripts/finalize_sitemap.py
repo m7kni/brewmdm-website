@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Remove noindex pages from Zensical's sitemap and add stable lastmod dates."""
 
+from datetime import datetime as date_module, timezone
 from html.parser import HTMLParser
 from pathlib import Path
 import subprocess
@@ -32,13 +33,26 @@ def source_path(url: str) -> Path:
 
 
 def git_date(path: Path) -> str:
+    """The date the page's source was last committed.
+
+    A page added but not yet committed has no Git date at all -- `git log` is
+    silent for a path no commit has ever touched, and `git add` does not change
+    that. Raising there made the build unrunnable between writing a new page and
+    committing it, locally and in a pre-commit gate, for a page that will get a
+    real date on its very first commit. So an uncommitted source falls back to
+    its own mtime: never absent, never wrong by more than the time it sits
+    uncommitted, and superseded by the commit date from then on.
+    """
+    relative = path.relative_to(ROOT)
     date = subprocess.run(
-        ["git", "log", "-1", "--format=%cs", "--", str(path.relative_to(ROOT))],
+        ["git", "log", "-1", "--format=%cs", "--", str(relative)],
         cwd=ROOT, check=True, capture_output=True, text=True,
     ).stdout.strip()
-    if not date:
-        raise RuntimeError(f"no Git date for sitemap source {path.relative_to(ROOT)}")
-    return date
+    if date:
+        return date
+    if not path.is_file():
+        raise RuntimeError(f"no sitemap source at {relative}")
+    return date_module.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).strftime("%Y-%m-%d")
 
 
 def main() -> None:

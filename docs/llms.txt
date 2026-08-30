@@ -43,6 +43,9 @@ fabricated.
 
 - [Home](https://brewmdm.app/): what BrewMDM is, how it works, and the
   launch-list signup.
+- [How it works](https://brewmdm.app/how-it-works/): why the tool exists at all,
+  and the three steps of a managed Mac: the control plane, the agent, and how
+  updates are approved before they move.
 - [About](https://brewmdm.app/about/): the product's scope, what it explicitly
   does not do, its release state, and the company behind it.
 - [Contact](https://brewmdm.app/contact/): general, security, press, data
@@ -52,8 +55,10 @@ fabricated.
 
 ## How to call this site
 
-- Every page is served at its canonical URL over HTTPS and content-negotiates
-  per RFC 9110. Send `Accept: text/markdown` to get the page as Markdown
+- Every page is served at its canonical URL over HTTPS. Four of them
+  content-negotiate per RFC 9110: `/`, `/about/`, `/contact/` and `/privacy/`.
+  `/how-it-works/` is HTML only, so an `Accept` header does not change what it
+  returns. Send `Accept: text/markdown` to get a negotiating page as Markdown
   (`Content-Type: text/markdown; charset=utf-8`); send nothing, or
   `Accept: text/html`, to get the rendered HTML. Every negotiated response
   carries `Vary: Accept`, and HTML responses advertise their Markdown twin with

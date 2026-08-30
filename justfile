@@ -62,6 +62,26 @@ gen:
     npm run gen:markdown
     npm run types
 
+# re-render the social PNGs from their committed SVG sources
+#
+# og-image.svg sets its type in the vendored woff2 faces, and rsvg-convert
+# resolves fonts through fontconfig, which does not read woff2 -- it renders the
+# card in a fallback face and the mistake is invisible until the card is shared.
+# Chrome honours the @font-face, so the card is screenshotted rather than
+# converted. logo.svg has no text, so rsvg is right for it.
+[group('gen')]
+social:
+    rsvg-convert -w 512 -h 512 docs/assets/social/logo.svg -o docs/assets/social/logo.png
+    test -x "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+      || { echo "Google Chrome is required to render og-image.png"; exit 1; }
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" \
+      --headless=new --no-first-run --no-default-browser-check --disable-gpu \
+      --hide-scrollbars --force-device-scale-factor=1 --virtual-time-budget=5000 \
+      --window-size=1200,630 \
+      --screenshot="$PWD/docs/assets/social/og-image.png" \
+      --user-data-dir="$(mktemp -d)" \
+      "file://$PWD/docs/assets/social/og-image.svg"
+
 # serve the Worker + built site locally with live D1 (long-running)
 [group('dev')]
 run:

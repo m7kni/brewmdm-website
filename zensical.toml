@@ -7,6 +7,7 @@ docs_dir = "docs"
 site_dir = "site"
 nav = [
     { Home = "index.md" },
+    { "How it works" = "how-it-works.md" },
     { About = "about.md" },
     { Contact = "contact.md" },
     { Confirmed = "confirmed.md" },
@@ -16,10 +17,17 @@ nav = [
     { "Unsubscribe failed" = "unsubscribe-failed.md" },
     { Privacy = "privacy.md" },
 ]
-# consent-bar.css before extra.css: it is a component built on the tokens
-# extra.css declares, and it must not win the cascade over this site's own
-# styles the way a late-loading sheet would.
-extra_css = ["stylesheets/consent-bar.css", "stylesheets/extra.css"]
+# Order is load-bearing, and it is the design system's dependency order:
+# tokens.css declares every colour, space, radius and duration variable;
+# fonts.css declares the two @font-face families those tokens name; consent-bar
+# is a self-contained component vendored from m7kni-net-site; extra.css is this
+# site's own stylesheet and must be last so it wins the cascade over all three.
+extra_css = [
+  "stylesheets/tokens.css",
+  "stylesheets/fonts.css",
+  "stylesheets/consent-bar.css",
+  "stylesheets/extra.css",
+]
 # The cookie bar is this site's ONLY consent UI — Zaraz's own dialog is off via
 # consent.hideModal on the zone, so dropping either half leaves visitors no way
 # to give or withdraw consent, with GA4 correctly unloaded forever and nothing
@@ -35,9 +43,10 @@ extra_javascript = [
 [project.theme]
 language = "en"
 # The theme otherwise pulls Inter and JetBrains Mono from fonts.googleapis.com
-# on every page load. Geist is vendored in docs/assets/fonts and the stylesheet
-# names it directly, so that request buys nothing and leaks every visitor to a
-# third party.
+# on every page load. The design system's two faces, Hanken Grotesk and
+# JetBrains Mono, are vendored in docs/assets/fonts and declared by
+# stylesheets/fonts.css, so that request buys nothing and leaks every visitor to
+# a third party.
 font = false
 # Outside docs_dir deliberately. Zensical copies every non-Markdown file under
 # docs/ into site/, so a custom_dir inside it publishes the raw Jinja of each

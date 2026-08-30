@@ -1,64 +1,81 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Source for docs/assets/social/og-image.png, which is what og:image and
-  twitter:image point at. Regenerate with:
+  twitter:image point at. Regenerate with `just social`.
 
-    rsvg-convert -w 1200 -h 630 docs/assets/social/og-image.svg \
-      -o docs/assets/social/og-image.png
+  That recipe drives headless Chrome, not rsvg-convert. rsvg resolves fonts
+  through fontconfig, which does not read woff2, so it renders this card in a
+  fallback face; a browser honours the @font-face below and picks up the
+  vendored Hanken Grotesk, which is the whole point of the card carrying the
+  brand's type. The declared size is 1200x630 and tests/test_site_contract.py
+  asserts the PNG matches it.
 
-  The colours are the extra.css design tokens converted from oklch to sRGB —
-  edit them there first and re-derive, do not drift them here. The mark is the
-  same path data as the lockup on the landing page. Type is Geist, the font
-  vendored in docs/assets/fonts; rsvg resolves it through fontconfig, so the
-  regenerate step needs that directory on the font path.
+  XML forbids a double hyphen inside a comment, which is why no CSS custom
+  property or command-line flag is spelled out in this block.
+
+  The card is the landing page's own masthead, headline and lede, set on the
+  design system. An SVG cannot read a CSS custom property, so every colour is
+  the light token value converted from OKLCH to sRGB. Re-derive from
+  stylesheets/tokens.css if a token changes; never drift one here.
+
+    #eef3f6  color-bg-canvas
+    #f6fafb  color-bg-surface
+    #d9dfe2  color-border-default
+    #bec5c9  color-border-strong
+    #192124  color-fg-default
+    #384146  color-fg-soft
+    #59666b  color-fg-muted
+    #1d6a8a  color-bg-accent
 -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="BrewMDM — fleet-scale Homebrew management, open source">
-  <defs>
-    <linearGradient id="glow" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0%" stop-color="#E9F8F0" stop-opacity="1"/>
-      <stop offset="55%" stop-color="#F9F6F2" stop-opacity="1"/>
-      <stop offset="100%" stop-color="#F9F6F2" stop-opacity="1"/>
-    </linearGradient>
-  </defs>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="BrewMDM - fleet-scale Homebrew management, open source. A control plane for the Homebrew installs across your Macs.">
+  <style>
+    @font-face {
+      font-family: "Hanken Grotesk";
+      font-style: normal;
+      font-weight: 100 900;
+      src: url("../fonts/hanken-grotesk-latin.woff2") format("woff2");
+    }
+    @font-face {
+      font-family: "JetBrains Mono";
+      font-style: normal;
+      font-weight: 100 800;
+      src: url("../fonts/jetbrains-mono-latin.woff2") format("woff2");
+    }
+    .sans { font-family: "Hanken Grotesk", system-ui, sans-serif; }
+    .mono { font-family: "JetBrains Mono", ui-monospace, monospace; letter-spacing: 1.5px; text-transform: uppercase; }
+  </style>
 
-  <rect width="1200" height="630" fill="#F9F6F2"/>
-  <rect width="1200" height="630" fill="url(#glow)"/>
-  <rect x="0" y="0" width="1200" height="6" fill="#00764D"/>
+  <rect width="1200" height="630" fill="#eef3f6"/>
 
-  <!-- lockup -->
-  <g transform="translate(80, 74)">
-    <g transform="scale(0.72)" fill="none" stroke="#00764D" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M18 23h36v29.5A9.5 9.5 0 0 1 44.5 62h-17A9.5 9.5 0 0 1 18 52.5Z"/>
-      <path d="M25 17h22"/>
-      <path d="M29 11h14"/>
-      <path d="M54 31h3.5a7.5 7.5 0 0 1 0 15H54"/>
-      <path d="M36 30v18"/>
-      <path d="M30 36h12"/>
-    </g>
-    <text x="66" y="42" font-family="Geist, Helvetica, Arial, sans-serif" font-size="34" font-weight="600" letter-spacing="-0.5" fill="#11161F">BrewMDM</text>
-    <g transform="translate(232, 12)">
-      <rect x="0" y="0" width="150" height="32" rx="16" fill="#D3F0E2"/>
-      <text x="75" y="21" text-anchor="middle" font-family="Geist, Helvetica, Arial, sans-serif" font-size="14" font-weight="600" letter-spacing="0.6" fill="#00764D">COMING SOON</text>
-    </g>
+  <!-- masthead band, the same surface-over-canvas split as the page -->
+  <rect width="1200" height="112" fill="#f6fafb"/>
+  <rect y="111" width="1200" height="1" fill="#d9dfe2"/>
+
+  <!-- lockup: the official mark, never redrawn, at cap height beside the wordmark -->
+  <g transform="translate(80, 34) scale(0.6111)" fill="none" stroke="#192124" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter">
+    <rect x="9" y="27" width="28" height="34" rx="3"/>
+    <path d="M9 34h28"/>
+    <path d="M37 35h5a7 7 0 0 1 0 14h-5"/>
+    <path d="M49 14h14M56 7v14"/>
   </g>
+  <text class="sans" x="136" y="66" font-size="30" font-weight="600" letter-spacing="-0.3" fill="#192124">BrewMDM</text>
+
+  <text class="mono" x="900" y="61" text-anchor="end" font-size="14" font-weight="500" fill="#59666b">Open source · self-hostable</text>
+  <rect x="925" y="41" width="140" height="28" fill="none" stroke="#bec5c9" stroke-width="1" rx="3"/>
+  <text class="mono" x="995" y="60" text-anchor="middle" font-size="13" font-weight="500" fill="#384146">Coming soon</text>
 
   <!-- headline -->
-  <text x="80" y="290" font-family="Geist, Helvetica, Arial, sans-serif" font-size="66" font-weight="600" letter-spacing="-2" fill="#11161F">Fleet-scale Homebrew</text>
-  <text x="80" y="366" font-family="Geist, Helvetica, Arial, sans-serif" font-size="66" font-weight="600" letter-spacing="-2" fill="#11161F">management, open source.</text>
+  <text class="sans" x="80" y="266" font-size="58" font-weight="600" letter-spacing="-1.5" fill="#192124">Fleet-scale Homebrew</text>
+  <text class="sans" x="80" y="336" font-size="58" font-weight="600" letter-spacing="-1.5" fill="#192124">management, open source.</text>
 
   <!-- lede -->
-  <text x="80" y="428" font-family="Geist, Helvetica, Arial, sans-serif" font-size="26" fill="#595E66">A control plane for the Homebrew installs across your Macs.</text>
-  <text x="80" y="466" font-family="Geist, Helvetica, Arial, sans-serif" font-size="26" fill="#595E66">Run it on your own infrastructure; nothing leaves it.</text>
+  <text class="sans" x="80" y="400" font-size="24" fill="#384146">A control plane for the Homebrew installs across your Macs.</text>
+  <text class="sans" x="80" y="438" font-size="24" fill="#384146">Run it on your own infrastructure; nothing leaves it.</text>
 
-  <!-- swatches, the same four accents as the landing page -->
-  <g transform="translate(80, 506)">
-    <rect x="0"  y="0" width="52" height="6" rx="2" fill="#00764D"/>
-    <rect x="60" y="0" width="52" height="6" rx="2" fill="#7B50B9"/>
-    <rect x="120" y="0" width="52" height="6" rx="2" fill="#0077BD"/>
-    <rect x="180" y="0" width="52" height="6" rx="2" fill="#905E00"/>
-  </g>
+  <!-- one accent rule, the only place the interactive colour appears -->
+  <rect x="80" y="484" width="88" height="2" fill="#1d6a8a"/>
 
-  <line x1="80" y1="552" x2="1120" y2="552" stroke="#E0DED9" stroke-width="1"/>
-  <text x="80" y="586" font-family="Geist, Helvetica, Arial, sans-serif" font-size="20" fill="#6C727B">brewmdm.app</text>
-  <text x="1120" y="586" text-anchor="end" font-family="Geist, Helvetica, Arial, sans-serif" font-size="20" fill="#6C727B">Self-hosted · Apple Silicon · Open source</text>
+  <rect x="80" y="548" width="1040" height="1" fill="#d9dfe2"/>
+  <text class="mono" x="80" y="586" font-size="16" fill="#59666b">brewmdm.app</text>
+  <text class="mono" x="1120" y="586" text-anchor="end" font-size="16" fill="#59666b">Self-hosted · Apple Silicon · Open source</text>
 </svg>

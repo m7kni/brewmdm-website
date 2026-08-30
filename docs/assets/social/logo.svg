@@ -1,20 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   Source for docs/assets/social/logo.png, the ImageObject the Organization and
-  SoftwareApplication JSON-LD point at. Same mark as the landing-page lockup.
-  Regenerate with:
+  SoftwareApplication JSON-LD point at. Regenerate with:
 
     rsvg-convert -w 512 -h 512 docs/assets/social/logo.svg \
       -o docs/assets/social/logo.png
+
+  The mark is the official one, fetched from
+  https://design.m7kni.io/brand/brewmdm/mark.svg and never redrawn. The tile
+  composition follows brand/construction.md: the mark seated at 60% of the tile
+  (307.2 of 512, so translate 102.4 and scale 4.2667) on color-bg-accent-soft,
+  the mark itself color-bg-accent. No rounded rectangle is baked in, because
+  iOS masks the tile itself and a second radius shows through as a seam.
+
+  An SVG cannot read a CSS custom property, so the two colours are the light
+  token values converted to sRGB. Re-derive them from stylesheets/tokens.css if
+  they change; never drift them here.
+
+    #e4eef4  color-bg-accent-soft
+    #1d6a8a  color-bg-accent
 -->
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="BrewMDM">
-  <rect width="512" height="512" rx="96" fill="#F9F6F2"/>
-  <g transform="translate(76, 76) scale(5)" fill="none" stroke="#00764D" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M18 23h36v29.5A9.5 9.5 0 0 1 44.5 62h-17A9.5 9.5 0 0 1 18 52.5Z"/>
-    <path d="M25 17h22"/>
-    <path d="M29 11h14"/>
-    <path d="M54 31h3.5a7.5 7.5 0 0 1 0 15H54"/>
-    <path d="M36 30v18"/>
-    <path d="M30 36h12"/>
+  <rect width="512" height="512" fill="#e4eef4"/>
+  <g transform="translate(102.4, 102.4) scale(4.2667)" fill="none" stroke="#1d6a8a" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter">
+    <rect x="9" y="27" width="28" height="34" rx="3"/>
+    <path d="M9 34h28"/>
+    <path d="M37 35h5a7 7 0 0 1 0 14h-5"/>
+    <path d="M49 14h14M56 7v14"/>
   </g>
 </svg>

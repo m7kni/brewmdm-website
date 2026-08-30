@@ -279,10 +279,24 @@ class SiteContractTests(unittest.TestCase):
         # ever be indexed. The tag is the backstop if a redirect rule is removed.
         self.assertIn('<link rel="canonical" href="https://brewmdm.app/">', homepage)
 
-        # Self-hosted Geist, so no visitor is handed to a third party to render
-        # the page.
-        self.assertNotIn("fonts.googleapis.com", homepage)
-        self.assertTrue((ROOT / "site" / "assets" / "fonts" / "Geist-Variable.ttf").is_file())
+        # Self-hosted type, so no visitor is handed to a third party to render
+        # the page. The design system permits a static site to link
+        # design.m7kni.io/fonts.css directly; this site does not, for the same
+        # reason it does not link Google's.
+        for host in ("fonts.googleapis.com", "fonts.gstatic.com", "design.m7kni.io"):
+            self.assertNotIn(host, homepage, f"the homepage fetches type from {host}")
+        for face in (
+            "hanken-grotesk-latin.woff2",
+            "hanken-grotesk-latin-ext.woff2",
+            "jetbrains-mono-latin.woff2",
+            "jetbrains-mono-latin-ext.woff2",
+        ):
+            self.assertTrue(
+                (ROOT / "site" / "assets" / "fonts" / face).is_file(),
+                f"stylesheets/fonts.css names {face} and the build does not produce it",
+            )
+        # Geist was the v1 face. A leftover copy is 169KB nothing references.
+        self.assertFalse((ROOT / "site" / "assets" / "fonts" / "Geist-Variable.ttf").exists())
 
 
 if __name__ == "__main__":
@@ -370,6 +384,7 @@ class AgentReadinessTests(unittest.TestCase):
         # that mentions the domain at all.
         self.assertIn("[Home](https://brewmdm.app/)", llms)
         for url in (
+            "https://brewmdm.app/how-it-works/",
             "https://brewmdm.app/about/",
             "https://brewmdm.app/contact/",
             "https://brewmdm.app/privacy/",
@@ -511,6 +526,143 @@ class MetadataTests(unittest.TestCase):
         self.assertTrue((ROOT / "docs" / "assets" / "social" / "logo.svg").is_file())
 
 
+class DesignSystemTests(unittest.TestCase):
+    """The site is a consumer of the m7kni design system, not its own design.
+
+    https://design.m7kni.io/docs/adoption.md, "Consuming - docs sites (Zensical)
+    and static marketing pages": tokens plus CSS, never a restated colour value.
+    """
+
+    DASHES = ("\u2014", "\u2013")
+    REDESIGNED = ("index.md", "how-it-works.md")
+
+    def test_the_site_stylesheet_states_no_colour_of_its_own(self) -> None:
+        stylesheet = read("docs", "stylesheets", "extra.css")
+
+        # A hex here is a colour the design system does not know about, so it
+        # drifts from the console the moment either side changes. The tokens are
+        # where a new colour goes.
+        self.assertEqual(
+            re.findall(r"#[0-9a-fA-F]{3,8}\b", stylesheet),
+            [],
+            "extra.css states a raw colour; put it in the design system instead",
+        )
+        # oklch() and rgb() would be the same defect wearing a different hat.
+        for function in ("oklch(", "rgb(", "hsl("):
+            self.assertNotIn(function, stylesheet, f"extra.css computes a colour with {function}")
+
+    def test_the_tokens_are_vendored_rather_than_fetched_from_the_design_site(self) -> None:
+        tokens = read("docs", "stylesheets", "tokens.css")
+        config = read("zensical.toml")
+
+        # Both themes have to be present or dark is a stylesheet that never
+        # loads. Order matters too: extra.css maps onto these variables and has
+        # to come after the file that declares them.
+        self.assertIn(":root {", tokens)
+        self.assertIn('[data-theme="dark"] {', tokens)
+        self.assertIn("--color-bg-accent:", tokens)
+        sheets = re.search(r"extra_css = \[(.*?)\]", config, flags=re.DOTALL)
+        assert sheets is not None, "no extra_css in zensical.toml"
+        order = re.findall(r'"stylesheets/([^"]+)"', sheets.group(1))
+        self.assertEqual(order.index("tokens.css"), 0)
+        self.assertLess(order.index("fonts.css"), order.index("extra.css"))
+        self.assertEqual(order[-1], "extra.css")
+
+    def test_dark_is_reachable_without_restating_a_single_token(self) -> None:
+        overrides = read("overrides", "main.html")
+
+        # The theme puts its scheme on <body> from JavaScript and the design
+        # system keys dark off [data-theme] on any ancestor. Without this bridge
+        # the only way to get dark would be a second copy of every value.
+        self.assertIn('data-theme"', overrides)
+        self.assertIn("prefers-color-scheme: dark", overrides)
+        self.assertIn("__palette", overrides)
+        self.assertIn('"slate"', overrides)
+
+    def test_the_redesigned_pages_carry_no_inline_style_attribute(self) -> None:
+        site = build_site()
+
+        # The Claude Design export inlines every declaration. Shipping that
+        # leaves the design unmaintainable and unthemeable, because an inline
+        # value cannot respond to [data-theme].
+        for page in ("index.html", "how-it-works/index.html"):
+            markup = (site / page).read_text(encoding="utf-8")
+            self.assertEqual(
+                re.findall(r'<[^>]+\sstyle="[^"]*"', markup), [], f"/{page} has an inline style"
+            )
+
+    def test_the_redesigned_pages_use_only_a_spaced_hyphen(self) -> None:
+        for page in self.REDESIGNED:
+            source = read("docs", page)
+            for dash in self.DASHES:
+                self.assertNotIn(dash, source, f"docs/{page} carries {dash!r}")
+
+    def test_the_brand_mark_is_the_official_one_everywhere_it_appears(self) -> None:
+        # Fetched from https://design.m7kni.io/brand/brewmdm/mark.svg. Every
+        # lockup on the site draws these four paths and nothing else; the v1
+        # mark was a different drawing and a page still carrying it would be
+        # off-brand in a way nobody looks for.
+        official = '<rect x="9" y="27" width="28" height="34" rx="3">'
+        for page in sorted((ROOT / "docs").glob("*.md")):
+            source = page.read_text(encoding="utf-8")
+            if 'class="brew-mark"' not in source:
+                continue
+            self.assertIn(official, source, f"docs/{page.name} does not draw the official mark")
+        for asset in ("logo.svg", "og-image.svg"):
+            self.assertIn(official.rstrip(">") + "/>", read("docs", "assets", "social", asset))
+
+    def test_status_is_shape_and_word_rather_than_colour_alone(self) -> None:
+        landing = read("docs", "index.md")
+
+        # FOUNDATIONS.md: a reader who cannot separate the three status colours
+        # still has to be able to read the table.
+        for marker in ("■</span> OK", "◆</span> WARN", "●</span> FAIL"):
+            self.assertIn(marker, landing, f"the fleet table is missing {marker!r}")
+
+
+class HowItWorksPageTests(unittest.TestCase):
+    """The standalone page the landing section summarises."""
+
+    def test_the_page_is_built_canonical_and_linked_from_the_homepage(self) -> None:
+        site = build_site()
+        page = site / "how-it-works" / "index.html"
+
+        self.assertTrue(page.is_file())
+        markup = page.read_text(encoding="utf-8")
+        self.assertIn('<link rel="canonical" href="https://brewmdm.app/how-it-works/">', markup)
+        # A page nothing links to is a page an agent has to guess at.
+        self.assertIn(
+            'href="/how-it-works/"', (site / "index.html").read_text(encoding="utf-8")
+        )
+
+    def test_the_page_says_what_the_landing_section_says(self) -> None:
+        landing = read("docs", "index.md")
+        page = read("docs", "how-it-works.md")
+
+        # Two surfaces, one argument. Wording that drifts between them is worse
+        # than either one alone, so the sentences are asserted identical.
+        for sentence in (
+            "A control plane you host, an agent on each Mac, and a versioned protocol between them.",
+            "BrewMDM is the narrow tool. One job, on infrastructure you already run.",
+            "You run the control plane",
+            "An agent enrols each Mac",
+            "Updates move when you say so",
+        ):
+            self.assertIn(sentence, landing, f"the landing page lost {sentence!r}")
+            self.assertIn(sentence, page, f"the how-it-works page lost {sentence!r}")
+
+    def test_the_page_has_one_h1_and_no_skipped_level(self) -> None:
+        levels = [
+            level
+            for level, _ in headings((build_site() / "how-it-works" / "index.html").read_text(encoding="utf-8"))
+        ]
+
+        self.assertEqual(levels.count(1), 1, "a page needs exactly one h1")
+        self.assertEqual(levels[0], 1)
+        for previous, current in zip(levels, levels[1:]):
+            self.assertLessEqual(current - previous, 1, f"h{previous} is followed by h{current}")
+
+
 class StructuredDataTests(unittest.TestCase):
     def _graph(self) -> list[dict]:
         homepage = (build_site() / "index.html").read_text(encoding="utf-8")
@@ -586,8 +738,10 @@ class StructuredDataTests(unittest.TestCase):
 
     def test_sitemap_excludes_noindex_pages_and_dates_every_entry(self) -> None:
         sitemap = (build_site() / "sitemap.xml").read_text(encoding="utf-8")
-        self.assertEqual(sitemap.count("<url>"), 4)
-        self.assertEqual(sitemap.count("<lastmod>"), 4)
+        # Home, how-it-works, about, contact, privacy. Everything else on this
+        # site is a landing page for an email link and carries noindex.
+        self.assertEqual(sitemap.count("<url>"), 5)
+        self.assertEqual(sitemap.count("<lastmod>"), 5)
         for page in ("confirm-failed", "confirmed", "unsubscribe", "unsubscribe-failed", "unsubscribed"):
             self.assertNotIn(f"https://brewmdm.app/{page}/", sitemap)
 

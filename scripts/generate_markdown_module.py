@@ -138,9 +138,10 @@ def render(path: str, source_path: Path) -> str:
         body = (
             f"{body}\n"
             "## Pages\n\n"
-            "- [About](https://brewmdm.app/about/) — scope, release state and the company behind it.\n"
-            "- [Contact](https://brewmdm.app/contact/) — general, security, press and data protection.\n"
-            "- [Privacy](https://brewmdm.app/privacy/) — what the launch list stores.\n"
+            "- [How it works](https://brewmdm.app/how-it-works/) - why it exists and the three steps.\n"
+            "- [About](https://brewmdm.app/about/) - scope, release state and the company behind it.\n"
+            "- [Contact](https://brewmdm.app/contact/) - general, security, press and data protection.\n"
+            "- [Privacy](https://brewmdm.app/privacy/) - what the launch list stores.\n"
         )
         description = meta.get("description", "")
         if description:

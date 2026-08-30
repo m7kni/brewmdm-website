@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {# The theme appends " - {{ site_name }}" to page.meta.title, which on this site
-   doubles the brand: "Unsubscribe — BrewMDM - BrewMDM". These titles are
+   doubles the brand: "Unsubscribe - BrewMDM - BrewMDM". These titles are
    written whole in each page's front matter, because a title is what a browser
    tab and a search result show, so emit them verbatim. #}
 {% block htmltitle %}
@@ -13,7 +13,7 @@
 
   {# Cloudflare Zaraz, loaded explicitly rather than by edge auto-injection.
      Carries analytics AND the cookie consent banner, so if it does not load,
-     neither exists. `autoInjectScript` is false on this zone — the two
+     neither exists. `autoInjectScript` is false on this zone - the two
      mechanisms must not both run, or i.js logs "zaraz is loaded twice" and
      only one instance initialises.
 
@@ -47,8 +47,52 @@
       }
     })();
   </script>
-  <meta name="theme-color" content="#fbfaf7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1b1a17" media="(prefers-color-scheme: dark)">
+  {# The design system's tokens put light on `:root` and dark on
+     `[data-theme="dark"]`; the theme's own palette puts its scheme on <body> as
+     `data-md-color-scheme`, and only from JavaScript. This mirrors one onto the
+     other on <html> so a single attribute drives both, and it runs in the
+     <head> for the same reason the block above does: set from the stylesheets
+     alone, dark would restate every token value, and set after the body parses,
+     the page would paint light first and then swap.
+
+     The theme stores its choice under `__palette`; with no stored choice it
+     picks the palette whose media query matches, which is what this reproduces.
+     The listener keeps the two in step if the OS preference changes while the
+     page is open. #}
+  <script>
+    (function () {
+      var query = window.matchMedia("(prefers-color-scheme: dark)");
+      function apply() {
+        var dark = query.matches;
+        try {
+          var stored = JSON.parse(localStorage.getItem("__palette") || "null");
+          if (stored && stored.color && stored.color.scheme) {
+            dark = stored.color.scheme === "slate";
+          }
+        } catch (e) {
+          // Blocked or unparseable storage just means the OS preference wins.
+        }
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+      }
+      apply();
+      query.addEventListener("change", apply);
+      // No palette toggle is configured today, but if one is ever added the
+      // theme writes its choice to <body data-md-color-scheme> — follow it,
+      // or data-theme goes stale until the next reload.
+      document.addEventListener("DOMContentLoaded", function () {
+        new MutationObserver(apply).observe(document.body, {
+          attributes: true,
+          attributeFilter: ["data-md-color-scheme"],
+        });
+      });
+    })();
+  </script>
+  {# Derived from --color-bg-canvas in stylesheets/tokens.css, converted from
+     OKLCH to sRGB: a meta value cannot reference a custom property, and browser
+     support for oklch() in theme-color is not universal. Re-derive from the
+     token if it ever changes; do not drift it here. #}
+  <meta name="theme-color" content="#eef3f6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#101618" media="(prefers-color-scheme: dark)">
   {# The confirm and unsubscribe pages are reached only from a link in an
      email. Indexing them puts "Unsubscribe" and "That link did not work" into
      search results for the brand. #}
@@ -68,11 +112,11 @@
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta property="og:image:type" content="image/png">
-  <meta property="og:image:alt" content="BrewMDM — fleet-scale Homebrew management, open source. A control plane for the Homebrew installs across your Macs.">
+  <meta property="og:image:alt" content="BrewMDM - fleet-scale Homebrew management, open source. A control plane for the Homebrew installs across your Macs.">
   <meta property="og:locale" content="en_GB">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:image" content="{{ config.site_url }}assets/social/og-image.png">
-  <meta name="twitter:image:alt" content="BrewMDM — fleet-scale Homebrew management, open source.">
+  <meta name="twitter:image:alt" content="BrewMDM - fleet-scale Homebrew management, open source.">
 
   {# Structured data, homepage only -- `page` is None when the 404 template
      renders, so the guard is not decoration. Kept as one @graph so the

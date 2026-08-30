@@ -29,9 +29,20 @@
     element.hidden = false;
   }
 
+  /**
+   * The failed state the design draws puts the fault on the field as well as in
+   * the sentence, so the two are not the same signal twice. aria-invalid is the
+   * hook for both the border and the accessibility tree.
+   */
+  function fail(message) {
+    input.setAttribute("aria-invalid", "true");
+    show(error, errorText, message);
+  }
+
   function clearMessages() {
     ok.hidden = true;
     error.hidden = true;
+    input.removeAttribute("aria-invalid");
   }
 
   /**
@@ -47,13 +58,19 @@
   }
 
   /**
-   * Collapses the card down to just the confirmation. Re-offering the form
-   * invites the same person to sign up twice and burns a fresh challenge on
-   * each go, and the reply is deliberately identical whether or not they were
-   * already on the list -- so the form cannot tell them anything useful.
+   * Spends the form. The address stays on screen, read-only, under the
+   * confirmation -- the submitted state the design draws. Re-offering a live
+   * form invites the same person to sign up twice and burns a fresh challenge
+   * on each go, and the reply is deliberately identical whether or not they
+   * were already on the list, so the form cannot tell them anything useful.
    */
   function succeed(message) {
     form.classList.add("brew-form--done");
+    input.readOnly = true;
+    submit.disabled = true;
+    // Left saying "Sending…" otherwise: rearm() is the only other place that
+    // restores the label and it runs on failure alone.
+    submit.textContent = "Notify me";
     show(ok, okText, message);
     try {
       localStorage.setItem(STORAGE_KEY, String(Date.now()));
@@ -69,7 +86,7 @@
 
     var email = input.value.trim();
     if (!email) {
-      show(error, errorText, "Enter your email address.");
+      fail("Enter your email address.");
       return;
     }
 
@@ -79,11 +96,7 @@
     // has not finished, or it has surfaced a challenge that needs solving.
     var token = form.querySelector('[name="cf-turnstile-response"]');
     if (!token?.value) {
-      show(
-        error,
-        errorText,
-        "The check has not finished. If a challenge appears, complete it, then try again.",
-      );
+      fail("The check has not finished. If a challenge appears, complete it, then try again.");
       return;
     }
 
@@ -101,11 +114,11 @@
           succeed(result.body.message);
           return;
         }
-        show(error, errorText, result.body?.message || "Something went wrong.");
+        fail(result.body?.message || "Something went wrong.");
         rearm();
       })
       .catch(() => {
-        show(error, errorText, "Could not reach the server. Try again shortly.");
+        fail("Could not reach the server. Try again shortly.");
         rearm();
       });
   });
