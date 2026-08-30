@@ -4,6 +4,7 @@ description: How to reach the people who make BrewMDM — general enquiries, sec
 hide:
   - navigation
   - toc
+brew_chrome: true
 ---
 
 # Contact

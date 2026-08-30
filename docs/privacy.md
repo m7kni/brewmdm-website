@@ -4,6 +4,7 @@ description: What the BrewMDM launch list stores, what the website measures, and
 hide:
   - navigation
   - toc
+brew_chrome: true
 ---
 
 # Privacy policy

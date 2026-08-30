@@ -207,7 +207,6 @@ hide:
 <footer class="brew-footer">
 <span>© BrewMDM</span>
 <span class="brew-footer__links">
-<a href="/how-it-works/">How it works</a>
 <a href="/about/">About</a>
 <a href="/contact/">Contact</a>
 <a href="/privacy/">Privacy</a>

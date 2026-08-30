@@ -384,7 +384,6 @@ class AgentReadinessTests(unittest.TestCase):
         # that mentions the domain at all.
         self.assertIn("[Home](https://brewmdm.app/)", llms)
         for url in (
-            "https://brewmdm.app/how-it-works/",
             "https://brewmdm.app/about/",
             "https://brewmdm.app/contact/",
             "https://brewmdm.app/privacy/",
@@ -534,7 +533,7 @@ class DesignSystemTests(unittest.TestCase):
     """
 
     DASHES = ("\u2014", "\u2013")
-    REDESIGNED = ("index.md", "how-it-works.md")
+    REDESIGNED = ("index.md",)
 
     def test_the_site_stylesheet_states_no_colour_of_its_own(self) -> None:
         stylesheet = read("docs", "stylesheets", "extra.css")
@@ -585,7 +584,7 @@ class DesignSystemTests(unittest.TestCase):
         # The Claude Design export inlines every declaration. Shipping that
         # leaves the design unmaintainable and unthemeable, because an inline
         # value cannot respond to [data-theme].
-        for page in ("index.html", "how-it-works/index.html"):
+        for page in ("index.html",):
             markup = (site / page).read_text(encoding="utf-8")
             self.assertEqual(
                 re.findall(r'<[^>]+\sstyle="[^"]*"', markup), [], f"/{page} has an inline style"
@@ -618,49 +617,6 @@ class DesignSystemTests(unittest.TestCase):
         # still has to be able to read the table.
         for marker in ("■</span> OK", "◆</span> WARN", "●</span> FAIL"):
             self.assertIn(marker, landing, f"the fleet table is missing {marker!r}")
-
-
-class HowItWorksPageTests(unittest.TestCase):
-    """The standalone page the landing section summarises."""
-
-    def test_the_page_is_built_canonical_and_linked_from_the_homepage(self) -> None:
-        site = build_site()
-        page = site / "how-it-works" / "index.html"
-
-        self.assertTrue(page.is_file())
-        markup = page.read_text(encoding="utf-8")
-        self.assertIn('<link rel="canonical" href="https://brewmdm.app/how-it-works/">', markup)
-        # A page nothing links to is a page an agent has to guess at.
-        self.assertIn(
-            'href="/how-it-works/"', (site / "index.html").read_text(encoding="utf-8")
-        )
-
-    def test_the_page_says_what_the_landing_section_says(self) -> None:
-        landing = read("docs", "index.md")
-        page = read("docs", "how-it-works.md")
-
-        # Two surfaces, one argument. Wording that drifts between them is worse
-        # than either one alone, so the sentences are asserted identical.
-        for sentence in (
-            "A control plane you host, an agent on each Mac, and a versioned protocol between them.",
-            "BrewMDM is the narrow tool. One job, on infrastructure you already run.",
-            "You run the control plane",
-            "An agent enrols each Mac",
-            "Updates move when you say so",
-        ):
-            self.assertIn(sentence, landing, f"the landing page lost {sentence!r}")
-            self.assertIn(sentence, page, f"the how-it-works page lost {sentence!r}")
-
-    def test_the_page_has_one_h1_and_no_skipped_level(self) -> None:
-        levels = [
-            level
-            for level, _ in headings((build_site() / "how-it-works" / "index.html").read_text(encoding="utf-8"))
-        ]
-
-        self.assertEqual(levels.count(1), 1, "a page needs exactly one h1")
-        self.assertEqual(levels[0], 1)
-        for previous, current in zip(levels, levels[1:]):
-            self.assertLessEqual(current - previous, 1, f"h{previous} is followed by h{current}")
 
 
 class StructuredDataTests(unittest.TestCase):
@@ -738,10 +694,10 @@ class StructuredDataTests(unittest.TestCase):
 
     def test_sitemap_excludes_noindex_pages_and_dates_every_entry(self) -> None:
         sitemap = (build_site() / "sitemap.xml").read_text(encoding="utf-8")
-        # Home, how-it-works, about, contact, privacy. Everything else on this
-        # site is a landing page for an email link and carries noindex.
-        self.assertEqual(sitemap.count("<url>"), 5)
-        self.assertEqual(sitemap.count("<lastmod>"), 5)
+        # Home, about, contact, privacy. Everything else on this site is a
+        # landing page for an email link and carries noindex.
+        self.assertEqual(sitemap.count("<url>"), 4)
+        self.assertEqual(sitemap.count("<lastmod>"), 4)
         for page in ("confirm-failed", "confirmed", "unsubscribe", "unsubscribe-failed", "unsubscribed"):
             self.assertNotIn(f"https://brewmdm.app/{page}/", sitemap)
 

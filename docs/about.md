@@ -4,6 +4,7 @@ description: BrewMDM is a self-hosted control plane for Homebrew across a fleet 
 hide:
   - navigation
   - toc
+brew_chrome: true
 ---
 
 # About BrewMDM

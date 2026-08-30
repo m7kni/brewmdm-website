@@ -253,3 +253,49 @@
        the widget at their next release rather than protect anything. -->
   <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 {% endblock %}
+
+{# Prose pages (about, contact, privacy) opt in with `brew_chrome: true` in
+   their front matter. They keep their body as plain Markdown -- this only
+   wraps it in the design system's masthead and footer, the one copy of that
+   markup, so a page reached with the theme's own header/footer hidden
+   (docs/stylesheets/extra.css, "theme chrome") still has a route back to "/".
+   The landing page and the outcome pages (confirmed.md and siblings) carry
+   this same markup themselves in raw HTML because their body IS the design;
+   these three pages are prose and should not be. #}
+{% block content %}
+  {% if page.meta and page.meta.brew_chrome %}
+<div class="brew">
+<div class="brew-main">
+
+<header class="brew-masthead">
+<a class="brew-lockup" href="/">
+<span class="brew-mark">
+<svg viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" aria-hidden="true" focusable="false"><rect x="9" y="27" width="28" height="34" rx="3"></rect><path d="M9 34h28"></path><path d="M37 35h5a7 7 0 0 1 0 14h-5"></path><path d="M49 14h14M56 7v14"></path></svg>
+</span>
+<span class="brew-wordmark">BrewMDM</span>
+</a>
+<span class="brew-eyebrow">Open source · self-hostable</span>
+</header>
+
+    {{ super() }}
+
+</div>
+<footer class="brew-footer">
+<span>© BrewMDM</span>
+<span class="brew-footer__links">
+<a href="/about/">About</a>
+<a href="/contact/">Contact</a>
+<a href="/privacy/">Privacy</a>
+<!-- The Zaraz consent modal auto-shows once and never again, so this is the
+     only route back to the choice. The privacy policy points at it by name;
+     removing it leaves nobody a way to withdraw consent. Guarded because
+     Zaraz loads asynchronously and a blocker can stop it arriving at all. -->
+<button class="brew-footer__button" type="button" data-consent-open>Manage cookies</button>
+</span>
+<span class="brew-footer__mono">Built for the Mac fleet ahead.</span>
+</footer>
+</div>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
