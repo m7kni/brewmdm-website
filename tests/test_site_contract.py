@@ -578,6 +578,38 @@ class DesignSystemTests(unittest.TestCase):
         self.assertIn("__palette", overrides)
         self.assertIn('"slate"', overrides)
 
+    def test_prose_pages_render_inside_the_wrapper_selected_by_css(self) -> None:
+        site = build_site()
+        stylesheet = read("docs", "stylesheets", "extra.css")
+        prose_class = "brew-prose"
+
+        self.assertIn(f".md-typeset .{prose_class} > h1", stylesheet)
+
+        prose_pages = [
+            page
+            for page in sorted((ROOT / "docs").glob("*.md"))
+            if re.search(r"(?m)^brew_chrome: true$", page.read_text(encoding="utf-8"))
+        ]
+        self.assertTrue(prose_pages, "no page opts into the prose wrapper")
+
+        for page in prose_pages:
+            markup = (site / page.stem / "index.html").read_text(encoding="utf-8")
+            wrapper = re.search(
+                rf'<div class="[^"]*\b{prose_class}\b[^"]*">\s*'
+                r"<header\b.*?</header>\s*<h1\b",
+                markup,
+                flags=re.DOTALL,
+            )
+            self.assertIsNotNone(
+                wrapper,
+                f"/{page.stem}/ does not render h1 as a direct child of .{prose_class}",
+            )
+
+    def test_theme_bridge_follows_the_body_palette_after_first_paint(self) -> None:
+        overrides = read("overrides", "main.html")
+
+        self.assertIn("document.body.dataset.mdColorScheme", overrides)
+
     def test_the_redesigned_pages_carry_no_inline_style_attribute(self) -> None:
         site = build_site()
 

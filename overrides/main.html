@@ -55,31 +55,37 @@
      alone, dark would restate every token value, and set after the body parses,
      the page would paint light first and then swap.
 
-     The theme stores its choice under `__palette`; with no stored choice it
-     picks the palette whose media query matches, which is what this reproduces.
-     The listener keeps the two in step if the OS preference changes while the
-     page is open. #}
+     Before <body> exists, the theme's stored palette and media query provide
+     the first paint value. Once <body> exists, its `data-md-color-scheme` is
+     authoritative. Material updates that attribute for stored choices, media
+     changes and any future palette control, so following it keeps both theme
+     mechanisms on the same choice. #}
   <script>
     (function () {
       var query = window.matchMedia("(prefers-color-scheme: dark)");
       function apply() {
-        var dark = query.matches;
-        try {
-          var stored = JSON.parse(localStorage.getItem("__palette") || "null");
-          if (stored && stored.color && stored.color.scheme) {
-            dark = stored.color.scheme === "slate";
+        var dark;
+        if (document.body) {
+          dark = document.body.dataset.mdColorScheme === "slate";
+        } else {
+          dark = query.matches;
+          try {
+            var stored = JSON.parse(localStorage.getItem("__palette") || "null");
+            if (stored && stored.color && stored.color.scheme) {
+              dark = stored.color.scheme === "slate";
+            }
+          } catch (e) {
+            // Blocked or unparseable storage means the OS preference wins.
           }
-        } catch (e) {
-          // Blocked or unparseable storage just means the OS preference wins.
         }
         document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
       }
       apply();
       query.addEventListener("change", apply);
-      // No palette toggle is configured today, but if one is ever added the
-      // theme writes its choice to <body data-md-color-scheme> — follow it,
-      // or data-theme goes stale until the next reload.
+      // Material writes its resolved choice to the body. Apply it once the body
+      // exists, then follow every later change from media or a palette control.
       document.addEventListener("DOMContentLoaded", function () {
+        apply();
         new MutationObserver(apply).observe(document.body, {
           attributes: true,
           attributeFilter: ["data-md-color-scheme"],
@@ -265,7 +271,7 @@
 {% block content %}
   {% if page.meta and page.meta.brew_chrome %}
 <div class="brew">
-<div class="brew-main">
+<div class="brew-main brew-prose">
 
 <header class="brew-masthead">
 <a class="brew-lockup" href="/">
