@@ -266,7 +266,13 @@
      every CSP here free of 'unsafe-inline' and script hashes. defer, not
      type="module": t.js reads document.currentScript, which is null in a
      module. Last element in <head> on purpose. #}
-  <script defer data-site="pb_live_vknf91sv5fbdgvuzjmc78me2" src="https://analytics-collect.m7kni.io/t.js"></script>
+  {# data-404 only on the 404 page, where it makes Traks record the URL that
+     was missed as a `404` event rather than an anonymous pageview. Zensical
+     renders 404.html as a static template, so it is the one page in the build
+     with no `page.canonical_url` - that absence is the only discriminator the
+     template context offers, and it holds whether or not the site also ships
+     its own overrides/404.html. #}
+  <script defer data-site="pb_live_vknf91sv5fbdgvuzjmc78me2"{% if not page.canonical_url %} data-404{% endif %} src="https://analytics-collect.m7kni.io/t.js"></script>
 {% endblock %}
 
 {# Prose pages (about, contact, privacy) opt in with `brew_chrome: true` in
