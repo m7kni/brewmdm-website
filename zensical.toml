@@ -33,6 +33,13 @@ extra_css = [
 # on the page saying so. Both files are vendored BYTE-IDENTICAL from
 # m7kni-net-site (shared/stylesheets/, shared/consent/), which owns them —
 # change them there first, then copy outward.
+#
+# Both are excluded from Biome for that reason: biome.json drops every .css
+# already, and names javascripts/consent-bar.js on top of that. Adopting Biome
+# reformatted the vendored bar to ES6 and broke the byte-identical claim above
+# without failing anything, so a re-sync from the hub would have fought the
+# formatter on every build. signup.js and unsubscribe.js are this repo's own and
+# stay formatted.
 extra_javascript = [
   "javascripts/consent-bar.js",
   "javascripts/signup.js",

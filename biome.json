@@ -12,7 +12,8 @@
       "!!**/*.html",
       "!!backlog",
       "!!worker-configuration.d.ts",
-      "!!worker/markdown.generated.ts"
+      "!!worker/markdown.generated.ts",
+      "!!docs/javascripts/consent-bar.js"
     ]
   },
   "formatter": {
