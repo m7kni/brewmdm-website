@@ -1,6 +1,6 @@
 ---
 title: Privacy policy — BrewMDM
-description: What the BrewMDM launch list stores, what the website measures, and how to get out of both.
+description: What the BrewMDM launch list stores, what the website measures, and what the self-hosted agent reports to your own control plane.
 hide:
   - navigation
   - toc
@@ -9,7 +9,7 @@ brew_chrome: true
 
 # Privacy policy
 
-Last updated 21 August 2026.
+Last updated 22 September 2026.
 
 BrewMDM is made by M7KNI Ltd. This policy covers **this website** — the launch-notification
 form on it, and the analytics that count visits. BrewMDM itself is self-hosted: you run it on your
@@ -35,12 +35,48 @@ required to appoint a Data Protection Officer and have not appointed one — tho
 people who would answer to one. Messages sent through the m7kni.com form are covered by the
 [m7kni.com privacy policy](https://m7kni.com/privacy/).
 
-## The software collects nothing
+## The software does not report to M7KNI
 
 BrewMDM is a control plane you host yourself. It has no telemetry, no phone-home and no licence
 check, so we never see your fleet, your Macs, or what is installed on them. There is no data from
-the software for this notice to describe, because none of it reaches us. Everything below is about
-the website.
+the software for M7KNI to describe, because none of it reaches us. The next section describes what
+the agent reports within the deployment you operate. The remaining sections cover the website.
+
+## Agent data in your deployment
+
+The BrewMDM agent reports to the control plane your organisation runs. That data stays inside the
+deployment you operate. The agent reports the following.
+
+- **Homebrew inventory:** four fixed read-only commands report what is installed, details of the
+  formulae named in your policy, what is outdated, and the installed Homebrew version. It reports at
+  startup and after it detects that the inventory changed.
+- **Device facts:** macOS version and build; model, chip, architecture, memory, storage capacity and
+  free space; serial number; uptime, last boot time, locale and time zone; installed configuration
+  profiles; and security posture. The security posture covers System Integrity Protection, FileVault,
+  Gatekeeper, the firewall, Secure Boot, XProtect version, and the privacy grants available to the
+  daemon. Device facts are reported at startup and then every six hours after a successful report.
+- **Brew command telemetry:** an aggregate of classified `brew` command and argument shapes, with a
+  count and last-run time for each category. The user-origin window is sent every five minutes.
+- **Endpoint log streaming, if an Owner authorises it:** closed-code records about endpoint activity
+  and delivery state. These records do not include a message body, path, origin, credential,
+  manifest, package content, identifier, digest, version, or arbitrary attribute.
+
+The agent deliberately does not collect file contents, browsing activity, or keystrokes. It has no
+remote shell. Command telemetry does not keep command arguments, command output, package names,
+working directories, environment values, or raw command text. An unknown `brew` subcommand is
+recorded as `other`; the source text is discarded.
+
+### Command telemetry and the opt-out
+
+Command telemetry uses a closed vocabulary. It records only the generated subcommand and
+argument-shape categories, plus aggregate counts and timestamps. It does not capture a command line
+for someone to read later.
+
+User-origin command telemetry is enabled by default for a fleet. An Owner can disable it for the
+whole fleet. When the agent receives that decision, it closes the local observation point and purges
+pending user-origin counters. The agent keeps checking for a later Owner decision, so the same
+fleet-wide control can re-enable it without reinstalling the agent. This setting does not change
+telemetry for commands BrewMDM runs itself.
 
 ## What the launch list stores
 
