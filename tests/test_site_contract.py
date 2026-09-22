@@ -298,6 +298,41 @@ class SiteContractTests(unittest.TestCase):
         # Geist was the v1 face. A leftover copy is 169KB nothing references.
         self.assertFalse((ROOT / "site" / "assets" / "fonts" / "Geist-Variable.ttf").exists())
 
+    def test_public_product_surfaces_are_reachable_and_honest(self) -> None:
+        site = build_site()
+        homepage = (site / "index.html").read_text(encoding="utf-8")
+        features = (site / "features" / "index.html").read_text(encoding="utf-8")
+        changelog = (site / "changelog" / "index.html").read_text(encoding="utf-8")
+        status = (site / "status" / "index.html").read_text(encoding="utf-8")
+
+        for path in ("features", "changelog", "status", "changelog/2026-09-22-public-surfaces"):
+            self.assertTrue((site / path / "index.html").is_file(), f"/{path}/ was not built")
+
+        for href in ("/features/", "/changelog/", "/status/", "https://docs.brewmdm.app/"):
+            self.assertIn(f'href="{href}"', homepage, f"the homepage footer does not link to {href}")
+            self.assertIn(f'href="{href}"', features, f"the page footer does not link to {href}")
+
+        for capability in (
+            "Fleet inventory",
+            "Signed policy and offline enforcement",
+            "Vulnerability intelligence",
+            "Self-service",
+            "Rings and notifications",
+            "SCIM and SSO",
+            "Audit trail",
+        ):
+            self.assertIn(capability, features)
+
+        self.assertIn('/changelog/2026-09-22-public-surfaces/', changelog)
+        self.assertIn("No monitor published", status)
+        self.assertNotIn("Operational", status)
+        self.assertNotIn("Healthy", status)
+        self.assertNotIn("this site has no privacy policy", read("README.md"))
+        self.assertEqual(
+            finalize_sitemap.source_path("https://brewmdm.app/changelog/"),
+            ROOT / "docs" / "changelog" / "index.md",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
@@ -726,10 +761,22 @@ class StructuredDataTests(unittest.TestCase):
 
     def test_sitemap_excludes_noindex_pages_and_dates_every_entry(self) -> None:
         sitemap = (build_site() / "sitemap.xml").read_text(encoding="utf-8")
-        # Home, about, contact, privacy. Everything else on this site is a
-        # landing page for an email link and carries noindex.
-        self.assertEqual(sitemap.count("<url>"), 4)
-        self.assertEqual(sitemap.count("<lastmod>"), 4)
+        # Public content pages stay indexable; the email outcome pages do not.
+        public_pages = (
+            "",
+            "about",
+            "contact",
+            "privacy",
+            "features",
+            "changelog",
+            "changelog/2026-09-22-public-surfaces",
+            "status",
+        )
+        self.assertEqual(sitemap.count("<url>"), len(public_pages))
+        self.assertEqual(sitemap.count("<lastmod>"), len(public_pages))
+        for page in public_pages:
+            suffix = f"/{page}/" if page else "/"
+            self.assertIn(f"<loc>https://brewmdm.app{suffix}</loc>", sitemap)
         for page in ("confirm-failed", "confirmed", "unsubscribe", "unsubscribe-failed", "unsubscribed"):
             self.assertNotIn(f"https://brewmdm.app/{page}/", sitemap)
 

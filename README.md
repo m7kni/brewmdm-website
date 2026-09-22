@@ -77,9 +77,9 @@ Four layers, because each covers a case the others do not:
   still gets something to solve.
 
   **Not the Invisible widget type, deliberately.** Cloudflare makes referencing its Turnstile Privacy
-  Addendum in your own privacy policy *a condition* of invisible mode, and this site has no privacy
-  policy. Invisible also has no interactive fallback at all, so a real person on a VPN or a hardened
-  browser fails with no way to recover — on a signup form that is a silently lost subscriber.
+  Addendum in your own privacy policy *a condition* of invisible mode. This site has a
+  [privacy policy](docs/privacy.md), but `interaction-only` also gives a real person on a VPN or a
+  hardened browser an interactive fallback rather than silently losing their signup.
   `interaction-only` looks the same to virtually every visitor without either problem.
 - **Per-IP rate limit** (5/min, `ratelimit` binding), checked first so a flood costs one binding call
   rather than a siteverify round trip and a D1 read.

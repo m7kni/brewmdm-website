@@ -47,9 +47,10 @@ you already use for those rather than replace it.
 
 ## Where it is up to
 
-BrewMDM is pre-release. There is no download yet and no public documentation; this site is a launch
-page and a notification list. It will be open source and self-hostable when it ships. If you want to
-know the day that happens, the form on the [home page](/) sends exactly one email and nothing else.
+BrewMDM is pre-release. There is no download yet; this site is a launch page and a notification list.
+The [public documentation](https://docs.brewmdm.app/) records how the project works as it develops.
+It will be open source and self-hostable when it ships. If you want to know the day that happens, the
+form on the [home page](/) sends exactly one email and nothing else.
 
 ## Who makes it
 

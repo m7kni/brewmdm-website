@@ -7,6 +7,12 @@ docs_dir = "docs"
 site_dir = "site"
 nav = [
     { Home = "index.md" },
+    { Features = "features.md" },
+    { Changelog = [
+        { Overview = "changelog/index.md" },
+        { "22 September 2026" = "changelog/2026-09-22-public-surfaces.md" },
+    ] },
+    { Status = "status.md" },
     { About = "about.md" },
     { Contact = "contact.md" },
     { Confirmed = "confirmed.md" },

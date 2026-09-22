@@ -29,7 +29,11 @@ def page_path(url: str) -> Path:
 
 def source_path(url: str) -> Path:
     slug = urlparse(url).path.strip("/") or "index"
-    return ROOT / "docs" / f"{slug}.md"
+    page = ROOT / "docs" / f"{slug}.md"
+    # A section index has a directory URL but its source is index.md. Prefer a
+    # direct page when both shapes could exist so /changelog/ keeps mapping to
+    # docs/changelog.md should the site ever deliberately choose that layout.
+    return page if page.is_file() else ROOT / "docs" / slug / "index.md"
 
 
 def git_date(path: Path) -> str:
