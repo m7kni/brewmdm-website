@@ -4,6 +4,7 @@ title: 'Website: features, changelog and status surfaces'
 status: To Do
 assignee: []
 created_date: '2026-08-24 18:48'
+updated_date: '2026-09-22 20:54'
 labels:
   - website
 milestone: m-0
@@ -32,3 +33,9 @@ The site is a landing page, about, contact, privacy and a signup flow - no featu
 - [ ] #1 pnpm typecheck && pnpm test && pnpm build
 - [ ] #2 read the wrangler dry-run output: unknown observability keys are a warning and still exit 0
 <!-- DOD:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Wave139 FQ2 landed 9874ca86 with Build and Deploy green, adding features, stable changelog entry and status/README surfaces. AC3 is unmet: docs/status.md explicitly states no public monitoring feed and lists both components as No monitor published. Do not finalize until status reports real component health with live evidence.
+<!-- SECTION:NOTES:END -->
