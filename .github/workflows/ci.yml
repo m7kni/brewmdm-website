@@ -36,3 +36,39 @@ jobs:
         run: just setup
       - name: Run the gate
         run: just check
+
+  # Required by the fleet's gated main ruleset (rknightion/.github
+  # fleet/REPO-SETTINGS-STANDARD.md), which only requires a check named exactly
+  # ci-success. deploy.yml has no pull_request trigger and stays out of this.
+  # workflow_dispatch is not part of any branch protection decision, so this
+  # only evaluates on pull_request and push.
+  ci-success:
+    name: ci-success
+    runs-on: arc-arm64
+    if: always() && (github.event_name == 'pull_request' || github.event_name == 'push')
+    needs: [build]
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Require every applicable check to succeed
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          node --input-type=module <<'JS'
+          const results = JSON.parse(process.env.RESULTS);
+          const applicable = ["build"];
+
+          for (const name of applicable) {
+            const job = results[name];
+            if (!job) {
+              console.error(`${name}: absent`);
+              process.exitCode = 1;
+            } else if (job.result !== "success") {
+              console.error(`${name}: ${job.result}`);
+              process.exitCode = 1;
+            }
+          }
+          JS
