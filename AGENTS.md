@@ -13,19 +13,9 @@ unknown keys under `observability` are a **warning** and still exit 0.
 
 ## Task interface
 
-This repo's task surface is a `justfile`. Discover it, don't guess it:
-
-    just --list                        # human-readable
-    just --dump --dump-format json     # machine-readable
-    just --show <recipe>               # what a recipe actually runs
-
 - `just check` is the full gate and is exactly what CI enforces. It must pass before you commit.
-- Prefer `just <recipe>` over the underlying tool. If you are typing `pytest` or `vitest`, you want
-  `just test`.
 - Run `just` with stdin from /dev/null. Recipes marked `[confirm]` are destructive — stop and ask
   before running one; never pass `--yes` or `JUST_YES=1`.
-- If a task you need does not exist, add a recipe with a `#` doc comment and a `[group(...)]` rather
-  than running a bare command.
 
 ## security.txt is zone config — do not put it in `docs/`
 
@@ -34,13 +24,11 @@ security.txt**, `GET|PUT|DELETE /zones/{zone_id}/security-center/securitytxt`. N
 produces it and nothing here tests it. `PUT` replaces the whole document, so resend every field.
 Contact is `security@m7kni.com` fleet-wide.
 
-A `docs/.well-known/` copy plus a post-build script existed for a few hours on 2026-08-20 and was
-removed when the fleet standardised on the edge feature. **Both layers at once produce an
-inconsistent answer, not a redundant one** — measured on trustheader.app with the two carrying
-different `Expires` values: the first request returned the asset and every later one returned the
+Do not add a `docs/.well-known/` copy of security.txt. **Both layers at once produce an inconsistent
+answer, not a redundant one**: the first request returns the asset and every later one returns the
 edge copy.
 
-Two findings from that attempt are worth keeping, because they will bite anything else that needs a
+Two traps will bite anything else that needs a
 file in `site/` that Zensical does not put there:
 
 - **Zensical silently skips dot-directories.** `docs/.well-known/` is never copied into `site/`, the
@@ -53,10 +41,8 @@ file in `site/` that Zensical does not put there:
 
 ## Worker observability is already wired — do not remove it
 
-`wrangler.toml` exports logs and traces to the account-level `grafana-logs` and `grafana-traces`
-destinations with `persist = false`. Telemetry that stops at the Cloudflare dashboard is invisible to
-every dashboard and alert that exists, and dashboard retention is days. `persist = false` is
-deliberate: Grafana is the only consumer, and dashboard storage bills separately.
+`persist = false` in `wrangler.toml` is deliberate: Grafana is the only consumer, and dashboard
+storage bills separately.
 
 ## Pushing to `main` publishes, and that is intended
 
@@ -75,7 +61,7 @@ step runs first and independently, so `Build site` green with `Deploy site` red 
 **not** republished and the live content is unchanged. Check the failing step before assuming the
 change broke something.
 
-Running `pnpm deploy` or `wrangler deploy` by hand remains Rob-owned. CI deploys code and
+Running `npm run deploy` or `wrangler deploy` by hand remains Rob-owned. CI deploys code and
 `wrangler.toml` only; runtime secrets are set out of band and are never committed, pasted or placed
 in argv.
 
