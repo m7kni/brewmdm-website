@@ -2,8 +2,9 @@
 
 Public site. Zensical docs build plus a Cloudflare Worker in `worker/`.
 
-The campaign model, standing constraints and wave procedures are the two board documents:
-`backlog doc list --plain`.
+Loops: the protocol lives in `~/repos/agent-docs/sources/loop/` (this board's "Loop protocol pointer" doc points there); this repository's loop facts are in `LOOP.md`.
+
+**Never name a competing product** in code, comments, commits, docs, tests, fixtures, tasks or UI prose. A vendor BrewMDM integrates with is named plainly. The full constraint list is in `brewmdm-control-plane/AGENTS.md`.
 
 ## Gate
 
