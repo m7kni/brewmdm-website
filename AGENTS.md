@@ -1,70 +1,42 @@
 # BrewMDM website
 
-Public site. Zensical docs build plus a Cloudflare Worker in `worker/`.
+Public site: a Zensical build plus a Cloudflare Worker in `worker/`.
 
 Loops: the protocol lives in `~/repos/agent-docs/sources/loop/` (this board's "Loop protocol pointer" doc points there); this repository's loop facts are in `LOOP.md`.
 
 **Never name a competing product** in code, comments, commits, docs, tests, fixtures, tasks or UI prose. A vendor BrewMDM integrates with is named plainly. The full constraint list is in `brewmdm-control-plane/AGENTS.md`.
 
-## Gate
-
-`just check`. `check`'s `build` step is `wrangler deploy --dry-run`, so it validates the Worker
-config as well as the bundle — read its output rather than trusting the exit code, because
-unknown keys under `observability` are a **warning** and still exit 0.
-
 ## Task interface
 
-- `just check` is the full gate and is exactly what CI enforces. It must pass before you commit.
-- Run `just` with stdin from /dev/null. Recipes marked `[confirm]` are destructive — stop and ask
-  before running one; never pass `--yes` or `JUST_YES=1`.
+- `just check` is the full gate and exactly what CI enforces; it must pass before you commit. Its
+  `build` step is `wrangler deploy --dry-run`: read the output, because unknown `observability` keys
+  only warn and exit 0.
+- Run `just` with stdin from /dev/null. `[confirm]` recipes are destructive: ask first, never pass
+  `--yes` or `JUST_YES=1`.
 
-## security.txt is zone config — do not put it in `docs/`
+## Publishing
 
-All five m7kni sites serve `/.well-known/security.txt` from **Cloudflare Security Center's managed
-security.txt**, `GET|PUT|DELETE /zones/{zone_id}/security-center/securitytxt`. Nothing in this repo
-produces it and nothing here tests it. `PUT` replaces the whole document, so resend every field.
-Contact is `security@m7kni.com` fleet-wide.
+- Every push to `main` deploys (`deploy.yml`: build, remote D1 migrations, Worker deploy). Push
+  normally. Only `docs/` (with its explicit `nav`) is published.
+- A deploy failure is usually the tailnet-only OpenBao host being unreachable. `Build site` green
+  with `Deploy site` red means nothing was republished.
+- Running `npm run deploy` or `wrangler deploy` by hand is Rob's. Runtime secrets are set out of
+  band, never committed or put in argv; CI deploys code and `wrangler.toml` only.
+- `persist = false` in `wrangler.toml` is deliberate (Grafana is the only log consumer). Keep the
+  observability wiring.
 
-Do not add a `docs/.well-known/` copy of security.txt. **Both layers at once produce an inconsistent
-answer, not a redundant one**: the first request returns the asset and every later one returns the
-edge copy.
+## security.txt is zone config
 
-Two traps will bite anything else that needs a
-file in `site/` that Zensical does not put there:
+On all five m7kni sites `/.well-known/security.txt` comes from Cloudflare Security Center's managed security.txt
+(`/zones/{zone_id}/security-center/securitytxt`; `PUT` replaces the whole document, so resend every field; contact
+`security@m7kni.com`). **Never add a `docs/.well-known/` copy**: two layers give inconsistent answers.
 
-- **Zensical silently skips dot-directories.** `docs/.well-known/` is never copied into `site/`, the
-  build exits 0, and the only symptom is a 404 on a path nothing links to. Verified against Zensical
-  0.0.46 on 2026-08-20. Anything that fixes this must run **after** the build — `--clean` wipes
-  `site/` first, so running it earlier is a no-op that looks like it worked.
-- **`test_zensical_build_generates_every_page_the_worker_redirects_to` rmtree's and rebuilds
-  `site/`.** Any test asserting on a build artifact another step produced will pass or fail on test
-  *order*. Assert by running the producing step, not by inspecting the directory.
+Anything else that must land in `site/` outside Zensical's output:
 
-## Worker observability is already wired — do not remove it
-
-`persist = false` in `wrangler.toml` is deliberate: Grafana is the only consumer, and dashboard
-storage bills separately.
-
-## Pushing to `main` publishes, and that is intended
-
-`.github/workflows/deploy.yml` runs on every push to `main` — it builds the site, applies D1
-migrations against the remote database and deploys the Worker. Continuous publication is the design;
-push normally.
-
-The site is built by Zensical from `docs_dir = "docs"` with an explicit `nav`, so nothing outside
-`docs/` is published — `backlog/`, `docs/history/` and the agent instructions are not part of the
-site.
-
-**The deploy depends on the tailnet-only secret store, and that is where it fails.** The credential
-step resolves the OpenBao host and exits non-zero when it cannot, so a deploy failure is usually that
-host being unreachable rather than anything wrong with the commit — observed 2026-08-14. The build
-step runs first and independently, so `Build site` green with `Deploy site` red means the site was
-**not** republished and the live content is unchanged. Check the failing step before assuming the
-change broke something.
-
-Running `npm run deploy` or `wrangler deploy` by hand remains Rob-owned. CI deploys code and
-`wrangler.toml` only; runtime secrets are set out of band and are never committed, pasted or placed
-in argv.
+- Zensical silently skips dot-directories. A fix must run after the build, because `--clean` wipes
+  `site/` first.
+- `test_zensical_build_generates_every_page_the_worker_redirects_to` deletes and rebuilds `site/`, so
+  assert by running the producing step, not by inspecting the directory.
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.50.1 -->
