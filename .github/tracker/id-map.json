@@ -1,0 +1,46 @@
+{
+  "held": {},
+  "issues": {
+    "BMW-0001": {
+      "number": 30,
+      "url": "https://github.com/m7kni/brewmdm-website/issues/30"
+    },
+    "BMW-0002": {
+      "number": 31,
+      "url": "https://github.com/m7kni/brewmdm-website/issues/31"
+    },
+    "BMW-0003": {
+      "number": 32,
+      "url": "https://github.com/m7kni/brewmdm-website/issues/32"
+    },
+    "BMW-0004": {
+      "number": 28,
+      "url": "https://github.com/m7kni/brewmdm-website/issues/28"
+    },
+    "BMW-0005": {
+      "number": 33,
+      "url": "https://github.com/m7kni/brewmdm-website/issues/33"
+    },
+    "BMW-0006": {
+      "number": 34,
+      "url": "https://github.com/m7kni/brewmdm-website/issues/34"
+    },
+    "BMW-0007": {
+      "number": 29,
+      "url": "https://github.com/m7kni/brewmdm-website/issues/29"
+    },
+    "BMW-0008": {
+      "number": 35,
+      "url": "https://github.com/m7kni/brewmdm-website/issues/35"
+    },
+    "BMW-0009": {
+      "number": 36,
+      "url": "https://github.com/m7kni/brewmdm-website/issues/36"
+    }
+  },
+  "prefix": "BMW",
+  "repo": "m7kni/brewmdm-website",
+  "schema": 1,
+  "source_sha": "c2a212d6dd14637d91f8023c1acfa7200c5194da",
+  "synthetic": []
+}
