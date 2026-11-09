@@ -3,6 +3,7 @@ name: Build site
 on:
   pull_request:
     branches: [main]
+    types: [opened, edited, reopened, synchronize, ready_for_review]
   push:
     branches: [main]
   workflow_dispatch:
@@ -37,6 +38,57 @@ jobs:
       - name: Run the gate
         run: just check
 
+  # Every pull request closes issues with an evidence row per acceptance
+  # criterion, or says "Task: none, <reason>" (private repository, no outside
+  # contributors). Renovate's prFooter supplies that line on dependency PRs.
+  # The reusable fails on any event but pull_request, so the job is guarded and
+  # ci-success accepts its skip off a pull request only.
+  ac-evidence:
+    if: github.event_name == 'pull_request'
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    uses: rknightion/.github/.github/workflows/ac-evidence.yml@8f00b7fb896191e598f12ed565395697c539add1 # v1.26.9
+    with:
+      enforce-all-prs: true
+      runs-on: arc-arm64
+      harden: false
+
+  # The Backlog.md board is frozen history since the move to GitHub issues.
+  # A pull request may delete files under backlog/ (or move them out of it),
+  # never add or change one there.
+  backlog-freeze:
+    if: github.event_name == 'pull_request'
+    runs-on: arc-arm64
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Refuse additions and changes under backlog/
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          touched=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" \
+            --jq '.[] | select(.filename | startswith("backlog/")) | select(.status != "removed") | "\(.status) \(.filename)"')
+          if [ -n "$touched" ]; then
+            echo "backlog/ is frozen: work is tracked in GitHub issues. Only deletions may touch it."
+            printf '%s\n' "$touched"
+            exit 1
+          fi
+          echo "No additions or changes under backlog/."
+
+  # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
+  zizmor:
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    uses: rknightion/.github/.github/workflows/zizmor.yml@e5b9f15bc8ccafdbad75e623bbd0dbb27127f049 # v1.28.0
+    with:
+      enforce: true
+
   # Required by the fleet's gated main ruleset (rknightion/.github
   # fleet/REPO-SETTINGS-STANDARD.md), which only requires a check named exactly
   # ci-success. deploy.yml has no pull_request trigger and stays out of this.
@@ -46,7 +98,7 @@ jobs:
     name: ci-success
     runs-on: arc-arm64
     if: always() && (github.event_name == 'pull_request' || github.event_name == 'push')
-    needs: [build]
+    needs: [build, ac-evidence, backlog-freeze, zizmor]
     permissions:
       contents: read
     steps:
@@ -56,10 +108,16 @@ jobs:
       - name: Require every applicable check to succeed
         env:
           RESULTS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
         run: |
           node --input-type=module <<'JS'
           const results = JSON.parse(process.env.RESULTS);
-          const applicable = ["build"];
+          const applicable = ["build", "zizmor"];
+          // The evidence and freeze checks exist only on pull requests; off a
+          // pull request they are skipped, never required.
+          if (process.env.EVENT === "pull_request") {
+            applicable.push("ac-evidence", "backlog-freeze");
+          }
 
           for (const name of applicable) {
             const job = results[name];

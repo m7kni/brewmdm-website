@@ -233,6 +233,7 @@ node_modules/
 .claude/*
 !.claude/settings.json
 !.claude/hooks/
+!.claude/skills/
 
 # Machine-local agent artefacts, never committed
 codex/

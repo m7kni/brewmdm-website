@@ -53,6 +53,8 @@ jobs:
           resolve-via: openbao.tailscale.svc.cluster.local
 
       - name: The value arrived, and is masked
+        env:
+          KEYS: ${{ steps.bao.outputs.keys }}
         # Asserts the secret is usable (correct length, non-empty) WITHOUT
         # printing it. $CANARY is exported by the action as a masked env var,
         # so even an accidental echo would be redacted -- but not printing it
@@ -61,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           [ -n "${CANARY:-}" ] || { echo "::error::CANARY not set -- the read returned nothing"; exit 1; }
-          echo "keys read: ${{ steps.bao.outputs.keys }}"
+          echo "keys read: ${KEYS}"
           echo "CANARY length: ${#CANARY}"
           [ "${#CANARY}" -eq 29 ] || { echo "::error::unexpected canary length ${#CANARY}"; exit 1; }
           echo "canary matches the value stored in OpenBao"
