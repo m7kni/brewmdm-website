@@ -2,7 +2,7 @@
 
 Public site: a Zensical build plus a Cloudflare Worker in `worker/`.
 
-Loops: the protocol lives in `~/repos/agent-docs/sources/loop/` (this board's "Loop protocol pointer" doc points there); this repository's loop facts are in `LOOP.md`.
+Loops: the protocol lives in `~/repos/agent-docs/sources/loop/`; this repository's loop facts are in `LOOP.md`.
 
 **Never name a competing product** in code, comments, commits, docs, tests, fixtures, tasks or UI prose. A vendor BrewMDM integrates with is named plainly. The full constraint list is in `brewmdm-control-plane/AGENTS.md`.
 
@@ -38,26 +38,21 @@ Anything else that must land in `site/` outside Zensical's output:
 - `test_zensical_build_generates_every_page_the_worker_redirects_to` deletes and rebuilds `site/`, so
   assert by running the producing step, not by inspecting the directory.
 
-<!-- BACKLOG.MD GUIDELINES START -->
-<!-- backlog.md-instructions-version: 1.50.1 -->
-<CRITICAL_INSTRUCTION>
+## Tracking work
 
-## Backlog.md Workflow
+Work is tracked in this repository's GitHub issues. An issue's body is its contract: the outcome and
+an `Acceptance criteria` list of `- [ ] ACn` lines.
 
-This project uses Backlog.md for task and project management.
-
-**For every user request in this project, run `backlog instructions overview` before answering or taking action.**
-
-Use the overview to decide whether to search, read, create, or update Backlog tasks.
-
-Before task lifecycle actions, read the matching detailed guide:
-- `backlog instructions task-creation` before creating or splitting tasks
-- `backlog instructions task-execution` before planning, changing status or assignee, adding a plan or implementation notes, or implementing task work
-- `backlog instructions task-finalization` before checking acceptance criteria, writing final summaries, or moving tasks to terminal statuses
-
-Use `backlog <command> --help` before running unfamiliar commands. Help shows options, fields, and examples.
-
-Do not edit Backlog task, draft, document, decision, or milestone markdown files directly. Use the `backlog` CLI so metadata, relationships, and history stay consistent.
-
-</CRITICAL_INSTRUCTION>
-<!-- BACKLOG.MD GUIDELINES END -->
+- A pull request body says, on a line of its own, `Closes #N` with the `Acceptance evidence` table
+  from `.github/pull_request_template.md` (one row per AC of each closed issue), `Refs #N` when it
+  only relates to an issue, or `Task: none, <reason>` when there is no issue. The `ac-evidence`
+  job in `ci.yml` checks every pull request, and `ci-success` covers it.
+- A pull request that changes `.github/workflows/` or `.github/actions/` carries no closing keyword:
+  `Task: none, <reason>`, optionally beside `Refs #N`.
+- Contributors never need the project board or the tracker tooling.
+- Board ids from before the move (`BMW-0004`) stay valid wherever code, commits or docs cite them.
+  `just issue <ID>` prints the issue each one became; `.github/tracker/id-map.json` is the map.
+- Older GitHub issues keep their numbers; the Renovate Dependency Dashboard (#5) stays open. Never
+  delete an issue.
+- Issue bodies and comments carry no email addresses, handles, account or zone IDs, tokens, device
+  names or addresses. Write the shape, not the instance.
