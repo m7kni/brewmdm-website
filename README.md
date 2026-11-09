@@ -280,3 +280,4 @@ npx wrangler d1 execute brewmdm-website-subscribers --remote \
 
 Only `confirmed` rows have consented. `pending` rows are people who never opened the link, and
 mailing them is exactly what double opt-in exists to prevent.
+
