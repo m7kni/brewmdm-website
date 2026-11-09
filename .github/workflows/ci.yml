@@ -79,8 +79,11 @@ jobs:
           fi
           echo "No additions or changes under backlog/."
 
-  # zizmor fails a pull request on any finding (enforce); push runs upload SARIF instead.
+  # zizmor fails a pull request on any finding (enforce). Pull requests only:
+  # the push run uploads SARIF, which this private repository cannot accept
+  # (Code Security is off), so it would turn main red.
   zizmor:
+    if: github.event_name == 'pull_request'
     permissions:
       contents: read
       security-events: write
@@ -112,11 +115,11 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           const results = JSON.parse(process.env.RESULTS);
-          const applicable = ["build", "zizmor"];
-          // The evidence and freeze checks exist only on pull requests; off a
-          // pull request they are skipped, never required.
+          const applicable = ["build"];
+          // These jobs exist only on pull requests; off a pull request they
+          // are skipped, never required.
           if (process.env.EVENT === "pull_request") {
-            applicable.push("ac-evidence", "backlog-freeze");
+            applicable.push("ac-evidence", "backlog-freeze", "zizmor");
           }
 
           for (const name of applicable) {
