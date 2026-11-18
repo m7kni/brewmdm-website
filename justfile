@@ -9,6 +9,16 @@ setup:
     npm ci
     uv sync --frozen
 
+# Reuse the locked setup with the toolchains selected by CI.
+cloud-bootstrap:
+    uv python install --no-bin 3.15
+    if ! fnm exec --using=26 -- node --version >/dev/null 2>&1; then fnm install 26; fi
+    npm_config_audit=false npm_config_fund=false just cloud-run just setup
+
+[positional-arguments]
+cloud-run command *args:
+    UV_PYTHON=3.15 UV_MANAGED_PYTHON=1 UV_FROZEN=1 WRANGLER_SEND_METRICS=false fnm exec --using=26 -- "$@"
+
 # format Worker and site source in place
 [group('dev')]
 fmt:

@@ -83,6 +83,17 @@ Loops: the protocol lives in `~/repos/agent-docs/sources/loop/`; this repository
 - Run `just` with stdin from /dev/null. `[confirm]` recipes are destructive: ask first, never pass
   `--yes` or `JUST_YES=1`.
 
+## Cursor Cloud specific instructions
+
+`bash .cursor/just.sh cloud-bootstrap </dev/null` runs the existing locked setup with the CI pins
+for Just, Python and Node. Use `bash .cursor/just.sh cloud-run just site </dev/null` for a fast build
+and `bash .cursor/just.sh cloud-run just check </dev/null` for the full source gate. Read the
+Wrangler dry-run output for configuration warnings.
+
+The preview serves the Zensical pages with live reload on port 8000. Use the Worker tests in the
+source gate to exercise signup against local D1. Live signup, email delivery and remote D1
+migrations require their deployed services.
+
 ## Publishing
 
 - Every push to `main` deploys (`deploy.yml`: build, remote D1 migrations, Worker deploy). Push
