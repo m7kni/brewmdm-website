@@ -8,6 +8,10 @@ on:
     branches: [main]
   workflow_dispatch:
 
+concurrency:
+  group: ${{ format('{0}-{1}-{2}', github.workflow, github.event_name, github.event.pull_request.number || github.run_id) }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 permissions:
   contents: read
 
@@ -55,30 +59,6 @@ jobs:
       runs-on: arc-arm64
       harden: false
 
-  # The Backlog.md board is frozen history since the move to GitHub issues.
-  # A pull request may delete files under backlog/ (or move them out of it),
-  # never add or change one there.
-  backlog-freeze:
-    if: github.event_name == 'pull_request'
-    runs-on: arc-arm64
-    permissions:
-      pull-requests: read
-    steps:
-      - name: Refuse additions and changes under backlog/
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          touched=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" \
-            --jq '.[] | select(.filename | startswith("backlog/")) | select(.status != "removed") | "\(.status) \(.filename)"')
-          if [ -n "$touched" ]; then
-            echo "backlog/ is frozen: work is tracked in GitHub issues. Only deletions may touch it."
-            printf '%s\n' "$touched"
-            exit 1
-          fi
-          echo "No additions or changes under backlog/."
-
   # zizmor fails a pull request on any finding (enforce). Pull requests only:
   # the push run uploads SARIF, which this private repository cannot accept
   # (Code Security is off), so it would turn main red.
@@ -101,14 +81,15 @@ jobs:
     name: ci-success
     runs-on: arc-arm64
     if: always() && (github.event_name == 'pull_request' || github.event_name == 'push')
-    needs: [build, ac-evidence, backlog-freeze, zizmor]
+    needs: [build, ac-evidence, zizmor]
     permissions:
       contents: read
+      pull-requests: read # List changed files for the freeze guard.
     steps:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
-      - name: Require every applicable check to succeed
+      - name: Require every applicable prerequisite to succeed
         env:
           RESULTS: ${{ toJSON(needs) }}
           EVENT: ${{ github.event_name }}
@@ -119,7 +100,7 @@ jobs:
           // These jobs exist only on pull requests; off a pull request they
           // are skipped, never required.
           if (process.env.EVENT === "pull_request") {
-            applicable.push("ac-evidence", "backlog-freeze", "zizmor");
+            applicable.push("ac-evidence", "zizmor");
           }
 
           for (const name of applicable) {
@@ -133,3 +114,21 @@ jobs:
             }
           }
           JS
+
+      # The frozen backlog check reads PR metadata without checking out code.
+      # It still reports its verdict if any other prerequisite failed.
+      - name: Refuse additions and changes under backlog/
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          touched=$(gh api --paginate "repos/$GH_REPO/pulls/$PR/files" \
+            --jq '.[] | select(.filename | startswith("backlog/")) | select(.status != "removed") | "\(.status) \(.filename)"')
+          if [ -n "$touched" ]; then
+            echo "backlog/ is frozen: work is tracked in GitHub issues. Only deletions may touch it."
+            printf '%s\n' "$touched"
+            exit 1
+          fi
+          echo "No additions or changes under backlog/."
