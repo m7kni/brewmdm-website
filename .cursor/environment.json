@@ -1,0 +1,23 @@
+{
+  "name": "BrewMDM website",
+  "image": "ghcr.io/rknightion/cursor-cloud-base:1@sha256:ea97a0c79849151e4c823ec9d42f9692fdda68d93e17d6dfe653a4e4bcee17d6",
+  "user": "ubuntu",
+  "install": "bash .cursor/just.sh cloud-bootstrap </dev/null",
+  "egressMode": "network_settings_only",
+  "egressAllowlist": [
+    "files.pythonhosted.org",
+    "github.com",
+    "nodejs.org",
+    "pypi.org",
+    "registry.npmjs.org",
+    "release-assets.githubusercontent.com"
+  ],
+  "terminals": [
+    {
+      "name": "BrewMDM website preview",
+      "command": "bash .cursor/just.sh cloud-run uv run zensical serve -f zensical.toml --dev-addr 0.0.0.0:8000 </dev/null",
+      "description": "Serve the Zensical pages and styles with live reload."
+    }
+  ],
+  "ports": [{ "name": "BrewMDM website", "port": 8000 }]
+}
