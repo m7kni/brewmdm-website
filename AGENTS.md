@@ -80,6 +80,7 @@ Loops: the protocol lives in `~/repos/agent-docs/sources/loop/`; this repository
 - `just check` is the full gate and exactly what CI enforces; it must pass before you commit. Its
   `build` step is `wrangler deploy --dry-run`: read the output, because unknown `observability` keys
   only warn and exit 0.
+- `just setup` installs a `.githooks/pre-push` hook that runs `just check-fast` (format, lint, typecheck and tests, about 16 seconds); `git push --no-verify` skips it.
 - Run `just` with stdin from /dev/null. `[confirm]` recipes are destructive: ask first, never pass
   `--yes` or `JUST_YES=1`.
 
