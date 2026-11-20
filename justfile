@@ -6,6 +6,7 @@ default:
 
 # install Node and Python toolchains into the repo-local environment
 setup:
+    if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks; fi
     npm ci
     uv sync --frozen
 
@@ -65,6 +66,11 @@ build: site
 # the full PR gate -- exactly what CI enforces, in CI's own step order
 [group('check')]
 check: fmt-check lint typecheck build test
+
+# the fast local tier the pre-push hook runs: format, lint, typecheck and tests, no site build or Worker dry-run
+[group('check')]
+[no-exit-message]
+check-fast: fmt-check lint typecheck test
 
 # regenerate committed generated files: the Markdown twin and Worker environment types
 [group('gen')]
