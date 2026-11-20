@@ -17,10 +17,24 @@ concurrency:
 permissions:
   contents: read
 
+# FALLBACK: both jobs run on the own-hardware runner host (label brewmdm-dagger) by default. Set
+# the repository variable CI_FAST_RUNNER to arc-arm64 and they run on the ARC scale set again,
+# with no pull request. Every step works on both: setup-python, setup-node and setup-uv cache
+# through GitHub's cache only on ARC; on the host their downloads land in the runner's own tool
+# cache, which the host keeps for each runner slot. The host is amd64 and ARC is arm64, so nothing
+# below may assume an architecture.
+
 jobs:
   build:
-    runs-on: arc-arm64
+    runs-on: ${{ vars.CI_FAST_RUNNER || 'brewmdm-dagger' }}
+    timeout-minutes: 10
     steps:
+      - name: Use a temporary directory of this job's own on the shared host
+        run: |
+          if [ -d /opt/brewmdm-ci/cache ]; then
+            # Jobs share this host, so each gets a temporary directory of its own.
+            echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -30,14 +44,15 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "26"
-          cache: npm
+          cache: ${{ (vars.CI_FAST_RUNNER || 'brewmdm-dagger') != 'brewmdm-dagger' && 'npm' || '' }}
 
-      # Just is baked into the arc-arm64 runner image; assert its required version.
+      # Just comes from the runner image on ARC and from the host on the own-hardware runner;
+      # assert its required version either way.
       - name: Assert runner Just version
         run: test "$(just --version)" = "just 1.58.0"
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
         with:
-          enable-cache: true
+          enable-cache: ${{ (vars.CI_FAST_RUNNER || 'brewmdm-dagger') != 'brewmdm-dagger' }}
 
       - name: Install dependencies
         run: just setup
@@ -51,12 +66,19 @@ jobs:
   # only evaluates on pull_request and push.
   ci-success:
     name: ci-success
-    runs-on: arc-arm64
+    runs-on: ${{ vars.CI_FAST_RUNNER || 'brewmdm-dagger' }}
+    timeout-minutes: 5
     if: always() && (github.event_name == 'pull_request' || github.event_name == 'push')
     needs: [build]
     permissions:
       contents: read
     steps:
+      - name: Use a temporary directory of this job's own on the shared host
+        run: |
+          if [ -d /opt/brewmdm-ci/cache ]; then
+            # Jobs share this host, so each gets a temporary directory of its own.
+            echo "TMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 26
