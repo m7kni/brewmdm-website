@@ -5,7 +5,7 @@ description = "BrewMDM public landing site"
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
-    "zensical==0.0.57",
+    "zensical==0.1.2",
 ]
 
 # This project ships no Python. It exists so `pip install .` pins the Zensical
