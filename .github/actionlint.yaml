@@ -1,3 +1,5 @@
 self-hosted-runner:
   labels:
     - arc-arm64
+    # The own-hardware runner host (amd64). See hosts/brewmdm-ci/README.md in m7kni/brewmdm-environments.
+    - brewmdm-dagger
