@@ -54,7 +54,7 @@ jobs:
   # only evaluates on pull_request and push.
   ci-success:
     name: ci-success
-    runs-on: ci-fleet-x64
+    runs-on: ci-fleet-x64-small
     timeout-minutes: 5
     if: always() && (github.event_name == 'pull_request' || github.event_name == 'push')
     needs: [build]
