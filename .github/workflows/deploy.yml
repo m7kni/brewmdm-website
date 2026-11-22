@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: arc-arm64
+    runs-on: ci-fleet-x64
     permissions:
       contents: read
       id-token: write # exchanged for an OpenBao token; required by bao-secret
@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: "3.15"
 
-      # Just is baked into the arc-arm64 runner image; assert its required version.
+      # Just is baked into the fleet job image (m7kni/ci-fleet); assert its required version.
       - name: Assert runner Just version
         run: test "$(just --version)" = "just 1.58.0"
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
@@ -61,11 +61,11 @@ jobs:
         with:
           role: brewmdm-website
           path: brewmdm/website
-          # EKS runner pods are already on the tailnet's far side and cannot
-          # join: tailscaled needs privileges a runner pod lacks. The Tailscale
-          # operator's egress ProxyGroup is the path in (m7kni/rkps-awsinfra#292).
+          # Fleet runners do not join the tailnet themselves: the host's
+          # tailnet route carries them to OpenBao (tag:ci-fleet may reach
+          # tag:openbao on 443), and the LAN resolver answers OpenBao's ts.net
+          # name, so no resolve-via pin is needed (see m7kni/ci-fleet).
           join-tailnet: "false"
-          resolve-via: openbao.tailscale.svc.cluster.local
 
       # Schema before code. A Worker deployed ahead of its migration answers
       # every signup with a D1 error, and this step failing leaves the currently
