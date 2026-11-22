@@ -29,7 +29,7 @@ concurrency:
 
 jobs:
   probe:
-    runs-on: arc-arm64
+    runs-on: ci-fleet-x64
     timeout-minutes: 10
     permissions:
       contents: read
@@ -41,16 +41,13 @@ jobs:
         with:
           role: brewmdm-website
           path: brewmdm/website
-          # These runners live in EKS and are already on the tailnet; they also
-          # cannot join, since tailscaled needs privileges a runner pod lacks.
+          # Fleet runners reach OpenBao through the host's tailnet route and
+          # resolve its ts.net name through the LAN resolver, so they neither
+          # join the tailnet nor pin an address (see m7kni/ci-fleet).
           # GitHub-hosted runners are not an option here at all -- the org's
           # hosted minutes are blocked on billing, which is why everything in
           # brewmdm is self-hosted.
           join-tailnet: "false"
-          # These pods cannot reach the tailnet directly (no tailscale, no
-          # 100.64/10 route). The Tailscale operator's egress ProxyGroup in the
-          # cluster is the path in -- see m7kni/rkps-awsinfra#292.
-          resolve-via: openbao.tailscale.svc.cluster.local
 
       - name: The value arrived, and is masked
         env:
@@ -73,14 +70,7 @@ jobs:
         # accidentally granted secret/* would look identical to a correct one.
         run: |
           set -euo pipefail
-          resolve_via=openbao.tailscale.svc.cluster.local
-          ip=$(getent hosts "$resolve_via" 2>/dev/null | head -1 | awk '{print $1}' || true)
-          if [ -z "$ip" ]; then
-            echo "::error::could not resolve ${resolve_via}; the operator-managed ExternalName may still be set to its placeholder"
-            exit 1
-          fi
           code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
-            --resolve "openbao.saga-turtle.ts.net:443:${ip}" \
             https://openbao.saga-turtle.ts.net/v1/secret/data/brewmdm/nonexistent)
           if [ "$code" = "200" ]; then
             echo "::error::read an out-of-policy path -- scoping is broken"
