@@ -237,6 +237,22 @@ class SiteContractTests(unittest.TestCase):
         deploy_at = deploy_workflow.index("name: Deploy to Cloudflare Workers")
         self.assertLess(migrate_at, deploy_at)
 
+    def test_deploy_runs_the_wrangler_the_gate_dry_runs(self) -> None:
+        deploy_workflow = read(".github", "workflows", "deploy.yml")
+        lock = json.loads(read("package-lock.json"))
+        locked = lock["packages"]["node_modules/wrangler"]["version"]
+
+        # Locked dependencies are installed before the credential is read, so
+        # nothing installed after it can see the deploy token.
+        credential_at = deploy_workflow.index("name: Read the deploy credential from OpenBao")
+        install_at = deploy_workflow.index("run: npm ci")
+        self.assertLess(install_at, credential_at)
+
+        # Both wrangler-action steps install the exact version package-lock.json
+        # pins, which is the one the gate's dry-run build uses.
+        pins = re.findall(r"wranglerVersion:\s*[\"']?([^\s\"']+)", deploy_workflow)
+        self.assertEqual(pins, [locked, locked])
+
     def test_zensical_build_generates_every_page_the_worker_redirects_to(self) -> None:
         build_site()
 

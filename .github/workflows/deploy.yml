@@ -45,6 +45,11 @@ jobs:
           node-version: "26"
           package-manager-cache: false
 
+      # Locked dependencies go in before the credential is read, so no install
+      # script runs with the deploy token in its environment.
+      - name: Install locked Node dependencies
+        run: npm ci --ignore-scripts
+
       # Custody of the deploy credential lives in OpenBao, not in GitHub. The
       # role pins this repository, this ref and a self-hosted runner, and the
       # policy grants exactly one KV path -- see
@@ -75,6 +80,9 @@ jobs:
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
+          # Exactly the wrangler in package-lock.json, which the gate's dry-run
+          # build uses; tests/test_site_contract.py keeps the two in step.
+          wranglerVersion: "4.127.1"
           command: d1 migrations apply brewmdm-website-subscribers --remote
 
       - name: Deploy to Cloudflare Workers
@@ -82,3 +90,4 @@ jobs:
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4.127.1"
