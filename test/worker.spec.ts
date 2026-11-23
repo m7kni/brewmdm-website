@@ -103,6 +103,20 @@ afterEach(() => {
 });
 
 describe("signup", () => {
+  it("refuses a JSON body that is not an object", async () => {
+    for (const body of ["null", "[]", '"text"']) {
+      const response = await worker.fetch(signupRequest("rob@example.com", { body }), testEnv());
+
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toMatchObject({ ok: false });
+    }
+    const count = await bindings.DB.prepare("SELECT COUNT(*) AS n FROM subscribers").first<{
+      n: number;
+    }>();
+    expect(count?.n).toBe(0);
+    expect(sent).toHaveLength(0);
+  });
+
   it("stores a pending subscriber and sends exactly one confirmation email", async () => {
     const response = await signup("rob@example.com");
 

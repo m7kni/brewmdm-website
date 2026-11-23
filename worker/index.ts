@@ -162,13 +162,14 @@ async function readSubmission(request: Request): Promise<Submission | null> {
   const contentType = request.headers.get("Content-Type") ?? "";
 
   if (contentType.includes("application/json")) {
-    let parsed: Record<string, unknown>;
+    let parsed: unknown;
     try {
-      parsed = (await request.json()) as Record<string, unknown>;
+      parsed = await request.json();
     } catch {
       return null;
     }
-    const { email, turnstileToken } = parsed;
+    if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return null;
+    const { email, turnstileToken } = parsed as Record<string, unknown>;
     if (typeof email !== "string") return null;
     return { email, turnstileToken: typeof turnstileToken === "string" ? turnstileToken : "" };
   }
