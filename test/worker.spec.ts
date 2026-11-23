@@ -1,4 +1,5 @@
 import { env as bindings } from "cloudflare:workers";
+import { createScheduledController } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import worker from "../worker/index";
@@ -368,6 +369,54 @@ describe("duplicate signups", () => {
   });
 });
 
+describe("suppression record", () => {
+  async function unsubscribedAddress(): Promise<void> {
+    await signup("rob@example.com");
+    await confirmWith(tokenFromEmail(sentEmail(0), "confirm"));
+    await unsubscribeWith(tokenFromEmail(sentEmail(0), "unsubscribe"));
+  }
+
+  async function runScheduled(): Promise<void> {
+    await worker.scheduled?.(createScheduledController({ scheduledTime: Date.now() }), testEnv());
+  }
+
+  it("is not confirmed again by an unconfirmed re-signup, and keeps when it unsubscribed", async () => {
+    await unsubscribedAddress();
+    const unsubscribedAt = (await row("rob@example.com"))?.unsubscribed_at;
+
+    await signup("rob@example.com");
+
+    const rearmed = await row("rob@example.com");
+    expect(rearmed?.status).toBe("pending");
+    expect(rearmed?.unsubscribed_at).toBe(unsubscribedAt);
+  });
+
+  it("falls back to the bare suppression record when the fresh confirmation expires unused", async () => {
+    await unsubscribedAddress();
+    const unsubscribedAt = (await row("rob@example.com"))?.unsubscribed_at;
+    await signup("rob@example.com");
+    await bindings.DB.prepare("UPDATE subscribers SET confirmation_expires_at = ? WHERE email = ?")
+      .bind(new Date(Date.now() - 1000).toISOString(), "rob@example.com")
+      .run();
+
+    await runScheduled();
+
+    expect(await row("rob@example.com")).toEqual({
+      email: "rob@example.com",
+      status: "unsubscribed",
+      unsubscribed_at: unsubscribedAt,
+      created_at: null,
+      confirmed_at: null,
+      confirmation_token_hash: null,
+      confirmation_sent_at: null,
+      confirmation_expires_at: null,
+      unsubscribe_token_hash: null,
+      source: null,
+      consent_version: null,
+    });
+  });
+});
+
 describe("confirmation", () => {
   it("confirms once and records when", async () => {
     await signup("rob@example.com");
@@ -462,16 +511,141 @@ describe("unsubscribe", () => {
     expect(response.headers.get("Location")).toContain("/unsubscribed/");
   });
 
-  it("is idempotent, so a provider retry does not error", async () => {
+  it("keeps only the address and when it unsubscribed", async () => {
+    await signup("rob@example.com");
+    await confirmWith(tokenFromEmail(sentEmail(0), "confirm"));
+
+    await unsubscribeWith(tokenFromEmail(sentEmail(0), "unsubscribe"));
+
+    const subscriber = await row("rob@example.com");
+    expect(subscriber).toEqual({
+      email: "rob@example.com",
+      status: "unsubscribed",
+      unsubscribed_at: expect.any(String),
+      created_at: null,
+      confirmed_at: null,
+      confirmation_token_hash: null,
+      confirmation_sent_at: null,
+      confirmation_expires_at: null,
+      unsubscribe_token_hash: null,
+      source: null,
+      consent_version: null,
+    });
+  });
+
+  it("answers a retry of a used token with 400, because the token is gone with the rest", async () => {
     await signup("rob@example.com");
     const token = tokenFromEmail(sentEmail(0), "unsubscribe");
 
     expect((await unsubscribeWith(token)).status).toBe(200);
-    expect((await unsubscribeWith(token)).status).toBe(200);
+    expect((await unsubscribeWith(token)).status).toBe(400);
+    expect((await row("rob@example.com"))?.status).toBe("unsubscribed");
   });
 
   it("refuses an unknown token", async () => {
     expect((await unsubscribeWith("not-a-real-token")).status).toBe(400);
+  });
+});
+
+describe("expired signup purge", () => {
+  async function runScheduled(): Promise<void> {
+    const controller = createScheduledController({ scheduledTime: Date.now(), cron: "17 3 * * *" });
+    await worker.scheduled?.(controller, testEnv());
+  }
+
+  async function expireConfirmation(email: string): Promise<void> {
+    await bindings.DB.prepare("UPDATE subscribers SET confirmation_expires_at = ? WHERE email = ?")
+      .bind(new Date(Date.now() - 1000).toISOString(), email)
+      .run();
+  }
+
+  it("deletes a pending row whose confirmation has expired", async () => {
+    await signup("stale@example.com");
+    await expireConfirmation("stale@example.com");
+
+    await runScheduled();
+
+    expect(await row("stale@example.com")).toBeNull();
+  });
+
+  it("keeps a pending row that has not expired", async () => {
+    await signup("fresh@example.com");
+
+    await runScheduled();
+
+    expect((await row("fresh@example.com"))?.status).toBe("pending");
+  });
+
+  it("keeps confirmed and unsubscribed rows", async () => {
+    await signup("in@example.com");
+    await confirmWith(tokenFromEmail(sentEmail(0), "confirm"));
+    await signup("out@example.com");
+    await confirmWith(tokenFromEmail(sentEmail(1), "confirm"));
+    await unsubscribeWith(tokenFromEmail(sentEmail(1), "unsubscribe"));
+
+    await runScheduled();
+
+    expect((await row("in@example.com"))?.status).toBe("confirmed");
+    expect((await row("out@example.com"))?.status).toBe("unsubscribed");
+  });
+
+  it("logs a count and never an address", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    await signup("stale@example.com");
+    await expireConfirmation("stale@example.com");
+    log.mockClear();
+
+    await runScheduled();
+
+    const lines = log.mock.calls.map((call) => call.join(" "));
+    expect(lines.some((line) => /1/.test(line))).toBe(true);
+    expect(lines.join("\n")).not.toContain("stale@example.com");
+  });
+});
+
+describe("suppression record migration", () => {
+  it("scrubs an address that unsubscribed under the old schema and leaves the others alone", async () => {
+    const [first, second] = bindings.TEST_MIGRATIONS;
+    if (!first || !second) throw new Error("expected the two migrations");
+    const run = (queries: string[]) =>
+      bindings.DB.batch(queries.map((query) => bindings.DB.prepare(query)));
+
+    await bindings.DB.prepare("DROP TABLE subscribers").run();
+    await run(first.queries);
+    await bindings.DB.prepare(
+      `INSERT INTO subscribers (
+         email, status, created_at, confirmed_at, unsubscribed_at,
+         confirmation_token_hash, confirmation_sent_at, confirmation_expires_at,
+         unsubscribe_token_hash, source, consent_version
+       ) VALUES
+         ('gone@example.com', 'unsubscribed', '2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z',
+          '2026-02-01T00:00:00.000Z', NULL, '2026-01-01T00:00:00.000Z', NULL, 'old-hash', 'footer', 'v1'),
+         ('kept@example.com', 'confirmed', '2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z',
+          NULL, NULL, NULL, NULL, 'kept-hash', 'footer', 'v1')`,
+    ).run();
+
+    await run(second.queries);
+
+    expect(await row("gone@example.com")).toEqual({
+      email: "gone@example.com",
+      status: "unsubscribed",
+      unsubscribed_at: "2026-02-01T00:00:00.000Z",
+      created_at: null,
+      confirmed_at: null,
+      confirmation_token_hash: null,
+      confirmation_sent_at: null,
+      confirmation_expires_at: null,
+      unsubscribe_token_hash: null,
+      source: null,
+      consent_version: null,
+    });
+    expect(await row("kept@example.com")).toMatchObject({
+      status: "confirmed",
+      created_at: "2026-01-01T00:00:00.000Z",
+      unsubscribe_token_hash: "kept-hash",
+      source: "footer",
+      consent_version: "v1",
+    });
   });
 });
 

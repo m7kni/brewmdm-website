@@ -28,7 +28,7 @@ hide:
 
 <h1>Unsubscribe?</h1>
 
-<p>Confirm below and we will drop your address from the launch list. You will not hear from us again, and nothing else about you is kept.</p>
+<p>Confirm below and we will drop your address from the launch list. You will not hear from us again. We keep only your address and the time you unsubscribed, so you are not added or emailed by mistake, and you can ask us to delete that too.</p>
 
 <form class="brew-form" id="brew-unsubscribe" method="post" action="/unsubscribe">
 <input type="hidden" name="token" value="">

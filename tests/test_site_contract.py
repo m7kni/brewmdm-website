@@ -152,6 +152,13 @@ class SiteContractTests(unittest.TestCase):
         # domain fails every send with E_SENDER_NOT_VERIFIED.
         self.assertIn('EMAIL_FROM = "noreply@brewmdm.app"', worker)
 
+    def test_a_daily_cron_purges_expired_signups(self) -> None:
+        worker = read("wrangler.toml")
+
+        # The privacy policy promises unconfirmed signups are deleted; only the
+        # scheduled handler does it, so dropping the trigger breaks the promise.
+        self.assertRegex(worker, r'(?m)^crons = \["\d+ \d+ \* \* \*"\]')
+
     def test_turnstile_site_key_matches_between_the_page_and_the_worker(self) -> None:
         worker = read("wrangler.toml")
         landing_page = read("docs", "index.md")

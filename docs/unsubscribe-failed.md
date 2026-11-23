@@ -28,7 +28,7 @@ hide:
 
 <h1>That link was not recognised.</h1>
 
-<p>The link may have been truncated by your email client, or it may be from an address that was never confirmed — in which case there is nothing on the list to remove.</p>
+<p>The link may have been truncated by your email client, it may have been used already (a link stops working once it has unsubscribed you), or it may be from an address that was never confirmed — in which case there is nothing on the list to remove.</p>
 
 <p>If you are still receiving email from us, reply to any of it and we will remove you by hand.</p>
 
