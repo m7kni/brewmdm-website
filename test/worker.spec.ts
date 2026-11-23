@@ -603,6 +603,52 @@ describe("expired signup purge", () => {
   });
 });
 
+describe("suppression record migration", () => {
+  it("scrubs an address that unsubscribed under the old schema and leaves the others alone", async () => {
+    const [first, second] = bindings.TEST_MIGRATIONS;
+    if (!first || !second) throw new Error("expected the two migrations");
+    const run = (queries: string[]) =>
+      bindings.DB.batch(queries.map((query) => bindings.DB.prepare(query)));
+
+    await bindings.DB.prepare("DROP TABLE subscribers").run();
+    await run(first.queries);
+    await bindings.DB.prepare(
+      `INSERT INTO subscribers (
+         email, status, created_at, confirmed_at, unsubscribed_at,
+         confirmation_token_hash, confirmation_sent_at, confirmation_expires_at,
+         unsubscribe_token_hash, source, consent_version
+       ) VALUES
+         ('gone@example.com', 'unsubscribed', '2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z',
+          '2026-02-01T00:00:00.000Z', NULL, '2026-01-01T00:00:00.000Z', NULL, 'old-hash', 'footer', 'v1'),
+         ('kept@example.com', 'confirmed', '2026-01-01T00:00:00.000Z', '2026-01-02T00:00:00.000Z',
+          NULL, NULL, NULL, NULL, 'kept-hash', 'footer', 'v1')`,
+    ).run();
+
+    await run(second.queries);
+
+    expect(await row("gone@example.com")).toEqual({
+      email: "gone@example.com",
+      status: "unsubscribed",
+      unsubscribed_at: "2026-02-01T00:00:00.000Z",
+      created_at: null,
+      confirmed_at: null,
+      confirmation_token_hash: null,
+      confirmation_sent_at: null,
+      confirmation_expires_at: null,
+      unsubscribe_token_hash: null,
+      source: null,
+      consent_version: null,
+    });
+    expect(await row("kept@example.com")).toMatchObject({
+      status: "confirmed",
+      created_at: "2026-01-01T00:00:00.000Z",
+      unsubscribe_token_hash: "kept-hash",
+      source: "footer",
+      consent_version: "v1",
+    });
+  });
+});
+
 describe("email delivery failure", () => {
   it("reports failure and leaves nothing confirmed", async () => {
     sendShouldFail = true;

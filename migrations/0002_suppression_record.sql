@@ -23,6 +23,21 @@ SELECT
     unsubscribe_token_hash, source, consent_version
 FROM subscribers;
 
+-- An address that unsubscribed before this migration still carries the full
+-- record the old unsubscribe kept. Reduce it to the same suppression record a
+-- new unsubscribe leaves; the daily purge only looks at pending rows, so
+-- nothing else would ever scrub these.
+UPDATE subscribers_new
+SET created_at = NULL,
+    confirmed_at = NULL,
+    confirmation_token_hash = NULL,
+    confirmation_sent_at = NULL,
+    confirmation_expires_at = NULL,
+    unsubscribe_token_hash = NULL,
+    source = NULL,
+    consent_version = NULL
+WHERE status = 'unsubscribed';
+
 DROP TABLE subscribers;
 
 ALTER TABLE subscribers_new RENAME TO subscribers;
