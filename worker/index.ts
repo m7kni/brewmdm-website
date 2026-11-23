@@ -12,8 +12,10 @@
  */
 
 import { sendConfirmationEmail } from "./email";
+import { handleSite } from "./site";
 import {
   CONFIRMATION_TTL_MS,
+  clearConfirmationSent,
   confirm,
   findByConfirmationToken,
   findByEmail,
@@ -22,7 +24,6 @@ import {
   unsubscribe,
   upsertPending,
 } from "./subscribers";
-import { handleSite } from "./site";
 import { emailLogRef, generateToken, hashToken, isPlausibleEmail, normaliseEmail } from "./tokens";
 import { verifyTurnstile } from "./turnstile";
 
@@ -119,9 +120,10 @@ async function handleSubscribe(request: Request, env: Env): Promise<Response> {
   // returns above without ever reaching here.
   const unsubscribeToken = generateToken();
 
+  const confirmationTokenHash = await hashToken(confirmationToken);
   await upsertPending(env.DB, {
     email,
-    confirmationTokenHash: await hashToken(confirmationToken),
+    confirmationTokenHash,
     unsubscribeTokenHash: await hashToken(unsubscribeToken),
     source: "landing-page",
     consentVersion: env.CONSENT_VERSION,
@@ -141,9 +143,10 @@ async function handleSubscribe(request: Request, env: Env): Promise<Response> {
       now,
     });
   } catch (error) {
-    // The row stays pending with a live token. Nothing is on the list, and the
-    // next attempt after the cooldown re-arms it.
+    // The row stays pending with a live token, but nothing was sent, so the
+    // resend cooldown is released and an immediate retry sends again.
     console.error(`confirmation send failed for ${logRef}: ${errorCode(error)}`);
+    await clearConfirmationSent(env.DB, email, confirmationTokenHash);
     return json(502, { ok: false, message: MESSAGES.sendFailed });
   }
 

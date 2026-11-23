@@ -105,6 +105,25 @@ export async function upsertPending(db: D1Database, signup: PendingSignup): Prom
 }
 
 /**
+ * Release the resend cooldown after a failed send. Matching on the token hash
+ * written by that attempt means a concurrent attempt that minted a newer token
+ * is never cleared.
+ */
+export async function clearConfirmationSent(
+  db: D1Database,
+  email: string,
+  tokenHash: string,
+): Promise<void> {
+  await db
+    .prepare(
+      `UPDATE subscribers SET confirmation_sent_at = NULL
+        WHERE email = ? AND confirmation_token_hash = ?`,
+    )
+    .bind(email, tokenHash)
+    .run();
+}
+
+/**
  * Burn the confirmation token as part of the same statement that confirms, so
  * two clicks racing each other cannot both succeed. `unsubscribed_at` is
  * cleared because a resubscribe that reaches this point has re-consented.

@@ -486,6 +486,17 @@ describe("email delivery failure", () => {
     expect((await row("rob@example.com"))?.status).toBe("pending");
   });
 
+  it("sends on an immediate retry after a failed send", async () => {
+    sendShouldFail = true;
+    await signup("rob@example.com");
+
+    sendShouldFail = false;
+    const retry = await signup("rob@example.com");
+
+    expect(retry.status).toBe(200);
+    expect(sent).toHaveLength(1);
+  });
+
   it("lets the address try again once the cooldown has passed", async () => {
     sendShouldFail = true;
     await signup("rob@example.com");
