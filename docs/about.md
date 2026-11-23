@@ -29,8 +29,7 @@ properly, and does not try to be a general device manager.
 ## What it is
 
 - **A control plane you host.** A server and a web console, deployed as a container against a
-  Postgres database, on infrastructure you already run. It is multi-tenant, so one deployment can
-  keep several estates apart.
+  Postgres database, on infrastructure you already run.
 - **An agent on each Mac.** A signed daemon that reports what Homebrew has installed and applies the
   changes the control plane asks for, built for Apple Silicon.
 - **A versioned protocol between them.** The message contract is published as JSON Schema and both

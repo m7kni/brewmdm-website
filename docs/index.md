@@ -123,7 +123,7 @@ hide:
 <div class="brew-row">
 <span class="brew-row__num">03</span>
 <h3 class="brew-row__title">Yours end to end</h3>
-<p class="brew-row__body">Multi-tenant, built for Apple Silicon, and self-hosted end to end.</p>
+<p class="brew-row__body">Built for Apple Silicon, and self-hosted end to end.</p>
 </div>
 </div>
 
@@ -150,7 +150,7 @@ hide:
 <svg class="brew-step__icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M117.31,134l-72,64a8,8,0,1,1-10.63-12L100,128,34.69,70A8,8,0,1,1,45.32,58l72,64a8,8,0,0,1,0,12ZM216,184H120a8,8,0,0,0,0,16h96a8,8,0,0,0,0-16Z"></path></svg>
 </div>
 <h3 class="brew-step__title">You run the control plane</h3>
-<p class="brew-step__body">The server and its console are yours to deploy: a container and a Postgres database on infrastructure you already operate. It is multi-tenant, so one deployment can hold several estates apart. There is no hosted tier to sign up for, no licence check to phone home, and no telemetry: the software has nothing to report back to us, so a fleet inventory never leaves the network you put it on.</p>
+<p class="brew-step__body">The server and its console are yours to deploy: a container and a Postgres database on infrastructure you already operate. There is no hosted tier to sign up for, no licence check to phone home, and no telemetry: the software has nothing to report back to us, so a fleet inventory never leaves the network you put it on.</p>
 </div>
 <div class="brew-step">
 <div class="brew-step__head">
