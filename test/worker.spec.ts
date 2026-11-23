@@ -1,4 +1,5 @@
 import { env as bindings } from "cloudflare:workers";
+import { createScheduledController } from "cloudflare:test";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import worker from "../worker/index";
@@ -472,6 +473,62 @@ describe("unsubscribe", () => {
 
   it("refuses an unknown token", async () => {
     expect((await unsubscribeWith("not-a-real-token")).status).toBe(400);
+  });
+});
+
+describe("expired signup purge", () => {
+  async function runScheduled(): Promise<void> {
+    const controller = createScheduledController({ scheduledTime: Date.now(), cron: "17 3 * * *" });
+    await worker.scheduled?.(controller, testEnv());
+  }
+
+  async function expireConfirmation(email: string): Promise<void> {
+    await bindings.DB.prepare("UPDATE subscribers SET confirmation_expires_at = ? WHERE email = ?")
+      .bind(new Date(Date.now() - 1000).toISOString(), email)
+      .run();
+  }
+
+  it("deletes a pending row whose confirmation has expired", async () => {
+    await signup("stale@example.com");
+    await expireConfirmation("stale@example.com");
+
+    await runScheduled();
+
+    expect(await row("stale@example.com")).toBeNull();
+  });
+
+  it("keeps a pending row that has not expired", async () => {
+    await signup("fresh@example.com");
+
+    await runScheduled();
+
+    expect((await row("fresh@example.com"))?.status).toBe("pending");
+  });
+
+  it("keeps confirmed and unsubscribed rows", async () => {
+    await signup("in@example.com");
+    await confirmWith(tokenFromEmail(sentEmail(0), "confirm"));
+    await signup("out@example.com");
+    await confirmWith(tokenFromEmail(sentEmail(1), "confirm"));
+    await unsubscribeWith(tokenFromEmail(sentEmail(1), "unsubscribe"));
+
+    await runScheduled();
+
+    expect((await row("in@example.com"))?.status).toBe("confirmed");
+    expect((await row("out@example.com"))?.status).toBe("unsubscribed");
+  });
+
+  it("logs a count and never an address", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    await signup("stale@example.com");
+    await expireConfirmation("stale@example.com");
+    log.mockClear();
+
+    await runScheduled();
+
+    const lines = log.mock.calls.map((call) => call.join(" "));
+    expect(lines.some((line) => /1/.test(line))).toBe(true);
+    expect(lines.join("\n")).not.toContain("stale@example.com");
   });
 });
 

@@ -167,6 +167,25 @@ export async function unsubscribe(db: D1Database, tokenHash: string, now: Date):
   return (result.meta.changes ?? 0) > 0;
 }
 
+/**
+ * Delete pending signups whose confirmation link has expired, which is what the
+ * privacy policy promises happens to an unconfirmed signup. Returns how many
+ * rows were removed. ISO strings compare correctly as text, which the confirm
+ * query already relies on.
+ */
+export async function deleteExpired(db: D1Database, now: Date): Promise<number> {
+  const result = await db
+    .prepare(
+      `DELETE FROM subscribers
+        WHERE status = 'pending'
+          AND confirmation_expires_at <= ?`,
+    )
+    .bind(now.toISOString())
+    .run();
+
+  return result.meta.changes ?? 0;
+}
+
 /** True when this address was last emailed recently enough to skip a resend. */
 export function isWithinResendCooldown(subscriber: Subscriber, now: Date): boolean {
   if (!subscriber.confirmation_sent_at) return false;

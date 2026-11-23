@@ -91,6 +91,11 @@ custom_domain = true
 pattern = "brewmdm.net"
 custom_domain = true
 
+# Daily purge of unconfirmed signups whose link has expired. It exists to honour
+# the privacy policy's promise that such a signup is deleted.
+[triggers]
+crons = ["17 3 * * *"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "brewmdm-website-subscribers"

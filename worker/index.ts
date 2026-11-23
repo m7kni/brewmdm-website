@@ -17,6 +17,7 @@ import {
   CONFIRMATION_TTL_MS,
   clearConfirmationSent,
   confirm,
+  deleteExpired,
   findByConfirmationToken,
   findByEmail,
   findByUnsubscribeToken,
@@ -62,6 +63,12 @@ export default {
         // negotiated and a miss can answer with somewhere to go next.
         return handleSite(request, env);
     }
+  },
+
+  /** Daily purge of expired unconfirmed signups; the count is logged, never an address. */
+  async scheduled(controller: ScheduledController, env: Env): Promise<void> {
+    const deleted = await deleteExpired(env.DB, new Date(controller.scheduledTime));
+    console.log(`expired signups purged: ${deleted}`);
   },
 } satisfies ExportedHandler<Env>;
 
