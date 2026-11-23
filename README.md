@@ -32,6 +32,12 @@ Double opt-in. An address is on the list only once someone has opened a link sen
 5. `GET /unsubscribe?token=…` **shows a page and does nothing**. Mail clients and link scanners
    prefetch links, so acting on GET would silently unsubscribe people who never clicked.
    `POST /unsubscribe?token=…` is what removes them, and is also the RFC 8058 one-click endpoint.
+   It reduces the row to a suppression record: the address and `unsubscribed_at`, every other column
+   nulled in the same statement, including the unsubscribe token hash. A retry of the same link
+   therefore answers 400. The record keeps the address from being re-added or re-mailed; a new signup
+   for it goes back to `pending` with the suppression timestamp intact and needs a fresh confirmation,
+   and if that link expires the daily purge restores the bare record. Erasure on request deletes the
+   row by hand (D1 console or `wrangler d1 execute`).
 
 Confirmation tokens expire after 7 days, and the email states that expiry in
 both absolute and relative form, computed from the same instant the row is written.
@@ -61,7 +67,7 @@ If the shell changes upstream, this port has to be updated by hand — nothing d
 | `pending`, emailed under 5 minutes ago | Nothing sent. |
 | `pending`, emailed longer ago | New token minted and sent; the previous link stops working. |
 | `confirmed` | Nothing sent. It is already where it needs to be. |
-| `unsubscribed` | Reset to `pending` and a fresh confirmation sent — resubscribing needs new consent. |
+| `unsubscribed` | Reset to `pending` (suppression timestamp kept) and a fresh confirmation sent — resubscribing needs new consent. |
 
 **Every one of those returns the same status and the same wording.** The endpoint is
 unauthenticated, so a response that varied by outcome would be an oracle for testing whether a given

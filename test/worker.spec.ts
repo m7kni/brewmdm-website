@@ -369,6 +369,54 @@ describe("duplicate signups", () => {
   });
 });
 
+describe("suppression record", () => {
+  async function unsubscribedAddress(): Promise<void> {
+    await signup("rob@example.com");
+    await confirmWith(tokenFromEmail(sentEmail(0), "confirm"));
+    await unsubscribeWith(tokenFromEmail(sentEmail(0), "unsubscribe"));
+  }
+
+  async function runScheduled(): Promise<void> {
+    await worker.scheduled?.(createScheduledController({ scheduledTime: Date.now() }), testEnv());
+  }
+
+  it("is not confirmed again by an unconfirmed re-signup, and keeps when it unsubscribed", async () => {
+    await unsubscribedAddress();
+    const unsubscribedAt = (await row("rob@example.com"))?.unsubscribed_at;
+
+    await signup("rob@example.com");
+
+    const rearmed = await row("rob@example.com");
+    expect(rearmed?.status).toBe("pending");
+    expect(rearmed?.unsubscribed_at).toBe(unsubscribedAt);
+  });
+
+  it("falls back to the bare suppression record when the fresh confirmation expires unused", async () => {
+    await unsubscribedAddress();
+    const unsubscribedAt = (await row("rob@example.com"))?.unsubscribed_at;
+    await signup("rob@example.com");
+    await bindings.DB.prepare("UPDATE subscribers SET confirmation_expires_at = ? WHERE email = ?")
+      .bind(new Date(Date.now() - 1000).toISOString(), "rob@example.com")
+      .run();
+
+    await runScheduled();
+
+    expect(await row("rob@example.com")).toEqual({
+      email: "rob@example.com",
+      status: "unsubscribed",
+      unsubscribed_at: unsubscribedAt,
+      created_at: null,
+      confirmed_at: null,
+      confirmation_token_hash: null,
+      confirmation_sent_at: null,
+      confirmation_expires_at: null,
+      unsubscribe_token_hash: null,
+      source: null,
+      consent_version: null,
+    });
+  });
+});
+
 describe("confirmation", () => {
   it("confirms once and records when", async () => {
     await signup("rob@example.com");
@@ -463,12 +511,35 @@ describe("unsubscribe", () => {
     expect(response.headers.get("Location")).toContain("/unsubscribed/");
   });
 
-  it("is idempotent, so a provider retry does not error", async () => {
+  it("keeps only the address and when it unsubscribed", async () => {
+    await signup("rob@example.com");
+    await confirmWith(tokenFromEmail(sentEmail(0), "confirm"));
+
+    await unsubscribeWith(tokenFromEmail(sentEmail(0), "unsubscribe"));
+
+    const subscriber = await row("rob@example.com");
+    expect(subscriber).toEqual({
+      email: "rob@example.com",
+      status: "unsubscribed",
+      unsubscribed_at: expect.any(String),
+      created_at: null,
+      confirmed_at: null,
+      confirmation_token_hash: null,
+      confirmation_sent_at: null,
+      confirmation_expires_at: null,
+      unsubscribe_token_hash: null,
+      source: null,
+      consent_version: null,
+    });
+  });
+
+  it("answers a retry of a used token with 400, because the token is gone with the rest", async () => {
     await signup("rob@example.com");
     const token = tokenFromEmail(sentEmail(0), "unsubscribe");
 
     expect((await unsubscribeWith(token)).status).toBe(200);
-    expect((await unsubscribeWith(token)).status).toBe(200);
+    expect((await unsubscribeWith(token)).status).toBe(400);
+    expect((await row("rob@example.com"))?.status).toBe("unsubscribed");
   });
 
   it("refuses an unknown token", async () => {
