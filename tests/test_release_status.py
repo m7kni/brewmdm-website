@@ -55,6 +55,10 @@ def release_copy(declaration: str) -> tuple[str, dict[str, str]]:
             or {".", ".."}.intersection(segments)
         ):
             raise ValueError(f"{key} must be a versioned HTTPS URL for {version}")
+        try:
+            _ = url.port  # urlsplit defers port validation until this property is read.
+        except ValueError as exc:
+            raise ValueError(f"{key} has an invalid HTTPS port") from exc
     if len(set(targets.values())) != len(LABELS):
         raise ValueError("qualified release needs distinct targets")
     return f"BrewMDM {version} is available for self-hosting.", {
@@ -141,6 +145,16 @@ BrewMDM v9.8.7 is available for self-hosting.
         self.assert_about_html(html, statement, links)
         with self.assertRaises(AssertionError):
             self.assert_about_html(html.replace("v9.8.7/bundle", "latest/bundle"), statement, links)
+        for port in ("not-a-port", "65536"):
+            with self.subTest(port=port), self.assertRaisesRegex(ValueError, "bundle.*port"):
+                release_copy((qualified + version + targets).replace(
+                    "release.example/v9.8.7/bundle", f"release.example:{port}/v9.8.7/bundle"
+                ))
+        ported_bundle = "https://release.example:8443/v9.8.7/bundle"
+        _, ported_links = release_copy((qualified + version + targets).replace(
+            "https://release.example/v9.8.7/bundle", ported_bundle
+        ))
+        self.assertEqual(ported_links["Public bundle"], ported_bundle)
         for name, declaration, error in (
             ("missing version", qualified + targets, "concrete version"),
             ("moving version", qualified + version.replace("v9.8.7", "latest") + targets, "concrete version"),
