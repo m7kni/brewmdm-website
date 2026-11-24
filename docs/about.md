@@ -44,9 +44,12 @@ it could. It is not a general-purpose device management suite: it does not manag
 profiles, disk encryption or operating-system updates, and it is intended to sit alongside whatever
 you already use for those rather than replace it.
 
-## Where it is up to
+## Self-host release status
 
-BrewMDM is pre-release. There is no download yet; this site is a launch page and a notification list.
+BrewMDM is pre-release. There is no public self-host download yet.
+
+## Follow the project
+
 The [public documentation](https://docs.brewmdm.app/) records how the project works as it develops.
 It will be open source and self-hostable when it ships. If you want to know the day that happens, the
 form on the [home page](/) sends exactly one email and nothing else.

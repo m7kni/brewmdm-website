@@ -145,6 +145,15 @@ just check          # fmt-check, lint, typecheck, build, test -- everything CI e
 `just gen` regenerates `worker-configuration.d.ts` (via `wrangler types`) and the Markdown twin
 (`worker/markdown.generated.ts`) after any change to `wrangler.toml` or a negotiated page's source.
 
+## Public self-host release status
+
+Keep the [release declaration](release-status.toml) at `prerelease` until the release owner has
+qualified the packaged distribution and verified its public destinations. Put installable-release
+copy and its versioned links in the self-host release status section of [About](docs/about.md).
+The offline check matches that section in both public representations to the declaration and
+checks the known prerelease notices. It does not classify free prose or check that URLs resolve,
+so review other copy for conflicting claims before publishing.
+
 ## Consent
 
 Analytics runs through Cloudflare Zaraz, and **Zaraz's own consent dialog is off** —
