@@ -27,6 +27,7 @@ hide:
 <h1 class="brew-title">Fleet-scale Homebrew management, open source.</h1>
 
 <p class="brew-lede">A control plane for the Homebrew installs across your Macs. Run it on your own infrastructure; nothing leaves it.</p>
+<p>BrewMDM is pre-release. There is no public self-host download yet.</p>
 
 <div class="brew-fleet">
 <div class="brew-fleet__head">
