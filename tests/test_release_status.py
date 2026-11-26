@@ -1,75 +1,29 @@
 """Offline checks for the declared public self-host release, not a prose classifier."""
 
 from html import unescape
+from pathlib import Path
 import json
+import os
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 import tomllib
 import unittest
-from urllib.parse import unquote, urlsplit
 
 import markdown
-from test_site_contract import build_site, read, text_content
+from test_site_contract import ROOT, build_site, read, text_content
+from check_release_copy import (  # noqa: E402
+    AVAILABILITY,
+    HEADING,
+    PRERELEASE,
+    check,
+    release_copy,
+    worker_markdown,
+)
 
 
-PRERELEASE = "BrewMDM is pre-release. There is no public self-host download yet."
-HEADING = "## Self-host release status"
-LABELS = {
-    "bundle": "Public bundle",
-    "platforms": "Supported platforms",
-    "sizing": "Sizing statement",
-    "provenance": "Image provenance",
-    "runbooks": "Operator runbooks",
-    "limitations": "Limitations",
-}
-
-
-def release_copy(declaration: str) -> tuple[str, dict[str, str]]:
-    """Return the statement and links required in the canonical About section."""
-    data = tomllib.loads(declaration)
-    status = data.get("status")
-    if status == "prerelease":
-        if data.keys() != {"status"}:
-            raise ValueError("prerelease must not declare a version or release targets")
-        return PRERELEASE, {}
-    if status != "qualified":
-        raise ValueError("status must be prerelease or qualified")
-    version = data.get("version")
-    if not isinstance(version, str) or not re.fullmatch(r"v?[0-9]+\.[0-9]+\.[0-9]+", version):
-        raise ValueError("qualified release needs a concrete version")
-    targets = data.get("targets")
-    if data.keys() != {"status", "version", "targets"} or not isinstance(targets, dict):
-        raise ValueError("qualified release needs version and targets only")
-    if targets.keys() != LABELS.keys():
-        raise ValueError("qualified release target keys must be: " + ", ".join(LABELS))
-    for key, target in targets.items():
-        if not isinstance(target, str) or re.search(r"[\s\x00-\x1f\x7f\\]", target):
-            raise ValueError(f"{key} must be a versioned HTTPS URL")
-        url = urlsplit(target)
-        segments = unquote(url.path).split("/")
-        if (
-            url.scheme != "https"
-            or not url.hostname
-            or url.username is not None
-            or url.query
-            or version not in url.path.split("/")
-            or {".", ".."}.intersection(segments)
-        ):
-            raise ValueError(f"{key} must be a versioned HTTPS URL for {version}")
-        try:
-            _ = url.port  # urlsplit defers port validation until this property is read.
-        except ValueError as exc:
-            raise ValueError(f"{key} has an invalid HTTPS port") from exc
-    if len(set(targets.values())) != len(LABELS):
-        raise ValueError("qualified release needs distinct targets")
-    return f"BrewMDM {version} is available for self-hosting.", {
-        label: targets[key] for key, label in LABELS.items()
-    }
-
-
-def worker_markdown() -> dict[str, str]:
-    # Check the committed response body, not a fresh render that could hide drift.
-    module = read("worker", "markdown.generated.ts")
-    return json.loads(module.split(" = ", 1)[1].removesuffix(",\n};\n") + "}")
 
 
 class ReleaseStatusTests(unittest.TestCase):
@@ -182,3 +136,69 @@ BrewMDM v9.8.7 is available for self-hosting.
         )
         self.assert_about_markdown(about, statement, links)
         self.assert_about_html(markdown.markdown(about, extensions=["toc"]), statement, links)
+
+
+class PageSelectionTests(unittest.TestCase):
+    """The gate checks exactly the pages the site config builds."""
+
+    def build_variant(self, tmp: Path, config_extra: str) -> Path:
+        for name in ("docs", "overrides"):
+            shutil.copytree(ROOT / name, tmp / name)
+        config = read("zensical.toml").replace('docs_dir = "docs"', 'docs_dir = "docs"\n' + config_extra, 1)
+        (tmp / "zensical.toml").write_text(config, encoding="utf-8")
+        subprocess.run(
+            [str(Path(sys.executable).parent / "zensical"), "build", "--clean", "-f", "zensical.toml"],
+            cwd=tmp,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return tmp / "site"
+
+    def test_about_excluded_by_the_site_config_fails_the_gate(self) -> None:
+        declaration = read("release-status.toml")
+        with tempfile.TemporaryDirectory() as tmp:
+            site = self.build_variant(Path(tmp), 'exclude_docs = "about.md"')
+            self.assertFalse((site / "about").exists(), "the config must really exclude About")
+            problems = check(site, declaration, worker_markdown())
+        self.assertTrue(any("does not build the About page" in p for p in problems), problems)
+
+    def test_availability_copy_on_any_built_page_other_than_about_fails(self) -> None:
+        declaration = read("release-status.toml")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site = self.build_variant(root, "")
+            extra = site / "extra" / "index.html"
+            extra.parent.mkdir()
+            extra.write_text(f"<html><body><p>BrewMDM v1.2.3 is {AVAILABILITY}.</p></body></html>", encoding="utf-8")
+            problems = check(site, declaration, worker_markdown())
+        self.assertTrue(any(p.startswith("/extra/ says") for p in problems), problems)
+
+    def test_the_committed_site_passes(self) -> None:
+        self.assertEqual(check(build_site(), read("release-status.toml"), worker_markdown()), [])
+
+
+class ColdEntryPointTests(unittest.TestCase):
+    def test_default_entry_point_makes_no_network_call(self) -> None:
+        """Run the script as invoked by `just release-copy` with every socket refused."""
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "sitecustomize.py").write_text(
+                "import socket\n"
+                "def refuse(*a, **k):\n"
+                "    raise OSError('network denied by the test')\n"
+                "socket.socket.connect = refuse\n"
+                "socket.socket.connect_ex = refuse\n"
+                "socket.getaddrinfo = refuse\n"
+                "socket.create_connection = refuse\n",
+                encoding="utf-8",
+            )
+            env = {**os.environ, "PYTHONPATH": tmp}
+            result = subprocess.run(
+                [sys.executable, str(ROOT / "scripts" / "check_release_copy.py")],
+                cwd=ROOT,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn("network denied", result.stderr)
