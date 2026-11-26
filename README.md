@@ -151,8 +151,11 @@ Keep the [release declaration](release-status.toml) at `prerelease` until the re
 qualified the packaged distribution and verified its public destinations. Put installable-release
 copy and its versioned links in the self-host release status section of [About](docs/about.md).
 The offline check matches that section in both public representations to the declaration and
-checks the known prerelease notices. It does not classify free prose or check that URLs resolve,
-so review other copy for conflicting claims before publishing.
+checks the known prerelease notices. `just release-copy` (part of `just check` and `just check-fast`)
+builds the site offline with the repository's own config and checks exactly the pages that build
+publishes: About must be one of them, and the availability sentence may appear only in its release
+section. It does not classify free prose or check that URLs resolve, so review other copy for
+conflicting claims before publishing.
 
 ## Consent
 

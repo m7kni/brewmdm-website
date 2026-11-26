@@ -1,75 +1,31 @@
 """Offline checks for the declared public self-host release, not a prose classifier."""
 
 from html import unescape
+from pathlib import Path
 import json
+import os
 import re
+import shutil
+import subprocess
+import sys
+import tempfile
 import tomllib
 import unittest
-from urllib.parse import unquote, urlsplit
 
 import markdown
-from test_site_contract import build_site, read, text_content
+from test_site_contract import ROOT, build_site, read, text_content
+import generate_markdown_module  # noqa: E402
+from check_release_copy import (  # noqa: E402
+    AVAILABILITY,
+    HEADING,
+    LABELS,
+    PRERELEASE,
+    check,
+    release_copy,
+    worker_markdown,
+)
 
 
-PRERELEASE = "BrewMDM is pre-release. There is no public self-host download yet."
-HEADING = "## Self-host release status"
-LABELS = {
-    "bundle": "Public bundle",
-    "platforms": "Supported platforms",
-    "sizing": "Sizing statement",
-    "provenance": "Image provenance",
-    "runbooks": "Operator runbooks",
-    "limitations": "Limitations",
-}
-
-
-def release_copy(declaration: str) -> tuple[str, dict[str, str]]:
-    """Return the statement and links required in the canonical About section."""
-    data = tomllib.loads(declaration)
-    status = data.get("status")
-    if status == "prerelease":
-        if data.keys() != {"status"}:
-            raise ValueError("prerelease must not declare a version or release targets")
-        return PRERELEASE, {}
-    if status != "qualified":
-        raise ValueError("status must be prerelease or qualified")
-    version = data.get("version")
-    if not isinstance(version, str) or not re.fullmatch(r"v?[0-9]+\.[0-9]+\.[0-9]+", version):
-        raise ValueError("qualified release needs a concrete version")
-    targets = data.get("targets")
-    if data.keys() != {"status", "version", "targets"} or not isinstance(targets, dict):
-        raise ValueError("qualified release needs version and targets only")
-    if targets.keys() != LABELS.keys():
-        raise ValueError("qualified release target keys must be: " + ", ".join(LABELS))
-    for key, target in targets.items():
-        if not isinstance(target, str) or re.search(r"[\s\x00-\x1f\x7f\\]", target):
-            raise ValueError(f"{key} must be a versioned HTTPS URL")
-        url = urlsplit(target)
-        segments = unquote(url.path).split("/")
-        if (
-            url.scheme != "https"
-            or not url.hostname
-            or url.username is not None
-            or url.query
-            or version not in url.path.split("/")
-            or {".", ".."}.intersection(segments)
-        ):
-            raise ValueError(f"{key} must be a versioned HTTPS URL for {version}")
-        try:
-            _ = url.port  # urlsplit defers port validation until this property is read.
-        except ValueError as exc:
-            raise ValueError(f"{key} has an invalid HTTPS port") from exc
-    if len(set(targets.values())) != len(LABELS):
-        raise ValueError("qualified release needs distinct targets")
-    return f"BrewMDM {version} is available for self-hosting.", {
-        label: targets[key] for key, label in LABELS.items()
-    }
-
-
-def worker_markdown() -> dict[str, str]:
-    # Check the committed response body, not a fresh render that could hide drift.
-    module = read("worker", "markdown.generated.ts")
-    return json.loads(module.split(" = ", 1)[1].removesuffix(",\n};\n") + "}")
 
 
 class ReleaseStatusTests(unittest.TestCase):
@@ -182,3 +138,266 @@ BrewMDM v9.8.7 is available for self-hosting.
         )
         self.assert_about_markdown(about, statement, links)
         self.assert_about_html(markdown.markdown(about, extensions=["toc"]), statement, links)
+
+
+class PageSelectionTests(unittest.TestCase):
+    """The gate checks exactly the pages the site config builds."""
+
+    def build_variant(self, tmp: Path, config_extra: str) -> Path:
+        for name in ("docs", "overrides"):
+            shutil.copytree(ROOT / name, tmp / name)
+        config = read("zensical.toml").replace('docs_dir = "docs"', 'docs_dir = "docs"\n' + config_extra, 1)
+        (tmp / "zensical.toml").write_text(config, encoding="utf-8")
+        subprocess.run(
+            [str(Path(sys.executable).parent / "zensical"), "build", "--clean", "-f", "zensical.toml"],
+            cwd=tmp,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return tmp / "site"
+
+    def test_about_excluded_by_the_site_config_fails_the_gate(self) -> None:
+        declaration = read("release-status.toml")
+        with tempfile.TemporaryDirectory() as tmp:
+            site = self.build_variant(Path(tmp), 'exclude_docs = "about.md"')
+            self.assertFalse((site / "about").exists(), "the config must really exclude About")
+            problems = check(site, declaration, worker_markdown())
+        self.assertTrue(any("does not build the About page" in p for p in problems), problems)
+
+    def test_availability_copy_on_any_built_page_other_than_about_fails(self) -> None:
+        declaration = read("release-status.toml")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            site = self.build_variant(root, "")
+            extra = site / "extra" / "index.html"
+            extra.parent.mkdir()
+            extra.write_text(f"<html><body><p>BrewMDM v1.2.3 is {AVAILABILITY}.</p></body></html>", encoding="utf-8")
+            problems = check(site, declaration, worker_markdown())
+        self.assertTrue(any(p.startswith("/extra/ says") for p in problems), problems)
+
+    def test_a_correct_qualified_release_passes_the_whole_gate(self) -> None:
+        version = "v9.8.7"
+        keys = list(LABELS)
+        body = "".join(f'{key} = "https://release.example/{version}/{key}"\n' for key in keys)
+        declaration = f'status = "qualified"\nversion = "{version}"\n[targets]\n{body}'
+        statement, links = release_copy(declaration)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("docs", "overrides"):
+                shutil.copytree(ROOT / name, root / name)
+            about = root / "docs" / "about.md"
+            source = about.read_text(encoding="utf-8")
+            section = "\n".join([statement, "", *(f"- [{label}]({url})" for label, url in links.items())])
+            self.assertIn(PRERELEASE, source)
+            about.write_text(source.replace(PRERELEASE, section, 1), encoding="utf-8")
+            shutil.copy(ROOT / "zensical.toml", root / "zensical.toml")
+            subprocess.run(
+                [str(Path(sys.executable).parent / "zensical"), "build", "--clean", "-f", "zensical.toml"],
+                cwd=root,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            site = root / "site"
+            self.assertIn(AVAILABILITY, (site / "search.json").read_text(encoding="utf-8"))
+            twin = dict(worker_markdown())
+            twin["/about/"] = generate_markdown_module.render("/about/", about)
+            self.assertEqual(check(site, declaration, twin), [])
+
+    def test_the_committed_site_passes(self) -> None:
+        self.assertEqual(check(build_site(), read("release-status.toml"), worker_markdown()), [])
+
+
+class ClaimScanTests(unittest.TestCase):
+    """The availability sentence is found however it is cased, spaced, escaped or placed."""
+
+    def scan(self, mutate) -> list[str]:
+        with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp) / "site"
+            shutil.copytree(build_site(), site)
+            twin = dict(worker_markdown())
+            mutate(site, twin)
+            return check(site, read("release-status.toml"), twin)
+
+    def append_html(self, name: str, fragment: str):
+        def mutate(site: Path, twin: dict[str, str]) -> None:
+            page = site / name
+            page.write_text(page.read_text(encoding="utf-8").replace("</body>", fragment + "</body>", 1), encoding="utf-8")
+
+        return mutate
+
+    def test_match_is_case_insensitive_and_survives_entities_and_whitespace(self) -> None:
+        for name, fragment in (
+            ("capitalised", "<p>Available for self-hosting: BrewMDM v1.2.3.</p>"),
+            ("shouting", "<p>AVAILABLE FOR SELF-HOSTING</p>"),
+            ("nbsp", "<p>available&nbsp;for&nbsp;self-hosting</p>"),
+            ("numeric nbsp", "<p>available&#160;for self-hosting</p>"),
+            ("split by newline", "<p>available\n  for\tself-hosting</p>"),
+        ):
+            with self.subTest(name=name):
+                problems = self.scan(self.append_html("index.html", fragment))
+                self.assertTrue(any(p.startswith("/ ") for p in problems), problems)
+
+    def test_head_metadata_is_scanned(self) -> None:
+        def mutate(site: Path, twin: dict[str, str]) -> None:
+            page = site / "contact" / "index.html"
+            markup = page.read_text(encoding="utf-8")
+            marker = '<meta name="description" content="'
+            self.assertIn(marker, markup)
+            page.write_text(markup.replace(marker, marker + "Available for self-hosting. ", 1), encoding="utf-8")
+
+        problems = self.scan(mutate)
+        self.assertTrue(any(p.startswith("/contact/ ") for p in problems), problems)
+
+    def test_every_published_text_output_is_scanned(self) -> None:
+        for name in ("llms.txt", "feed.xml", "manifest.json", "notes.md"):
+            with self.subTest(name=name):
+
+                def mutate(site: Path, twin: dict[str, str], name: str = name) -> None:
+                    (site / name).write_text("BrewMDM is Available for self-hosting.\n", encoding="utf-8")
+
+                problems = self.scan(mutate)
+                self.assertTrue(any(p.startswith(f"/{name} ") for p in problems), problems)
+
+    def test_markdown_twin_is_scanned_case_insensitively(self) -> None:
+        def mutate(site: Path, twin: dict[str, str]) -> None:
+            twin["/contact/"] += "\nAVAILABLE FOR SELF-HOSTING\n"
+
+        problems = self.scan(mutate)
+        self.assertTrue(any("Markdown twin /contact/" in p for p in problems), problems)
+
+    def test_look_alike_and_invisible_characters_are_normalised(self) -> None:
+        for name, phrase in (
+            ("non-breaking hyphen", "available for self\N{NON-BREAKING HYPHEN}hosting"),
+            ("en dash", "available for self\N{EN DASH}hosting"),
+            ("soft hyphen", "available for self\N{SOFT HYPHEN}-hosting"),
+            ("zero width", "avail\N{ZERO WIDTH SPACE}able for self-host\N{WORD JOINER}ing"),
+            ("fullwidth", "\N{FULLWIDTH LATIN SMALL LETTER A}vailable for self-hosting"),
+        ):
+            with self.subTest(name=name):
+                problems = self.scan(self.append_html("index.html", f"<p>{phrase}</p>"))
+                self.assertTrue(any(p.startswith("/ ") for p in problems), problems)
+
+    def test_every_attribute_value_is_scanned_whatever_its_name_or_quoting(self) -> None:
+        for name, fragment in (
+            ("placeholder", '<input placeholder="Available for self-hosting">'),
+            ("single quoted", "<img alt='Available for self-hosting'>"),
+            ("unquoted", "<p data-x=available&nbsp;for&nbsp;self-hosting>x</p>"),
+            ("comment", "<!-- Available for self-hosting -->"),
+        ):
+            with self.subTest(name=name):
+                problems = self.scan(self.append_html("index.html", fragment))
+                self.assertTrue(any(p.startswith("/ ") for p in problems), problems)
+
+    def test_non_utf8_text_outputs_are_decoded_not_skipped(self) -> None:
+        phrase = "Available for self-hosting"
+        for name, payload in (
+            ("utf16.txt", ("\N{ZERO WIDTH NO-BREAK SPACE}" + phrase).encode("utf-16")),
+            ("latin1.txt", ("caf\N{LATIN SMALL LETTER E WITH ACUTE} " + phrase).encode("latin-1")),
+        ):
+            with self.subTest(name=name):
+
+                def mutate(site: Path, twin: dict[str, str], name: str = name, payload: bytes = payload) -> None:
+                    (site / name).write_bytes(payload)
+
+                problems = self.scan(mutate)
+                self.assertTrue(any(p.startswith(f"/{name} ") for p in problems), problems)
+
+    def test_search_index_allows_only_the_about_release_section(self) -> None:
+        def mutate(site: Path, twin: dict[str, str]) -> None:
+            index = json.loads((site / "search.json").read_text(encoding="utf-8"))
+            index["items"][0]["text"] += " Available for self-hosting"
+            (site / "search.json").write_text(json.dumps(index), encoding="utf-8")
+
+        problems = self.scan(mutate)
+        self.assertTrue(any(p.startswith("/search.json ") for p in problems), problems)
+
+    def test_idna_hosts_count_as_one_target(self) -> None:
+        keys = list(LABELS)
+        targets = {key: f"https://release.example/v9.8.7/{key}" for key in keys}
+        targets["bundle"] = "https://b\N{LATIN SMALL LETTER U WITH DIAERESIS}cher.example/v9.8.7/bundle"
+        targets["platforms"] = "https://xn--bcher-kva.example/v9.8.7/bundle"
+        body = "".join(f'{key} = "{url}"\n' for key, url in targets.items())
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            release_copy(f'status = "qualified"\nversion = "v9.8.7"\n[targets]\n{body}')
+
+    def test_distinct_targets_are_counted_after_normalisation(self) -> None:
+        keys = list(LABELS)
+        base = "https://release.example/v9.8.7/bundle"
+        for name, variant in (
+            ("fragment", base + "#other"),
+            ("trailing slash", base + "/"),
+            ("host case", "https://Release.Example/v9.8.7/bundle"),
+            ("default port", "https://release.example:443/v9.8.7/bundle"),
+            ("trailing dot", "https://release.example./v9.8.7/bundle"),
+            ("double slash", "https://release.example/v9.8.7//bundle"),
+            ("percent-encoded unreserved", "https://release.example/v9.8.7/%62undle"),
+        ):
+            targets = {key: f"https://release.example/v9.8.7/{key}" for key in keys}
+            targets["bundle"] = base
+            targets["platforms"] = variant
+            body = "".join(f'{key} = "{url}"\n' for key, url in targets.items())
+            declaration = f'status = "qualified"\nversion = "v9.8.7"\n[targets]\n{body}'
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "distinct"):
+                release_copy(declaration)
+
+
+class ConcurrentRunTests(unittest.TestCase):
+    def test_three_runs_at_once_all_pass(self) -> None:
+        command = [sys.executable, str(ROOT / "scripts" / "check_release_copy.py")]
+        runs = [
+            subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            for _ in range(3)
+        ]
+        for run in runs:
+            _, err = run.communicate()
+            self.assertEqual(run.returncode, 0, err)
+
+
+class ColdEntryPointTests(unittest.TestCase):
+    def test_real_entry_point_makes_no_network_call(self) -> None:
+        """Run `uv run --frozen --offline` on the script with sockets and network commands refused.
+
+        Every refusal is logged to a file, so a caller that swallows the error still fails the test.
+        This covers Python-level sockets in the script, its children and uv's Python; the bwrap
+        --unshare-net run in the pull request covers the kernel level. os.system and os.exec* are
+        not guarded here, so that run is the proof for them.
+        """
+        uv = shutil.which("uv")
+        self.assertIsNotNone(uv, "uv is required")
+        with tempfile.TemporaryDirectory() as tmp:
+            refusals = Path(tmp, "refusals.log")
+            Path(tmp, "sitecustomize.py").write_text(
+                "import os, socket, subprocess\n"
+                "LOG = os.environ['NETWORK_REFUSAL_LOG']\n"
+                "def refuse(what):\n"
+                "    def deny(*a, **k):\n"
+                "        open(LOG, 'a').write(what + '\\n')\n"
+                "        raise OSError('network denied by the test')\n"
+                "    return deny\n"
+                "for name in ('connect', 'connect_ex', 'sendto'):\n"
+                "    setattr(socket.socket, name, refuse('socket.' + name))\n"
+                "for name in ('getaddrinfo', 'gethostbyname', 'create_connection'):\n"
+                "    setattr(socket, name, refuse('socket.' + name))\n"
+                "ALLOWED = {'zensical', 'python', 'python3', 'python3.15'}\n"
+                "_init = subprocess.Popen.__init__\n"
+                "def guarded(self, args, *a, **k):\n"
+                "    argv = [args] if isinstance(args, (str, bytes, os.PathLike)) else list(args)\n"
+                "    if os.path.basename(os.fsdecode(argv[0])) not in ALLOWED:\n"
+                "        refuse('subprocess ' + os.fsdecode(argv[0]))()\n"
+                "    _init(self, args, *a, **k)\n"
+                "subprocess.Popen.__init__ = guarded\n",
+                encoding="utf-8",
+            )
+            env = {**os.environ, "PYTHONPATH": tmp, "NETWORK_REFUSAL_LOG": str(refusals)}
+            result = subprocess.run(
+                [uv, "run", "--frozen", "--offline", "python3", "scripts/check_release_copy.py"],
+                cwd=ROOT,
+                env=env,
+                capture_output=True,
+                text=True,
+            )
+            log = refusals.read_text(encoding="utf-8") if refusals.exists() else ""
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(log, "", "the entry point attempted network access")

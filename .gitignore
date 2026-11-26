@@ -236,3 +236,6 @@ docs/superpowers/
 
 # loop-pi (pi-subagents writes .pi/subagents/)
 .pi/
+
+# release-copy gate scratch (removed on exit; left only by a killed run)
+.release-copy-*

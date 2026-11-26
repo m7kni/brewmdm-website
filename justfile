@@ -44,6 +44,12 @@ lint:
 typecheck:
     npm run typecheck
 
+# gate self-host availability copy on release-status.toml; builds offline, makes no network call
+[group('check')]
+[no-exit-message]
+release-copy:
+    uv run --frozen --offline python3 scripts/check_release_copy.py
+
 # run the Worker test suite (vitest, against real D1) and the Python site-contract suite
 [group('check')]
 [no-exit-message]
@@ -65,12 +71,12 @@ build: site
 
 # the full PR gate -- exactly what CI enforces, in CI's own step order
 [group('check')]
-check: fmt-check lint typecheck build test
+check: fmt-check lint typecheck build release-copy test
 
-# the fast local tier the pre-push hook runs: format, lint, typecheck and tests, no site build or Worker dry-run
+# the fast local tier the pre-push hook runs: format, lint, typecheck, the release-copy gate (an offline site build) and tests, no Worker dry-run
 [group('check')]
 [no-exit-message]
-check-fast: fmt-check lint typecheck test
+check-fast: fmt-check lint typecheck release-copy test
 
 # regenerate committed generated files: the Markdown twin and Worker environment types
 [group('gen')]
