@@ -73,7 +73,7 @@ build: site
 [group('check')]
 check: fmt-check lint typecheck build release-copy test
 
-# the fast local tier the pre-push hook runs: format, lint, typecheck and tests, no site build or Worker dry-run
+# the fast local tier the pre-push hook runs: format, lint, typecheck, the release-copy gate (an offline site build) and tests, no Worker dry-run
 [group('check')]
 [no-exit-message]
 check-fast: fmt-check lint typecheck release-copy test

@@ -17,6 +17,7 @@ from test_site_contract import ROOT, build_site, read, text_content
 from check_release_copy import (  # noqa: E402
     AVAILABILITY,
     HEADING,
+    LABELS,
     PRERELEASE,
     check,
     release_copy,
@@ -178,27 +179,126 @@ class PageSelectionTests(unittest.TestCase):
         self.assertEqual(check(build_site(), read("release-status.toml"), worker_markdown()), [])
 
 
-class ColdEntryPointTests(unittest.TestCase):
-    def test_default_entry_point_makes_no_network_call(self) -> None:
-        """Run the script as invoked by `just release-copy` with every socket refused."""
+class ClaimScanTests(unittest.TestCase):
+    """The availability sentence is found however it is cased, spaced, escaped or placed."""
+
+    def scan(self, mutate) -> list[str]:
         with tempfile.TemporaryDirectory() as tmp:
+            site = Path(tmp) / "site"
+            shutil.copytree(build_site(), site)
+            twin = dict(worker_markdown())
+            mutate(site, twin)
+            return check(site, read("release-status.toml"), twin)
+
+    def append_html(self, name: str, fragment: str):
+        def mutate(site: Path, twin: dict[str, str]) -> None:
+            page = site / name
+            page.write_text(page.read_text(encoding="utf-8").replace("</body>", fragment + "</body>", 1), encoding="utf-8")
+
+        return mutate
+
+    def test_match_is_case_insensitive_and_survives_entities_and_whitespace(self) -> None:
+        for name, fragment in (
+            ("capitalised", "<p>Available for self-hosting: BrewMDM v1.2.3.</p>"),
+            ("shouting", "<p>AVAILABLE FOR SELF-HOSTING</p>"),
+            ("nbsp", "<p>available&nbsp;for&nbsp;self-hosting</p>"),
+            ("numeric nbsp", "<p>available&#160;for self-hosting</p>"),
+            ("split by newline", "<p>available\n  for\tself-hosting</p>"),
+        ):
+            with self.subTest(name=name):
+                problems = self.scan(self.append_html("index.html", fragment))
+                self.assertTrue(any(p.startswith("/ ") for p in problems), problems)
+
+    def test_head_metadata_is_scanned(self) -> None:
+        def mutate(site: Path, twin: dict[str, str]) -> None:
+            page = site / "contact" / "index.html"
+            markup = page.read_text(encoding="utf-8")
+            marker = '<meta name="description" content="'
+            self.assertIn(marker, markup)
+            page.write_text(markup.replace(marker, marker + "Available for self-hosting. ", 1), encoding="utf-8")
+
+        problems = self.scan(mutate)
+        self.assertTrue(any(p.startswith("/contact/ ") for p in problems), problems)
+
+    def test_every_published_text_output_is_scanned(self) -> None:
+        for name in ("llms.txt", "feed.xml", "manifest.json", "notes.md"):
+            with self.subTest(name=name):
+
+                def mutate(site: Path, twin: dict[str, str], name: str = name) -> None:
+                    (site / name).write_text("BrewMDM is Available for self-hosting.\n", encoding="utf-8")
+
+                problems = self.scan(mutate)
+                self.assertTrue(any(p.startswith(f"/{name} ") for p in problems), problems)
+
+    def test_markdown_twin_is_scanned_case_insensitively(self) -> None:
+        def mutate(site: Path, twin: dict[str, str]) -> None:
+            twin["/contact/"] += "\nAVAILABLE FOR SELF-HOSTING\n"
+
+        problems = self.scan(mutate)
+        self.assertTrue(any("Markdown twin /contact/" in p for p in problems), problems)
+
+    def test_distinct_targets_are_counted_after_normalisation(self) -> None:
+        keys = list(LABELS)
+        base = "https://release.example/v9.8.7/bundle"
+        for name, variant in (
+            ("fragment", base + "#other"),
+            ("trailing slash", base + "/"),
+            ("host case", "https://Release.Example/v9.8.7/bundle"),
+            ("default port", "https://release.example:443/v9.8.7/bundle"),
+            ("trailing dot", "https://release.example./v9.8.7/bundle"),
+            ("double slash", "https://release.example/v9.8.7//bundle"),
+        ):
+            targets = {key: f"https://release.example/v9.8.7/{key}" for key in keys}
+            targets["bundle"] = base
+            targets["platforms"] = variant
+            body = "".join(f'{key} = "{url}"\n' for key, url in targets.items())
+            declaration = f'status = "qualified"\nversion = "v9.8.7"\n[targets]\n{body}'
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "distinct"):
+                release_copy(declaration)
+
+
+class ColdEntryPointTests(unittest.TestCase):
+    def test_real_entry_point_makes_no_network_call(self) -> None:
+        """Run `uv run --frozen --offline` on the script with sockets and network commands refused.
+
+        Every refusal is logged to a file, so a caller that swallows the error still fails the test.
+        This covers Python-level sockets in the script, its children and uv's Python; the bwrap
+        --unshare-net run in the pull request covers the kernel level.
+        """
+        uv = shutil.which("uv")
+        self.assertIsNotNone(uv, "uv is required")
+        with tempfile.TemporaryDirectory() as tmp:
+            refusals = Path(tmp, "refusals.log")
             Path(tmp, "sitecustomize.py").write_text(
-                "import socket\n"
-                "def refuse(*a, **k):\n"
-                "    raise OSError('network denied by the test')\n"
-                "socket.socket.connect = refuse\n"
-                "socket.socket.connect_ex = refuse\n"
-                "socket.getaddrinfo = refuse\n"
-                "socket.create_connection = refuse\n",
+                "import os, socket, subprocess\n"
+                "LOG = os.environ['NETWORK_REFUSAL_LOG']\n"
+                "def refuse(what):\n"
+                "    def deny(*a, **k):\n"
+                "        open(LOG, 'a').write(what + '\\n')\n"
+                "        raise OSError('network denied by the test')\n"
+                "    return deny\n"
+                "for name in ('connect', 'connect_ex', 'sendto'):\n"
+                "    setattr(socket.socket, name, refuse('socket.' + name))\n"
+                "for name in ('getaddrinfo', 'gethostbyname', 'create_connection'):\n"
+                "    setattr(socket, name, refuse('socket.' + name))\n"
+                "ALLOWED = {'zensical', 'python', 'python3', 'python3.15'}\n"
+                "_init = subprocess.Popen.__init__\n"
+                "def guarded(self, args, *a, **k):\n"
+                "    argv = [args] if isinstance(args, (str, bytes, os.PathLike)) else list(args)\n"
+                "    if os.path.basename(os.fsdecode(argv[0])) not in ALLOWED:\n"
+                "        refuse('subprocess ' + os.fsdecode(argv[0]))()\n"
+                "    _init(self, args, *a, **k)\n"
+                "subprocess.Popen.__init__ = guarded\n",
                 encoding="utf-8",
             )
-            env = {**os.environ, "PYTHONPATH": tmp}
+            env = {**os.environ, "PYTHONPATH": tmp, "NETWORK_REFUSAL_LOG": str(refusals)}
             result = subprocess.run(
-                [sys.executable, str(ROOT / "scripts" / "check_release_copy.py")],
+                [uv, "run", "--frozen", "--offline", "python3", "scripts/check_release_copy.py"],
                 cwd=ROOT,
                 env=env,
                 capture_output=True,
                 text=True,
             )
+            log = refusals.read_text(encoding="utf-8") if refusals.exists() else ""
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertNotIn("network denied", result.stderr)
+        self.assertEqual(log, "", "the entry point attempted network access")

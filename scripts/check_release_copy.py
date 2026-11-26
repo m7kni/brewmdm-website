@@ -39,6 +39,31 @@ LABELS = {
 # The one phrase a qualified release uses to say the release exists. It may appear
 # once, in About's release section, and only when the declaration is qualified.
 AVAILABILITY = "available for self-hosting"
+CLAIM = re.compile(r"available for self-hosting")
+
+
+def normalise(text: str) -> str:
+    """Unescape entities, fold every run of whitespace (a no-break space too) and case."""
+    return re.sub(r"\s+", " ", unescape(text)).casefold()
+
+
+def claims(text: str) -> int:
+    return len(CLAIM.findall(normalise(text)))
+
+
+def html_view(markup: str) -> str:
+    """All text a reader, crawler or link preview can get from a page: the head's metadata
+    attribute values, script and style bodies and the visible text, tags removed."""
+    attributes = " ".join(re.findall(r'\s(?:content|title|alt|aria-label|value)="([^"]*)"', markup))
+    return re.sub(r"<[^>]+>", " ", markup) + " " + attributes
+
+
+def normalised_target(url: str) -> str:
+    parts = urlsplit(url)
+    host = (parts.hostname or "").lower().rstrip(".")
+    port = "" if parts.port in (None, 443) else f":{parts.port}"
+    path = re.sub(r"/+", "/", parts.path).rstrip("/")
+    return f"{parts.scheme.lower()}://{host}{port}{path}"
 
 
 def release_copy(declaration: str) -> tuple[str, dict[str, str]]:
@@ -77,7 +102,7 @@ def release_copy(declaration: str) -> tuple[str, dict[str, str]]:
             _ = url.port  # urlsplit defers port validation until this property is read.
         except ValueError as exc:
             raise ValueError(f"{key} has an invalid HTTPS port") from exc
-    if len(set(targets.values())) != len(LABELS):
+    if len({normalised_target(target) for target in targets.values()}) != len(LABELS):
         raise ValueError("qualified release needs distinct targets")
     return f"BrewMDM {version} is {AVAILABILITY}.", {
         label: targets[key] for key, label in LABELS.items()
@@ -104,6 +129,11 @@ def about_markdown_problems(page: str, statement: str, links: dict[str, str]) ->
     if sorted(link_list.splitlines()) != sorted(f"- [{label}]({url})" for label, url in links.items()):
         problems.append("Markdown About links differ from the declared targets")
     return problems
+
+
+def about_html_section(page: str) -> str | None:
+    section = re.search(r'<h2 id="self-host-release-status">.*?</h2>(.*?)<h2\b', page, re.DOTALL)
+    return section.group(1) if section else None
 
 
 def about_html_problems(page: str, statement: str, links: dict[str, str]) -> list[str]:
@@ -136,6 +166,19 @@ def site_pages(site: Path) -> dict[str, Path]:
     return pages
 
 
+def site_text_outputs(site: Path) -> dict[str, str]:
+    """Every published file that is not HTML and decodes as text (llms.txt, XML, JSON, ...)."""
+    outputs = {}
+    for path in sorted(site.rglob("*")):
+        if not path.is_file() or path.suffix == ".html":
+            continue
+        try:
+            outputs["/" + path.relative_to(site).as_posix()] = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+    return outputs
+
+
 def check(site: Path, declaration: str, worker_markdown: dict[str, str]) -> list[str]:
     """Return every way the built site and Markdown twin disagree with the declaration."""
     try:
@@ -144,26 +187,37 @@ def check(site: Path, declaration: str, worker_markdown: dict[str, str]) -> list
         return [f"release-status.toml: {exc}"]
     pages = site_pages(site)
     problems: list[str] = []
+    qualified = statement != PRERELEASE
     about = pages.get("/about/")
+    section_claims = 0
     if about is None:
         problems.append("the site config does not build the About page that carries the release status")
     else:
-        problems += about_html_problems(about.read_text(encoding="utf-8"), statement, links)
+        about_markup = about.read_text(encoding="utf-8")
+        problems += about_html_problems(about_markup, statement, links)
+        section_claims = claims(html_view(about_html_section(about_markup) or ""))
     twin = worker_markdown.get("/about/")
+    twin_section_claims = 0
     if twin is None:
         problems.append("the Markdown twin has no About page")
     else:
         problems += about_markdown_problems(twin, statement, links)
-    qualified = statement != PRERELEASE
+        _, heading, rest = twin.partition(f"\n{HEADING}\n")
+        twin_section_claims = claims(rest.split("\n## ", 1)[0]) if heading else 0
+    # The sentence is allowed once, inside About's release section, and only when qualified.
+    expected_in_section = 1 if qualified else 0
     for path, html in pages.items():
-        claims = text_content(html.read_text(encoding="utf-8")).count(AVAILABILITY)
-        allowed = 1 if qualified and path == "/about/" else 0
-        if claims != allowed:
-            problems.append(f"{path} says {AVAILABILITY!r} {claims} time(s), the declaration allows {allowed}")
-    if not qualified:
-        for path, page in worker_markdown.items():
-            if AVAILABILITY in page:
-                problems.append(f"Markdown twin {path} says {AVAILABILITY!r} while the release is prerelease")
+        found = claims(html_view(html.read_text(encoding="utf-8")))
+        inside = section_claims if path == "/about/" else 0
+        if found - inside != 0 or (path == "/about/" and inside != expected_in_section):
+            problems.append(f"{path} says {AVAILABILITY!r} outside the one place the declaration allows")
+    for path, text in site_text_outputs(site).items():
+        if claims(text):
+            problems.append(f"{path} says {AVAILABILITY!r}; only About's release section may")
+    for path, page in worker_markdown.items():
+        inside = twin_section_claims if path == "/about/" else 0
+        if claims(page) - inside != 0:
+            problems.append(f"Markdown twin {path} says {AVAILABILITY!r} outside About's release section")
     return problems
 
 
@@ -189,8 +243,10 @@ def build_into(output: Path) -> None:
     if count != 1:
         raise SystemExit('zensical.toml must set site_dir = "site" exactly once')
     # Written beside the real config so its relative docs_dir and custom_dir still resolve.
-    scratch = ROOT / ".release-copy-zensical.toml"
-    scratch.write_text(redirected, encoding="utf-8")
+    handle, name = tempfile.mkstemp(prefix=".release-copy-", suffix=".toml", dir=ROOT)
+    scratch = Path(name)
+    with open(handle, "w", encoding="utf-8") as out:
+        out.write(redirected)
     try:
         subprocess.run(
             [zensical(), "build", "--clean", "-f", str(scratch)],
