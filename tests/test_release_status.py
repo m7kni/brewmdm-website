@@ -14,6 +14,7 @@ import unittest
 
 import markdown
 from test_site_contract import ROOT, build_site, read, text_content
+import generate_markdown_module  # noqa: E402
 from check_release_copy import (  # noqa: E402
     AVAILABILITY,
     HEADING,
@@ -175,6 +176,35 @@ class PageSelectionTests(unittest.TestCase):
             problems = check(site, declaration, worker_markdown())
         self.assertTrue(any(p.startswith("/extra/ says") for p in problems), problems)
 
+    def test_a_correct_qualified_release_passes_the_whole_gate(self) -> None:
+        version = "v9.8.7"
+        keys = list(LABELS)
+        body = "".join(f'{key} = "https://release.example/{version}/{key}"\n' for key in keys)
+        declaration = f'status = "qualified"\nversion = "{version}"\n[targets]\n{body}'
+        statement, links = release_copy(declaration)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for name in ("docs", "overrides"):
+                shutil.copytree(ROOT / name, root / name)
+            about = root / "docs" / "about.md"
+            source = about.read_text(encoding="utf-8")
+            section = "\n".join([statement, "", *(f"- [{label}]({url})" for label, url in links.items())])
+            self.assertIn(PRERELEASE, source)
+            about.write_text(source.replace(PRERELEASE, section, 1), encoding="utf-8")
+            shutil.copy(ROOT / "zensical.toml", root / "zensical.toml")
+            subprocess.run(
+                [str(Path(sys.executable).parent / "zensical"), "build", "--clean", "-f", "zensical.toml"],
+                cwd=root,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            site = root / "site"
+            self.assertIn(AVAILABILITY, (site / "search.json").read_text(encoding="utf-8"))
+            twin = dict(worker_markdown())
+            twin["/about/"] = generate_markdown_module.render("/about/", about)
+            self.assertEqual(check(site, declaration, twin), [])
+
     def test_the_committed_site_passes(self) -> None:
         self.assertEqual(check(build_site(), read("release-status.toml"), worker_markdown()), [])
 
@@ -237,6 +267,61 @@ class ClaimScanTests(unittest.TestCase):
         problems = self.scan(mutate)
         self.assertTrue(any("Markdown twin /contact/" in p for p in problems), problems)
 
+    def test_look_alike_and_invisible_characters_are_normalised(self) -> None:
+        for name, phrase in (
+            ("non-breaking hyphen", "available for self\N{NON-BREAKING HYPHEN}hosting"),
+            ("en dash", "available for self\N{EN DASH}hosting"),
+            ("soft hyphen", "available for self\N{SOFT HYPHEN}-hosting"),
+            ("zero width", "avail\N{ZERO WIDTH SPACE}able for self-host\N{WORD JOINER}ing"),
+            ("fullwidth", "\N{FULLWIDTH LATIN SMALL LETTER A}vailable for self-hosting"),
+        ):
+            with self.subTest(name=name):
+                problems = self.scan(self.append_html("index.html", f"<p>{phrase}</p>"))
+                self.assertTrue(any(p.startswith("/ ") for p in problems), problems)
+
+    def test_every_attribute_value_is_scanned_whatever_its_name_or_quoting(self) -> None:
+        for name, fragment in (
+            ("placeholder", '<input placeholder="Available for self-hosting">'),
+            ("single quoted", "<img alt='Available for self-hosting'>"),
+            ("unquoted", "<p data-x=available&nbsp;for&nbsp;self-hosting>x</p>"),
+            ("comment", "<!-- Available for self-hosting -->"),
+        ):
+            with self.subTest(name=name):
+                problems = self.scan(self.append_html("index.html", fragment))
+                self.assertTrue(any(p.startswith("/ ") for p in problems), problems)
+
+    def test_non_utf8_text_outputs_are_decoded_not_skipped(self) -> None:
+        phrase = "Available for self-hosting"
+        for name, payload in (
+            ("utf16.txt", ("\N{ZERO WIDTH NO-BREAK SPACE}" + phrase).encode("utf-16")),
+            ("latin1.txt", ("caf\N{LATIN SMALL LETTER E WITH ACUTE} " + phrase).encode("latin-1")),
+        ):
+            with self.subTest(name=name):
+
+                def mutate(site: Path, twin: dict[str, str], name: str = name, payload: bytes = payload) -> None:
+                    (site / name).write_bytes(payload)
+
+                problems = self.scan(mutate)
+                self.assertTrue(any(p.startswith(f"/{name} ") for p in problems), problems)
+
+    def test_search_index_allows_only_the_about_release_section(self) -> None:
+        def mutate(site: Path, twin: dict[str, str]) -> None:
+            index = json.loads((site / "search.json").read_text(encoding="utf-8"))
+            index["items"][0]["text"] += " Available for self-hosting"
+            (site / "search.json").write_text(json.dumps(index), encoding="utf-8")
+
+        problems = self.scan(mutate)
+        self.assertTrue(any(p.startswith("/search.json ") for p in problems), problems)
+
+    def test_idna_hosts_count_as_one_target(self) -> None:
+        keys = list(LABELS)
+        targets = {key: f"https://release.example/v9.8.7/{key}" for key in keys}
+        targets["bundle"] = "https://b\N{LATIN SMALL LETTER U WITH DIAERESIS}cher.example/v9.8.7/bundle"
+        targets["platforms"] = "https://xn--bcher-kva.example/v9.8.7/bundle"
+        body = "".join(f'{key} = "{url}"\n' for key, url in targets.items())
+        with self.assertRaisesRegex(ValueError, "distinct"):
+            release_copy(f'status = "qualified"\nversion = "v9.8.7"\n[targets]\n{body}')
+
     def test_distinct_targets_are_counted_after_normalisation(self) -> None:
         keys = list(LABELS)
         base = "https://release.example/v9.8.7/bundle"
@@ -247,6 +332,7 @@ class ClaimScanTests(unittest.TestCase):
             ("default port", "https://release.example:443/v9.8.7/bundle"),
             ("trailing dot", "https://release.example./v9.8.7/bundle"),
             ("double slash", "https://release.example/v9.8.7//bundle"),
+            ("percent-encoded unreserved", "https://release.example/v9.8.7/%62undle"),
         ):
             targets = {key: f"https://release.example/v9.8.7/{key}" for key in keys}
             targets["bundle"] = base
@@ -257,13 +343,26 @@ class ClaimScanTests(unittest.TestCase):
                 release_copy(declaration)
 
 
+class ConcurrentRunTests(unittest.TestCase):
+    def test_three_runs_at_once_all_pass(self) -> None:
+        command = [sys.executable, str(ROOT / "scripts" / "check_release_copy.py")]
+        runs = [
+            subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            for _ in range(3)
+        ]
+        for run in runs:
+            _, err = run.communicate()
+            self.assertEqual(run.returncode, 0, err)
+
+
 class ColdEntryPointTests(unittest.TestCase):
     def test_real_entry_point_makes_no_network_call(self) -> None:
         """Run `uv run --frozen --offline` on the script with sockets and network commands refused.
 
         Every refusal is logged to a file, so a caller that swallows the error still fails the test.
         This covers Python-level sockets in the script, its children and uv's Python; the bwrap
-        --unshare-net run in the pull request covers the kernel level.
+        --unshare-net run in the pull request covers the kernel level. os.system and os.exec* are
+        not guarded here, so that run is the proof for them.
         """
         uv = shutil.which("uv")
         self.assertIsNotNone(uv, "uv is required")

@@ -14,6 +14,9 @@ Zensical already in the repository environment.
 from __future__ import annotations
 
 from html import unescape
+import codecs
+import fcntl
+import unicodedata
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import json
@@ -42,9 +45,22 @@ AVAILABILITY = "available for self-hosting"
 CLAIM = re.compile(r"available for self-hosting")
 
 
+# A tag, with quoted attribute values allowed to contain ">".
+TAG = re.compile(r"<(?:\"[^\"]*\"|'[^']*'|[^>\"'])*>")
+# Every attribute value, whatever the name or quoting.
+ATTRIBUTE = re.compile(r"[^\s=\"'/>]+\s*=\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\"'>]+))")
+
+
 def normalise(text: str) -> str:
-    """Unescape entities, fold every run of whitespace (a no-break space too) and case."""
-    return re.sub(r"\s+", " ", unescape(text)).casefold()
+    """Unescape entities, apply NFKC, drop invisible format characters (soft hyphen, zero-width
+    characters, bidi controls), map every dash variant to "-", fold whitespace and case."""
+    text = unicodedata.normalize("NFKC", unescape(text))
+    text = "".join(
+        "-" if unicodedata.category(ch) == "Pd" or ch == "\N{MINUS SIGN}" else ch
+        for ch in text
+        if unicodedata.category(ch) != "Cf"
+    )
+    return re.sub(r"\s+", " ", text).casefold()
 
 
 def claims(text: str) -> int:
@@ -54,15 +70,36 @@ def claims(text: str) -> int:
 def html_view(markup: str) -> str:
     """All text a reader, crawler or link preview can get from a page: the head's metadata
     attribute values, script and style bodies and the visible text, tags removed."""
-    attributes = " ".join(re.findall(r'\s(?:content|title|alt|aria-label|value)="([^"]*)"', markup))
-    return re.sub(r"<[^>]+>", " ", markup) + " " + attributes
+    markup = re.sub(r"<!--(.*?)-->", r" \1 ", markup, flags=re.DOTALL)
+    values = []
+    for tag in TAG.finditer(markup):
+        for match in ATTRIBUTE.finditer(tag.group(0)):
+            values.append(next(group for group in match.groups() if group is not None))
+    return TAG.sub(" ", markup) + " " + " ".join(values)
+
+
+UNRESERVED = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+
+
+def normalise_percent(path: str) -> str:
+    """Decode percent-escaped unreserved characters and upper-case the hex of the rest."""
+
+    def fix(match: re.Match[str]) -> str:
+        char = chr(int(match.group(1), 16))
+        return char if char in UNRESERVED else "%" + match.group(1).upper()
+
+    return re.sub(r"%([0-9A-Fa-f]{2})", fix, path)
 
 
 def normalised_target(url: str) -> str:
     parts = urlsplit(url)
-    host = (parts.hostname or "").lower().rstrip(".")
+    host = (parts.hostname or "").rstrip(".")
+    try:
+        host = host.encode("idna").decode("ascii").lower()
+    except UnicodeError as exc:
+        raise ValueError(f"{url!r} has an invalid host") from exc
     port = "" if parts.port in (None, 443) else f":{parts.port}"
-    path = re.sub(r"/+", "/", parts.path).rstrip("/")
+    path = normalise_percent(re.sub(r"/+", "/", parts.path)).rstrip("/")
     return f"{parts.scheme.lower()}://{host}{port}{path}"
 
 
@@ -166,17 +203,47 @@ def site_pages(site: Path) -> dict[str, Path]:
     return pages
 
 
+def decode(raw: bytes) -> str:
+    """Decode a published file: BOM-detected UTF-16/32, else UTF-8, else Latin-1 (never fails)."""
+    for bom, encoding in (
+        (codecs.BOM_UTF32_LE, "utf-32"),
+        (codecs.BOM_UTF32_BE, "utf-32"),
+        (codecs.BOM_UTF16_LE, "utf-16"),
+        (codecs.BOM_UTF16_BE, "utf-16"),
+    ):
+        if raw.startswith(bom):
+            try:
+                return raw.decode(encoding)
+            except UnicodeError:
+                break
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        return raw.decode("latin-1")
+
+
 def site_text_outputs(site: Path) -> dict[str, str]:
-    """Every published file that is not HTML and decodes as text (llms.txt, XML, JSON, ...)."""
-    outputs = {}
-    for path in sorted(site.rglob("*")):
-        if not path.is_file() or path.suffix == ".html":
-            continue
-        try:
-            outputs["/" + path.relative_to(site).as_posix()] = path.read_text(encoding="utf-8")
-        except UnicodeDecodeError:
-            continue
-    return outputs
+    """Every published file that is not HTML, decoded as text (llms.txt, XML, JSON, ...)."""
+    return {
+        "/" + path.relative_to(site).as_posix(): decode(path.read_bytes())
+        for path in sorted(site.rglob("*"))
+        if path.is_file() and path.suffix != ".html"
+    }
+
+
+RELEASE_LOCATION = "about/#self-host-release-status"
+
+
+def search_index_claims(text: str) -> tuple[int, int]:
+    """Return (claims outside About's release section, claims inside it) for search.json."""
+    try:
+        items = json.loads(text)["items"]
+        entries = [(str(item.get("location", "")), html_view(f"{item.get('title', '')} {item.get('text', '')}")) for item in items]
+    except (ValueError, KeyError, AttributeError, TypeError):
+        return claims(text), 0
+    inside = sum(claims(view) for location, view in entries if location == RELEASE_LOCATION)
+    outside = sum(claims(view) for location, view in entries if location != RELEASE_LOCATION)
+    return outside, inside
 
 
 def check(site: Path, declaration: str, worker_markdown: dict[str, str]) -> list[str]:
@@ -193,7 +260,7 @@ def check(site: Path, declaration: str, worker_markdown: dict[str, str]) -> list
     if about is None:
         problems.append("the site config does not build the About page that carries the release status")
     else:
-        about_markup = about.read_text(encoding="utf-8")
+        about_markup = decode(about.read_bytes())
         problems += about_html_problems(about_markup, statement, links)
         section_claims = claims(html_view(about_html_section(about_markup) or ""))
     twin = worker_markdown.get("/about/")
@@ -207,12 +274,16 @@ def check(site: Path, declaration: str, worker_markdown: dict[str, str]) -> list
     # The sentence is allowed once, inside About's release section, and only when qualified.
     expected_in_section = 1 if qualified else 0
     for path, html in pages.items():
-        found = claims(html_view(html.read_text(encoding="utf-8")))
+        found = claims(html_view(decode(html.read_bytes())))
         inside = section_claims if path == "/about/" else 0
         if found - inside != 0 or (path == "/about/" and inside != expected_in_section):
             problems.append(f"{path} says {AVAILABILITY!r} outside the one place the declaration allows")
     for path, text in site_text_outputs(site).items():
-        if claims(text):
+        if path == "/search.json":
+            outside, inside = search_index_claims(text)
+            if outside or inside != (expected_in_section if about is not None else 0):
+                problems.append(f"{path} says {AVAILABILITY!r} outside About's release section entry")
+        elif claims(text):
             problems.append(f"{path} says {AVAILABILITY!r}; only About's release section may")
     for path, page in worker_markdown.items():
         inside = twin_section_claims if path == "/about/" else 0
@@ -247,23 +318,26 @@ def build_into(output: Path) -> None:
     scratch = Path(name)
     with open(handle, "w", encoding="utf-8") as out:
         out.write(redirected)
+    # `--clean` wipes the shared .cache, so concurrent builds in one checkout take turns.
     try:
-        subprocess.run(
-            [zensical(), "build", "--clean", "-f", str(scratch)],
-            cwd=ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-        )
+        with open(ROOT / ".release-copy-lock", "w", encoding="utf-8") as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX)
+            subprocess.run(
+                [zensical(), "build", "--clean", "-f", str(scratch)],
+                cwd=ROOT,
+                check=True,
+                capture_output=True,
+                text=True,
+            )
     finally:
         scratch.unlink(missing_ok=True)
 
 
 def main() -> int:
     declaration = (ROOT / "release-status.toml").read_text(encoding="utf-8")
-    # Zensical refuses a site_dir outside the project root; .cache is gitignored.
-    (ROOT / ".cache").mkdir(exist_ok=True)
-    with tempfile.TemporaryDirectory(prefix="release-copy-", dir=ROOT / ".cache") as tmp:
+    # Zensical refuses a site_dir outside the project root, and `--clean` deletes .cache, so a
+    # concurrent run's output must not live there: use a unique dot-directory beside it.
+    with tempfile.TemporaryDirectory(prefix=".release-copy-", dir=ROOT) as tmp:
         site = Path(tmp) / "site"
         build_into(site)
         problems = check(site, declaration, worker_markdown())
