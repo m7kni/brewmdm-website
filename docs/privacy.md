@@ -37,9 +37,10 @@ people who would answer to one. Messages sent through the m7kni.com form are cov
 
 ## The software does not report to M7KNI
 
-BrewMDM is a control plane you host yourself. It has no telemetry, no phone-home and no licence
-check, so we never see your fleet, your Macs, or what is installed on them. There is no data from
-the software for M7KNI to describe, because none of it reaches us. The next section describes what
+BrewMDM is a control plane you host yourself. It has no telemetry, so we never see your fleet, your
+Macs, or what is installed on them. The one request the control plane sends us is a certificate
+signing request, when it sets up an Apple push certificate through our signing service. That request
+carries no fleet data. The next section describes what
 the agent reports within the deployment you operate. The remaining sections cover the website.
 
 ## Agent data in your deployment

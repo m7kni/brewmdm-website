@@ -26,7 +26,7 @@ hide:
 
 <h1 class="brew-title">Fleet-scale Homebrew management, open source.</h1>
 
-<p class="brew-lede">A control plane for the Homebrew installs across your Macs. Run it on your own infrastructure; nothing leaves it.</p>
+<p class="brew-lede">A control plane for the Homebrew installs across your Macs. You run the server and database on your own infrastructure.</p>
 <p>BrewMDM is pre-release. There is no public self-host download yet.</p>
 
 <div class="brew-fleet">
@@ -136,11 +136,11 @@ hide:
 
 <h2 class="brew-section__title">How it works</h2>
 
-<p class="brew-section__lede">A control plane you host, an agent on each Mac, and a versioned protocol between them. Nothing about your fleet is sent anywhere else, because there is nowhere else for it to go.</p>
+<p class="brew-section__lede">A control plane you host, an agent on each Mac, and a versioned protocol between them. Device management can contact the platform services and integrations you configure.</p>
 
 <div class="brew-why">
 <span class="brew-label">Why it exists</span>
-<p>Homebrew has no fleet story. Every machine upgrades whatever is newest, whenever someone runs brew upgrade. The alternatives are an MDM suite that treats Homebrew as an afterthought, or a pile of scripts nobody owns. BrewMDM is the narrow tool. One job, on infrastructure you already run.</p>
+<p>Homebrew has no fleet story. Every machine upgrades whatever is newest, whenever someone runs brew upgrade. The alternatives are an MDM suite that treats Homebrew as an afterthought, or a pile of scripts nobody owns. BrewMDM starts from Homebrew, on infrastructure you already run.</p>
 </div>
 
 <div class="brew-steps">
@@ -151,7 +151,7 @@ hide:
 <svg class="brew-step__icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M117.31,134l-72,64a8,8,0,1,1-10.63-12L100,128,34.69,70A8,8,0,1,1,45.32,58l72,64a8,8,0,0,1,0,12ZM216,184H120a8,8,0,0,0,0,16h96a8,8,0,0,0,0-16Z"></path></svg>
 </div>
 <h3 class="brew-step__title">You run the control plane</h3>
-<p class="brew-step__body">The server and its console are yours to deploy: a container and a Postgres database on infrastructure you already operate. There is no hosted tier to sign up for, no licence check to phone home, and no telemetry: the software has nothing to report back to us, so a fleet inventory never leaves the network you put it on.</p>
+<p class="brew-step__body">The server and its console are yours to deploy: a container and a Postgres database on infrastructure you already operate. There is no hosted tier to sign up for and no telemetry, and fleet data is not reported to us. The one request the control plane sends us is a certificate signing request when it sets up an Apple push certificate. Other outbound connections go to the platform services and integrations you configure, such as Apple's device management services, vulnerability feeds or a webhook you choose.</p>
 </div>
 <div class="brew-step">
 <div class="brew-step__head">
@@ -169,7 +169,7 @@ hide:
 <svg class="brew-step__icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M223.68,66.15,135.68,18a15.88,15.88,0,0,0-15.36,0l-88,48.17a16,16,0,0,0-8.32,14v95.64a16,16,0,0,0,8.32,14l88,48.17a15.88,15.88,0,0,0,15.36,0l88-48.17a16,16,0,0,0,8.32-14V80.18A16,16,0,0,0,223.68,66.15ZM128,32l80.34,44-29.77,16.3-80.35-44ZM128,120,47.66,76l33.9-18.56,80.34,44ZM40,90l80,43.78v85.79L40,175.82Zm176,85.78h0l-80,43.79V133.82l32-17.51V152a8,8,0,0,0,16,0V107.55L216,90v85.77Z"></path></svg>
 </div>
 <h3 class="brew-step__title">Updates move when you say so</h3>
-<p class="brew-step__body">Homebrew upgrades whatever is newest whenever somebody runs it, which is fine for one machine and unworkable for a hundred. BrewMDM puts a schedule and an approval in front of that: choose which packages move, choose when, and see which Macs have drifted from what you asked for. Cask installs and upgrades fail closed, so a package that cannot be applied cleanly is reported rather than half-applied.</p>
+<p class="brew-step__body">Homebrew upgrades whatever is newest whenever somebody runs it, which is fine for one machine and unworkable for a hundred. BrewMDM puts a schedule and an approval in front of that: choose which packages move, choose when, and see which Macs have drifted from what you asked for. Only eligible updates to installed, outdated casks run under policy. Cask installation is refused.</p>
 </div>
 </div>
 
