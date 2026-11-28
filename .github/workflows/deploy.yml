@@ -15,6 +15,7 @@ concurrency:
 jobs:
   deploy:
     runs-on: ci-fleet-x64
+    timeout-minutes: 15
     permissions:
       contents: read
       id-token: write # exchanged for an OpenBao token; required by bao-secret
