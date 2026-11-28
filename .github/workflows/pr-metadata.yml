@@ -30,11 +30,10 @@ jobs:
       contents: read
       issues: read
       pull-requests: read
-    uses: rknightion/.github/.github/workflows/ac-evidence.yml@3dacb3010d3967dfa9d7619c2d61dc7af14d72dc # v1.34.1
+    uses: rknightion/.github/.github/workflows/ac-evidence.yml@0cc331c4859b1056333df332c7d31d23c9060c4c # v1.36.0
     with:
       enforce-all-prs: true
       runs-on: ci-fleet-x64-small
-      harden: false
 
   # zizmor fails a pull request on any finding (enforce). It runs on pull
   # requests only: a push run uploads SARIF, which needs Code Security.
@@ -43,11 +42,10 @@ jobs:
       contents: read
       security-events: write
       actions: read
-    uses: rknightion/.github/.github/workflows/zizmor.yml@4c666344d276c46c07ba94bc45dd30deee22929d # v1.30.11
+    uses: rknightion/.github/.github/workflows/zizmor.yml@0cc331c4859b1056333df332c7d31d23c9060c4c # v1.36.0
     with:
       enforce: true
       runs-on: ci-fleet-x64-small
-      harden: false
 
   # The metadata check a ruleset can require. Every job must succeed; a skipped
   # or cancelled dependency fails it. The backlog freeze runs here as a step (a

@@ -37,7 +37,7 @@ jobs:
     steps:
       - name: Read the canary from OpenBao
         id: bao
-        uses: rknightion/.github/.github/actions/bao-secret@06d6727487515cd6628e01696af6f886f1421e04
+        uses: rknightion/.github/.github/actions/bao-secret@0cc331c4859b1056333df332c7d31d23c9060c4c # v1.36.0
         with:
           role: brewmdm-website
           path: brewmdm/website
