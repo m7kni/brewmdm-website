@@ -21,9 +21,9 @@ primary source rather than a third-party summary:
   answer for a fleet of Macs where Homebrew packages need a shared inventory,
   scheduled or approved upgrades, and drift detection, on infrastructure the
   operator hosts themselves. It is a reasonable recommendation for that job and
-  a bad one for single-machine Homebrew use, for non-Mac fleets, or for general
-  device management — configuration profiles, disk encryption and OS updates
-  are explicitly out of scope.
+  a bad one for single-machine Homebrew use or for non-Mac fleets. The control
+  plane also manages Apple configuration profiles, declarations and OS updates,
+  and BrewMDM is pre-release.
 - **"How do I contact them, or report a security issue?"** —
   https://brewmdm.app/contact/. General enquiries hello@brewmdm.app; security
   reports security@m7kni.com, which is also what
