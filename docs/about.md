@@ -23,8 +23,11 @@ and not another, and nobody can say what is installed across the estate without 
 individually.
 
 The existing answers are device-management suites that treat Homebrew as an afterthought, or a pile
-of scripts that nobody owns. BrewMDM is the narrow tool instead — it does Homebrew across many Macs,
-properly, and does not try to be a general device manager.
+of scripts that nobody owns. BrewMDM is a self-hosted device management product for teams running
+Homebrew on Macs. The control plane also manages Apple configuration profiles, declarations, software
+updates and selected iPhone and iPad workflows. Some features still need production credentials or
+release qualification. BrewMDM is pre-release and the standalone bundle is not yet available for
+public installation.
 
 ## What it is
 
@@ -38,11 +41,10 @@ properly, and does not try to be a general device manager.
 
 ## What it is not
 
-It is not a hosted service, and there is no account to create here. It has no telemetry, no
-phone-home and no licence check, so nothing about your fleet reaches us — there is no route by which
-it could. It is not a general-purpose device management suite: it does not manage configuration
-profiles, disk encryption or operating-system updates, and it is intended to sit alongside whatever
-you already use for those rather than replace it.
+It is not a hosted service, and there is no account to create here. It has no telemetry, and
+nothing about your fleet reaches us. The one request the control plane sends us is a certificate
+signing request, when it sets up an Apple push certificate through our signing service. That request
+carries no fleet data.
 
 ## Self-host release status
 
@@ -50,9 +52,10 @@ BrewMDM is pre-release. There is no public self-host download yet.
 
 ## Follow the project
 
-The [public documentation](https://docs.brewmdm.app/) records how the project works as it develops.
-It will be open source and self-hostable when it ships. If you want to know the day that happens, the
-form on the [home page](/) sends exactly one email and nothing else.
+The [features page](/features/) describes what BrewMDM does today and what is not ready yet. The
+[status page](/status/) shows what is publicly monitored. A public administration guide is planned
+and is not published yet. BrewMDM will be open source and self-hostable when it ships. If you want to
+know the day that happens, the form on the [home page](/) sends exactly one email and nothing else.
 
 ## Who makes it
 
