@@ -16,7 +16,9 @@ export default defineConfig({
     cloudflareTest({
       wrangler: { configPath: "./wrangler.toml" },
       miniflare: {
-        bindings: { TEST_MIGRATIONS: migrations },
+        // An empty OTLP endpoint turns trace export off under test: the local Secrets Store has
+        // no OTLP_EXPORT_AUTHORIZATION. test/telemetry.spec.ts supplies its own endpoint and store.
+        bindings: { TEST_MIGRATIONS: migrations, OTLP_EXPORT_ENDPOINT: "" },
       },
     }),
   ],
