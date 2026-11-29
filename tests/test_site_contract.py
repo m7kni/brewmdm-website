@@ -194,11 +194,30 @@ class SiteContractTests(unittest.TestCase):
     def test_worker_telemetry_reaches_grafana(self) -> None:
         worker = read("wrangler.toml")
 
-        # Slugs are account-level and exact. Telemetry that stops at the
-        # Cloudflare dashboard is invisible to every alert that already exists.
-        self.assertIn('destinations = ["grafana-logs"]', worker)
-        self.assertIn('destinations = ["grafana-traces"]', worker)
-        self.assertIn("[observability.traces]", worker)
+        # Slugs are account-level and exact. Logs still use the native export to
+        # Grafana; telemetry that stops at the Cloudflare dashboard is invisible
+        # to every alert that already exists.
+        logs = re.search(r"\[observability\.logs\]\n(.*?)(?=\n\[|\Z)", worker, re.S)
+        self.assertIsNotNone(logs)
+        self.assertRegex(logs.group(1), r"(?m)^enabled = true$")
+        self.assertIn('destinations = ["grafana-logs"]', logs.group(1))
+
+        # Traces are exported in code, because the native export cannot set
+        # deployment.environment.name. Native traces must stay off, or a second
+        # service without that attribute is published.
+        traces = re.search(r"\[observability\.traces\]\n(.*?)(?=\n\[|\Z)", worker, re.S)
+        self.assertIsNotNone(traces)
+        self.assertRegex(traces.group(1), r"(?m)^enabled = false$")
+        self.assertNotIn("grafana-traces", worker)
+
+        # The in-code export needs its endpoint and the Authorization secret.
+        self.assertRegex(worker, r'(?m)^OTLP_EXPORT_ENDPOINT = "https://')
+        self.assertIn("[[secrets_store_secrets]]", worker)
+        self.assertIn('binding = "OTLP_EXPORT_AUTHORIZATION_STORE"', worker)
+
+        # And the Worker entry must actually load the exporter.
+        self.assertTrue((ROOT / "worker" / "telemetry.ts").is_file())
+        self.assertRegex(read("worker", "index.ts"), r'from "\./telemetry"')
 
     def test_main_pushes_deploy_with_brokered_credentials(self) -> None:
         deploy_workflow = read(".github", "workflows", "deploy.yml")

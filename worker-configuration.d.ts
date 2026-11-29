@@ -4,6 +4,7 @@
 interface __BaseEnv_Env {
 	DB: D1Database;
 	EMAIL: SendEmail;
+	OTLP_EXPORT_AUTHORIZATION_STORE: SecretsStoreSecret;
 	SIGNUP_RATE_LIMITER: RateLimit;
 	ASSETS: Fetcher;
 	TURNSTILE_SITE_KEY: "0x4AAAAAAEMC--vXWHQ2sld4";
@@ -12,6 +13,8 @@ interface __BaseEnv_Env {
 	SITE_ORIGIN: "https://brewmdm.app";
 	ALLOWED_HOSTS: "brewmdm.app,localhost:8787,localhost:8000";
 	CONSENT_VERSION: "2026-08-10";
+	DEPLOYMENT_ENVIRONMENT: "production";
+	OTLP_EXPORT_ENDPOINT: "https://otlp-gateway-prod-gb-south-1.grafana.net/otlp";
 	TURNSTILE_SECRET_KEY: string;
 }
 declare namespace Cloudflare {

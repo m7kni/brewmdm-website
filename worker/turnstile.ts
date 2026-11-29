@@ -18,6 +18,7 @@ export async function verifyTurnstile(
   token: string,
   secretKey: string,
   remoteIp: string | null,
+  fetcher: typeof fetch = fetch,
 ): Promise<TurnstileResult> {
   if (!token) return { ok: false, errorCodes: ["missing-input-response"] };
 
@@ -28,7 +29,7 @@ export async function verifyTurnstile(
 
   let response: Response;
   try {
-    response = await fetch(SITEVERIFY_URL, { method: "POST", body });
+    response = await fetcher(SITEVERIFY_URL, { method: "POST", body });
   } catch {
     // Fail closed. An unreachable siteverify is rare; treating it as a pass
     // would turn every Cloudflare blip into an open relay for the send path.
