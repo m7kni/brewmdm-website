@@ -132,16 +132,30 @@ ALLOWED_HOSTS = "brewmdm.app,localhost:8787,localhost:8000"
 # Bumped whenever the consent wording next to the button changes, so an older
 # row records what its subscriber was actually shown.
 CONSENT_VERSION = "2026-08-10"
+# This Worker has one deployment, so it is production. brewmdm.uk is reserved for
+# a staging site; whichever Worker serves it must set this to "test".
+DEPLOYMENT_ENVIRONMENT = "production"
+OTLP_EXPORT_ENDPOINT = "https://otlp-gateway-prod-gb-south-1.grafana.net/otlp"
 
 # Telemetry lands in Grafana Cloud; the Cloudflare dashboard is not a consumer
 # here, so nothing is persisted there as well. Destination slugs are
 # account-level and must match exactly.
+#
+# Logs still use the native export. Traces do NOT: they are exported in code
+# (worker/telemetry.ts) because the native export cannot set resource
+# attributes, and Grafana's Knowledge Graph needs deployment.environment.name.
+# Leaving native traces on would publish a duplicate service without it.
 [observability.logs]
 enabled = true
 persist = false
 destinations = ["grafana-logs"]
 
 [observability.traces]
-enabled = true
-persist = false
-destinations = ["grafana-traces"]
+enabled = false
+
+# In-code trace export. Same Secrets Store secret that dmarc-reporties binds: a
+# full "Basic ..." Authorization header value for the m7kni Grafana stack.
+[[secrets_store_secrets]]
+binding = "OTLP_EXPORT_AUTHORIZATION_STORE"
+store_id = "5bfbe5c02daf4a1fa8bcc4fd6c6f6956"
+secret_name = "OTLP_EXPORT_AUTHORIZATION"

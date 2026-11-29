@@ -26,6 +26,14 @@ import {
   upsertPending,
 } from "./subscribers";
 import { emailLogRef, generateToken, hashToken, isPlausibleEmail, normaliseEmail } from "./tokens";
+import {
+  instrumentD1,
+  instrumentMethod,
+  observeJob,
+  observeRequest,
+  type Tracer,
+  tracedFetch,
+} from "./telemetry";
 import { verifyTurnstile } from "./turnstile";
 
 /** Every public response the signup endpoint can give. */
@@ -46,7 +54,7 @@ const MESSAGES = {
 
 const MAX_BODY_BYTES = 4096;
 
-export default {
+const app = {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
 
@@ -69,6 +77,35 @@ export default {
   async scheduled(controller: ScheduledController, env: Env): Promise<void> {
     const deleted = await deleteExpired(env.DB, new Date(controller.scheduledTime));
     console.log(`expired signups purged: ${deleted}`);
+  },
+};
+
+/**
+ * Wraps the bindings that leave the Worker so each call is a CLIENT span.
+ * `peer.service` names keep the Tempo service graph's existing nodes.
+ */
+function instrumentEnv(env: Env, tracer: Tracer): Env {
+  return {
+    ...env,
+    DB: instrumentD1(env.DB, "brewmdm-website-subscribers", tracer),
+    ...(env.EMAIL
+      ? { EMAIL: instrumentMethod(env.EMAIL, "send", "cloudflare-email", tracer) }
+      : {}),
+    ASSETS: instrumentMethod(env.ASSETS, "fetch", "cloudflare-assets", tracer),
+  };
+}
+
+// Traces are exported in code (see ./telemetry) so the resource carries
+// deployment.environment.name; ctx is optional because the unit tests call
+// the handlers directly without one.
+export default {
+  fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+    return observeRequest(request, env, ctx, instrumentEnv, (traced) => app.fetch(request, traced));
+  },
+  scheduled(controller: ScheduledController, env: Env, ctx?: ExecutionContext): Promise<void> {
+    return observeJob("scheduled purge", env, ctx, instrumentEnv, (traced) =>
+      app.scheduled(controller, traced),
+    );
   },
 } satisfies ExportedHandler<Env>;
 
@@ -95,6 +132,7 @@ async function handleSubscribe(request: Request, env: Env): Promise<Response> {
     submission.turnstileToken,
     env.TURNSTILE_SECRET_KEY,
     clientIp,
+    tracedFetch(env),
   );
   if (!challenge.ok) {
     console.warn(`turnstile rejected signup: ${challenge.errorCodes.join(",") || "unknown"}`);
