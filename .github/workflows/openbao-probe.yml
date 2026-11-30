@@ -29,6 +29,7 @@ concurrency:
 
 jobs:
   probe:
+    if: github.repository == 'm7kni/brewmdm-website'
     runs-on: ci-fleet-x64
     timeout-minutes: 10
     permissions:

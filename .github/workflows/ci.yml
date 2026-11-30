@@ -70,8 +70,8 @@ jobs:
         run: |
           node --input-type=module <<'JS'
           const results = JSON.parse(process.env.RESULTS);
-          // The pull request metadata checks (acceptance evidence, zizmor, the
-          // backlog freeze) run in pr-metadata.yml under their own required
+          // The pull request metadata checks (acceptance evidence, the privacy
+          // sweep, actionlint, zizmor, the backlog freeze) run in pr-metadata.yml under their own required
           // sentinel, pr-metadata-success.
           const applicable = ["build"];
 
