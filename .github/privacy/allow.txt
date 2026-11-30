@@ -1,0 +1,14 @@
+# D9: the OpenBao host, already the default in the public rknightion/.github actions
+openbao.saga-turtle.ts.net
+# the published security contact
+security@m7kni.com
+# the published product contact
+hello@brewmdm.app
+# the product sending address
+noreply@brewmdm.app
+# placeholder in a sign-up form
+you@company.com
+# generated Cloudflare types, version strings
+119.0.0.0
+# generated Cloudflare types, version strings
+7.4.1.2

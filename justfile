@@ -73,6 +73,11 @@ build: site
 [group('check')]
 check: fmt-check lint typecheck build release-copy test
 
+# Sweep the lines this branch adds for identifiers that must not be published.
+[group('check')]
+privacy:
+    python3 .github/privacy/sweep
+
 # the fast local tier the pre-push hook runs: format, lint, typecheck, the release-copy gate (an offline site build) and tests, no Worker dry-run
 [group('check')]
 [no-exit-message]

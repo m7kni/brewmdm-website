@@ -54,13 +54,13 @@ jobs:
       # Custody of the deploy credential lives in OpenBao, not in GitHub. The
       # role pins this repository, this ref and a self-hosted runner, and the
       # policy grants exactly one KV path -- see
-      # ~/repos/chat-personal/camden/openbao/runbooks/CI-SECRETS.md.
+      # the private CI-secrets runbook.
       #
       # Exports CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as masked
       # environment variables named after the KV keys, so the deploy step below
       # is unchanged apart from reading env instead of secrets.
       #
-      # Placed after the build so a camden outage does not burn a build first;
+      # Placed after the build so a studio outage does not burn a build first;
       # a failure here is infrastructure, not the commit.
       - name: Read the deploy credential from OpenBao
         uses: rknightion/.github/.github/actions/bao-secret@c2c3d98e29e9f340620d8ef396a8e6dcb45bda68 # v1.37.0

@@ -8,5 +8,5 @@ Contributors never need this. The working model is `~/repos/agent-docs/docs/gith
 - `just tracker close <n> --pr <pr>` closes an issue after its pull request merged. It refuses a pull
   request that touches `.github/workflows/`: close those issues by hand with a reason.
 - `just issue <ID>` prints the issue a legacy board id (`BMW-0004`) became. The map is
-  `.github/tracker/id-map.json`; the frozen board documents are in `.github/tracker/history/`.
+  `.github/tracker/id-map.json`; the frozen board documents are in git history before the Phase 1 scrub commit.
 - Never delete an issue. The Renovate Dependency Dashboard (#5) is never queued or ticked.

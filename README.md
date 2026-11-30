@@ -259,7 +259,7 @@ to `main` builds the site, applies any pending D1 migration, and deploys, throug
 using a narrowly scoped Cloudflare API token.
 
 That token is **not** a repository secret. `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` live in
-OpenBao on camden at `secret/brewmdm/website`, and the deploy job reads both per run against the
+OpenBao on studio at the website KV path, and the deploy job reads both per run against the
 job's GitHub OIDC identity: the OpenBao role pins this repository, `refs/heads/main` and a
 self-hosted runner, and the token it issues lasts five minutes. Nothing durable is stored here.
 Rotating the credential means writing a new value to that KV path — no change to this repository.
@@ -273,7 +273,7 @@ resolve the account.
 `CLOUDFLARE_API_TOKEN` is the only supported CI credential, which is why the custody problem is
 solved in OpenBao rather than at Cloudflare.
 
-The trade is that deploys now depend on camden being up, unsealed and reachable on the tailnet. A
+The trade is that deploys now depend on studio being up, unsealed and reachable on the tailnet. A
 failure in the OpenBao step is infrastructure, not the commit.
 
 Migrations run before the deploy on purpose: a Worker live ahead of its schema answers every signup

@@ -5,7 +5,7 @@
  * Graph saw this service with no `deployment.environment.name`. This module
  * sends the same request as one SERVER span plus CLIENT spans for D1, fetch and
  * other bindings, straight to Grafana Cloud's OTLP gateway (a Worker cannot
- * reach the camden collector). The pattern is adapted from the dmarc-reporties
+ * reach the studio collector). The pattern is adapted from the dmarc-reporties
  * Worker's `src/observability/otlp.ts`: JSON over fetch, authorization read
  * from the same Secrets Store secret, everything inside `waitUntil`, and an
  * export failure never reaches the request path.
