@@ -253,91 +253,85 @@ class SiteContractTests(unittest.TestCase):
         self.assertNotIn("cfat_", deploy_workflow)
         self.assertIn("CLOUDFLARE_API_TOKEN", readme)
 
-    def test_openbao_probe_requires_denial_of_the_authenticated_fixture_read(self) -> None:
+    def test_openbao_probe_opts_into_authenticated_denial_only_on_manual_main_runs(self) -> None:
+        # The pinned bao-secret reader owns the synthetic transport tests. This
+        # caller must select that reader mode, not issue a separate HTTP read.
+        workflow = read(".github", "workflows", "openbao-probe.yml")
+        self.assertRegex(workflow, r"(?m)^on:\n  workflow_dispatch:\n\npermissions:$")
+        self.assertIn("github.ref == 'refs/heads/main'", workflow)
+        steps = workflow.split("\n      - name: ")
+        readers = [step for step in steps if ".github/actions/bao-secret@" in step]
+        self.assertEqual(len(readers), 1)
+        reader = readers[0]
+        self.assertIn('          assert-denial: "true"\n', reader)
+        self.assertIn('          join-tailnet: "false"\n', reader)
+        for key in ("role", "path", "bao-addr"):
+            self.assertIn(f"          {key}: ${{{{ steps.inputs.outputs.{key} }}}}\n", reader)
+        pin = re.search(r"bao-secret@([a-f0-9]{40}) # v\d+\.\d+\.\d+", reader)
+        self.assertIsNotNone(pin)
+        self.assertIn(f"          ref: {pin.group(1)}\n", workflow)
+        self.assertLess(workflow.index("        id: inputs\n"), workflow.index("        id: bao\n"))
+        self.assertNotRegex(workflow, r"\bcurl\b")
+        self.assertNotIn('assert-denial:', read(".github", "workflows", "deploy.yml"))
+
+    def test_openbao_probe_masks_private_inputs_before_exporting_them(self) -> None:
         workflow = read(".github", "workflows", "openbao-probe.yml")
         step = re.search(
-            r"^      - name: The role cannot read anything else\n"
-            r"(?:(?:        .*)\n)*?        run: \|\n((?:^          .*\n)+)",
+            r"^        id: inputs\n(?:^        [^\n]*\n)*?^        run: \|\n"
+            r"((?:^          [^\n]*\n)+)",
             workflow,
             re.MULTILINE,
         )
-        self.assertIsNotNone(step, "the denial probe must be exercised by this test")
-        script = dedent(step.group(1))
-        bash = shutil.which("bash")
-        self.assertIsNotNone(bash)
+        self.assertIsNotNone(step, "the probe must prepare masks before invoking the reader")
+        bash, awk = shutil.which("bash"), shutil.which("awk")
+        self.assertTrue(bash and awk)
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            curl = root / "curl"
-            trace = root / "requests"
-            curl.write_text(
-                f"#!{bash}\n" + dedent(r"""
-                    set -euo pipefail
-                    token_header=
-                    target=
-                    method=GET
-                    write_out=
-                    while (($#)); do
-                        case "$1" in
-                            -H|--header)
-                                if [[ "$2" == X-Vault-Token:* ]]; then
-                                    [[ -z "$token_header" ]] || exit 2
-                                    token_header="$2"
-                                fi
-                                shift ;;
-                            -X|--request) method="$2"; shift ;;
-                            -w|--write-out) write_out="$2"; shift ;;
-                            -o|--output|--max-time) shift ;;
-                            -s|-S|-sS|--silent|--show-error) ;;
-                            https://*) [[ -z "$target" ]] || exit 2; target="$1" ;;
-                            *) exit 2 ;;
-                        esac
-                        shift
-                    done
-                    [[ "$write_out" == '%{http_code}' ]] || exit 2
-                    # Unauthenticated or misdirected reads can also receive 403.
-                    # Record why without logging any request arguments.
-                    if [[ "$token_header" != 'X-Vault-Token: fixture-role-token' ]]; then
-                        echo 'missing or wrong fixture-role token' >> "$TRACE"
-                    elif [[ "$method" != GET || "$target" != 'https://bao.test/v1/fixture-kv/data/out-of-scope' ]]; then
-                        echo 'wrong out-of-scope fixture' >> "$TRACE"
-                    else
-                        echo 'authenticated out-of-scope fixture read' >> "$TRACE"
-                        printf '%s' "$FIXTURE_STATUS"
-                        exit 0
-                    fi
-                    printf '403'
-                    """).lstrip(),
-                encoding="utf-8",
-            )
-            curl.chmod(0o700)
-
-            for status, expected_exit in ((403, 0), (200, 1), (404, 1)):
-                with self.subTest(http_status=status):
-                    trace.write_text("", encoding="utf-8")
+            action = root / "bao-source" / ".github" / "actions" / "bao-secret" / "action.yml"
+            action.parent.mkdir(parents=True)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            (bin_dir / "awk").symlink_to(awk)
+            output = root / "outputs"
+            for address, success in (("https://bao.test", True), ("https://bao.test/path", False)):
+                with self.subTest(success=success):
+                    action.write_text(
+                        f"inputs:\n  bao-addr:\n    description: Endpoint\n    default: {address}\n",
+                        encoding="utf-8",
+                    )
+                    output.write_text("", encoding="utf-8")
                     result = subprocess.run(
-                        [bash, "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", script],
+                        [bash, "--noprofile", "--norc", "-c", dedent(step.group(1))],
                         cwd=root,
                         env={
-                            # No inherited credentials, curl config or real network client.
                             "HOME": directory,
-                            "PATH": directory,
-                            "BAO_ADDR": "https://bao.test",
-                            "BAO_TOKEN": "fixture-role-token",
-                            "BAO_DENIED_PATH": "fixture-kv/data/out-of-scope",
-                            "TRACE": str(trace),
-                            "FIXTURE_STATUS": str(status),
+                            "PATH": str(bin_dir),
+                            "GITHUB_REPOSITORY": "example-org/demo-website",
+                            "GITHUB_OUTPUT": str(output),
                         },
                         stdin=subprocess.DEVNULL,
                         capture_output=True,
+                        text=True,
                         timeout=5,
                     )
-                    self.assertEqual(
-                        trace.read_text(encoding="utf-8").splitlines(),
-                        ["authenticated out-of-scope fixture read"],
-                        "a 403 from the wrong identity or fixture does not prove policy denial",
-                    )
-                    self.assertEqual(result.returncode, expected_exit)
+                    self.assertEqual(result.returncode, 0 if success else 1)
+                    self.assertEqual(result.stderr, "")
+                    if success:
+                        self.assertEqual(result.stdout.splitlines(), [
+                            "::add-mask::https://bao.test",
+                            "::add-mask::bao.test",
+                            "::add-mask::demo-website",
+                            "::add-mask::demo/website",
+                        ])
+                        self.assertEqual(output.read_text(encoding="utf-8").splitlines(), [
+                            "bao-addr=https://bao.test",
+                            "role=demo-website",
+                            "path=demo/website",
+                        ])
+                    else:
+                        self.assertNotIn(address, result.stdout)
+                        self.assertEqual(output.read_text(encoding="utf-8"), "")
 
     def test_deploy_applies_migrations_before_the_worker_goes_live(self) -> None:
         deploy_workflow = read(".github", "workflows", "deploy.yml")
