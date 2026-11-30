@@ -7,6 +7,8 @@ import re
 import subprocess
 import shutil
 import sys
+from tempfile import TemporaryDirectory
+from textwrap import dedent
 import unittest
 
 
@@ -250,6 +252,92 @@ class SiteContractTests(unittest.TestCase):
 
         self.assertNotIn("cfat_", deploy_workflow)
         self.assertIn("CLOUDFLARE_API_TOKEN", readme)
+
+    def test_openbao_probe_requires_denial_of_the_authenticated_fixture_read(self) -> None:
+        workflow = read(".github", "workflows", "openbao-probe.yml")
+        step = re.search(
+            r"^      - name: The role cannot read anything else\n"
+            r"(?:(?:        .*)\n)*?        run: \|\n((?:^          .*\n)+)",
+            workflow,
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(step, "the denial probe must be exercised by this test")
+        script = dedent(step.group(1))
+        bash = shutil.which("bash")
+        self.assertIsNotNone(bash)
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            curl = root / "curl"
+            trace = root / "requests"
+            curl.write_text(
+                f"#!{bash}\n" + dedent(r"""
+                    set -euo pipefail
+                    token_header=
+                    target=
+                    method=GET
+                    write_out=
+                    while (($#)); do
+                        case "$1" in
+                            -H|--header)
+                                if [[ "$2" == X-Vault-Token:* ]]; then
+                                    [[ -z "$token_header" ]] || exit 2
+                                    token_header="$2"
+                                fi
+                                shift ;;
+                            -X|--request) method="$2"; shift ;;
+                            -w|--write-out) write_out="$2"; shift ;;
+                            -o|--output|--max-time) shift ;;
+                            -s|-S|-sS|--silent|--show-error) ;;
+                            https://*) [[ -z "$target" ]] || exit 2; target="$1" ;;
+                            *) exit 2 ;;
+                        esac
+                        shift
+                    done
+                    [[ "$write_out" == '%{http_code}' ]] || exit 2
+                    # Unauthenticated or misdirected reads can also receive 403.
+                    # Record why without logging any request arguments.
+                    if [[ "$token_header" != 'X-Vault-Token: fixture-role-token' ]]; then
+                        echo 'missing or wrong fixture-role token' >> "$TRACE"
+                    elif [[ "$method" != GET || "$target" != 'https://bao.test/v1/fixture-kv/data/out-of-scope' ]]; then
+                        echo 'wrong out-of-scope fixture' >> "$TRACE"
+                    else
+                        echo 'authenticated out-of-scope fixture read' >> "$TRACE"
+                        printf '%s' "$FIXTURE_STATUS"
+                        exit 0
+                    fi
+                    printf '403'
+                    """).lstrip(),
+                encoding="utf-8",
+            )
+            curl.chmod(0o700)
+
+            for status, expected_exit in ((403, 0), (200, 1), (404, 1)):
+                with self.subTest(http_status=status):
+                    trace.write_text("", encoding="utf-8")
+                    result = subprocess.run(
+                        [bash, "--noprofile", "--norc", "-e", "-o", "pipefail", "-c", script],
+                        cwd=root,
+                        env={
+                            # No inherited credentials, curl config or real network client.
+                            "HOME": directory,
+                            "PATH": directory,
+                            "BAO_ADDR": "https://bao.test",
+                            "BAO_TOKEN": "fixture-role-token",
+                            "BAO_DENIED_PATH": "fixture-kv/data/out-of-scope",
+                            "TRACE": str(trace),
+                            "FIXTURE_STATUS": str(status),
+                        },
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True,
+                        timeout=5,
+                    )
+                    self.assertEqual(
+                        trace.read_text(encoding="utf-8").splitlines(),
+                        ["authenticated out-of-scope fixture read"],
+                        "a 403 from the wrong identity or fixture does not prove policy denial",
+                    )
+                    self.assertEqual(result.returncode, expected_exit)
 
     def test_deploy_applies_migrations_before_the_worker_goes_live(self) -> None:
         deploy_workflow = read(".github", "workflows", "deploy.yml")
