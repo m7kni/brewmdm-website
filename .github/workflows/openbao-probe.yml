@@ -1,8 +1,8 @@
 name: OpenBao secret probe
 
 # Manual dispatch on main only. Check that a single OpenBao session is denied
-# the reserved synthetic sibling and can still read its allowed KV path.
-# This probe deploys nothing.
+# the reserved synthetic sibling and can still read its synthetic canary.
+# This probe deploys nothing and never uses the deploy role or record.
 
 on:
   workflow_dispatch:
@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: read
-      id-token: write # exchanged for a tailnet identity and an OpenBao token
+      id-token: write # exchanged for a probe-only OpenBao token
     steps:
       # Read the address from the same immutable reader metadata instead of
       # copying a private host into the workflow or adding a secret.
@@ -44,12 +44,8 @@ jobs:
           set +x
           set -euo pipefail
           export LC_ALL=C
-          role=${GITHUB_REPOSITORY##*/}
-          if ! [[ "$role" =~ ^[a-z0-9]+(-[a-z0-9]+)+$ ]]; then
-            echo '::error::cannot derive the OpenBao role and path'
-            exit 1
-          fi
-          path=${role%-*}/${role##*-}
+          role=brewmdm-website-probe
+          path=brewmdm/website-probe
           if ! addr=$(awk '
             /^  [^ ]/ { input = ($0 == "  bao-addr:") }
             input && /^    default: / { sub(/^    default: /, ""); print }
@@ -72,18 +68,21 @@ jobs:
           join-tailnet: "false"
           assert-denial: "true"
 
-      - name: The value arrived, and is masked
+      - name: Validate the synthetic canary
         env:
           KEYS: ${{ steps.bao.outputs.keys }}
-        # Asserts the secret is usable (correct length, non-empty) WITHOUT
-        # printing it. $CANARY is exported by the action as a masked env var,
-        # so even an accidental echo would be redacted -- but not printing it
-        # at all is the habit worth keeping, since these steps get copied into
-        # the signing workflow where the values are real.
+        # Check the exact exported key set and the synthetic value shape.
+        # Do not print the value, even on failure.
         run: |
+          set +x
           set -euo pipefail
-          [ -n "${CANARY:-}" ] || { echo "::error::CANARY not set -- the read returned nothing"; exit 1; }
-          echo "keys read: ${KEYS}"
-          echo "CANARY length: ${#CANARY}"
-          [ "${#CANARY}" -eq 29 ] || { echo "::error::unexpected canary length ${#CANARY}"; exit 1; }
-          echo "canary matches the value stored in OpenBao"
+          export LC_ALL=C
+          if [[ "${KEYS:-}" != CANARY ]]; then
+            echo '::error::the synthetic record must export exactly CANARY'
+            exit 1
+          fi
+          if ! [[ "${CANARY:-}" =~ ^website-probe-[a-z0-9]{15}$ ]]; then
+            echo '::error::CANARY does not have the expected synthetic shape'
+            exit 1
+          fi
+          echo 'synthetic canary validated'
