@@ -7,6 +7,8 @@ import re
 import subprocess
 import shutil
 import sys
+from tempfile import TemporaryDirectory
+from textwrap import dedent
 import unittest
 
 
@@ -250,6 +252,130 @@ class SiteContractTests(unittest.TestCase):
 
         self.assertNotIn("cfat_", deploy_workflow)
         self.assertIn("CLOUDFLARE_API_TOKEN", readme)
+
+    def test_openbao_probe_opts_into_authenticated_denial_only_on_manual_main_runs(self) -> None:
+        # The pinned bao-secret reader owns the synthetic transport tests. This
+        # caller must select that reader mode, not issue a separate HTTP read.
+        workflow = read(".github", "workflows", "openbao-probe.yml")
+        self.assertRegex(workflow, r"(?m)^on:\n  workflow_dispatch:\n\npermissions:$")
+        self.assertIn(
+            "github.repository == 'm7kni/brewmdm-website' &&\n"
+            "      github.ref == 'refs/heads/main'",
+            workflow,
+        )
+        steps = workflow.split("\n      - name: ")
+        readers = [step for step in steps if ".github/actions/bao-secret@" in step]
+        self.assertEqual(len(readers), 1)
+        reader = readers[0]
+        self.assertIn('          assert-denial: "true"\n', reader)
+        self.assertIn('          join-tailnet: "false"\n', reader)
+        for key in ("role", "path", "bao-addr"):
+            self.assertIn(f"          {key}: ${{{{ steps.inputs.outputs.{key} }}}}\n", reader)
+        pin = re.search(r"bao-secret@([a-f0-9]{40}) # v\d+\.\d+\.\d+", reader)
+        self.assertIsNotNone(pin)
+        self.assertIn(f"          ref: {pin.group(1)}\n", workflow)
+        self.assertLess(workflow.index("        id: inputs\n"), workflow.index("        id: bao\n"))
+        self.assertNotRegex(workflow, r"\bcurl\b")
+        self.assertNotIn('assert-denial:', read(".github", "workflows", "deploy.yml"))
+
+    def test_openbao_probe_masks_private_inputs_before_exporting_them(self) -> None:
+        workflow = read(".github", "workflows", "openbao-probe.yml")
+        step = re.search(
+            r"^        id: inputs\n(?:^        [^\n]*\n)*?^        run: \|\n"
+            r"((?:^          [^\n]*\n)+)",
+            workflow,
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(step, "the probe must prepare masks before invoking the reader")
+        bash, awk = shutil.which("bash"), shutil.which("awk")
+        self.assertTrue(bash and awk)
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            action = root / "bao-source" / ".github" / "actions" / "bao-secret" / "action.yml"
+            action.parent.mkdir(parents=True)
+            bin_dir = root / "bin"
+            bin_dir.mkdir()
+            (bin_dir / "awk").symlink_to(awk)
+            output = root / "outputs"
+            for address, success in (("https://bao.test", True), ("https://bao.test/path", False)):
+                with self.subTest(success=success):
+                    action.write_text(
+                        f"inputs:\n  bao-addr:\n    description: Endpoint\n    default: {address}\n",
+                        encoding="utf-8",
+                    )
+                    output.write_text("", encoding="utf-8")
+                    result = subprocess.run(
+                        [bash, "--noprofile", "--norc", "-c", dedent(step.group(1))],
+                        cwd=root,
+                        env={
+                            "HOME": directory,
+                            "PATH": str(bin_dir),
+                            "GITHUB_REPOSITORY": "example-org/demo-website",
+                            "GITHUB_OUTPUT": str(output),
+                        },
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True,
+                        text=True,
+                        timeout=5,
+                    )
+                    self.assertEqual(result.returncode, 0 if success else 1)
+                    self.assertEqual(result.stderr, "")
+                    if success:
+                        self.assertEqual(result.stdout.splitlines(), [
+                            "::add-mask::https://bao.test",
+                            "::add-mask::bao.test",
+                            "::add-mask::brewmdm-website-probe",
+                            "::add-mask::brewmdm/website-probe",
+                        ])
+                        self.assertEqual(output.read_text(encoding="utf-8").splitlines(), [
+                            "bao-addr=https://bao.test",
+                            "role=brewmdm-website-probe",
+                            "path=brewmdm/website-probe",
+                        ])
+                    else:
+                        self.assertNotIn(address, result.stdout)
+                        self.assertEqual(output.read_text(encoding="utf-8"), "")
+
+    def test_openbao_probe_requires_one_synthetic_canary_without_printing_it(self) -> None:
+        workflow = read(".github", "workflows", "openbao-probe.yml")
+        step = re.search(
+            r"^          KEYS: \$\{\{ steps\.bao\.outputs\.keys \}\}\n"
+            r"(?:^        [^\n]*\n)*?^        run: \|\n"
+            r"((?:^          [^\n]*\n)+)",
+            workflow,
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(step, "the probe must validate the reader's output")
+        bash = shutil.which("bash")
+        self.assertIsNotNone(bash)
+
+        value = "website-probe-0123456789abcde"
+        cases = (
+            ("single synthetic canary", "CANARY", value, 0),
+            ("no key reported", "", value, 1),
+            ("extra key", "CANARY EXTRA", value, 1),
+            ("no value", "CANARY", "", 1),
+            ("short value", "CANARY", value[:-1], 1),
+            ("same length, not synthetic", "CANARY", "x" * len(value), 1),
+            ("same length, multiline", "CANARY", value[:-2] + "\ne", 1),
+        )
+        with TemporaryDirectory() as directory:
+            for case, keys, canary, exit_code in cases:
+                with self.subTest(case=case):
+                    result = subprocess.run(
+                        [bash, "--noprofile", "--norc", "-c", dedent(step.group(1))],
+                        cwd=directory,
+                        env={"HOME": directory, "PATH": "", "KEYS": keys, "CANARY": canary},
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True,
+                        text=True,
+                        timeout=5,
+                    )
+                    self.assertEqual(result.returncode, exit_code)
+                    for line in canary.splitlines():
+                        if len(line) > 1:
+                            self.assertNotIn(line, result.stdout + result.stderr)
 
     def test_deploy_applies_migrations_before_the_worker_goes_live(self) -> None:
         deploy_workflow = read(".github", "workflows", "deploy.yml")
