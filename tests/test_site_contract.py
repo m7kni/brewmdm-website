@@ -258,7 +258,11 @@ class SiteContractTests(unittest.TestCase):
         # caller must select that reader mode, not issue a separate HTTP read.
         workflow = read(".github", "workflows", "openbao-probe.yml")
         self.assertRegex(workflow, r"(?m)^on:\n  workflow_dispatch:\n\npermissions:$")
-        self.assertIn("github.ref == 'refs/heads/main'", workflow)
+        self.assertIn(
+            "github.repository == 'm7kni/brewmdm-website' &&\n"
+            "      github.ref == 'refs/heads/main'",
+            workflow,
+        )
         steps = workflow.split("\n      - name: ")
         readers = [step for step in steps if ".github/actions/bao-secret@" in step]
         self.assertEqual(len(readers), 1)
@@ -321,17 +325,57 @@ class SiteContractTests(unittest.TestCase):
                         self.assertEqual(result.stdout.splitlines(), [
                             "::add-mask::https://bao.test",
                             "::add-mask::bao.test",
-                            "::add-mask::demo-website",
-                            "::add-mask::demo/website",
+                            "::add-mask::brewmdm-website-probe",
+                            "::add-mask::brewmdm/website-probe",
                         ])
                         self.assertEqual(output.read_text(encoding="utf-8").splitlines(), [
                             "bao-addr=https://bao.test",
-                            "role=demo-website",
-                            "path=demo/website",
+                            "role=brewmdm-website-probe",
+                            "path=brewmdm/website-probe",
                         ])
                     else:
                         self.assertNotIn(address, result.stdout)
                         self.assertEqual(output.read_text(encoding="utf-8"), "")
+
+    def test_openbao_probe_requires_one_synthetic_canary_without_printing_it(self) -> None:
+        workflow = read(".github", "workflows", "openbao-probe.yml")
+        step = re.search(
+            r"^          KEYS: \$\{\{ steps\.bao\.outputs\.keys \}\}\n"
+            r"(?:^        [^\n]*\n)*?^        run: \|\n"
+            r"((?:^          [^\n]*\n)+)",
+            workflow,
+            re.MULTILINE,
+        )
+        self.assertIsNotNone(step, "the probe must validate the reader's output")
+        bash = shutil.which("bash")
+        self.assertIsNotNone(bash)
+
+        value = "website-probe-0123456789abcde"
+        cases = (
+            ("single synthetic canary", "CANARY", value, 0),
+            ("no key reported", "", value, 1),
+            ("extra key", "CANARY EXTRA", value, 1),
+            ("no value", "CANARY", "", 1),
+            ("short value", "CANARY", value[:-1], 1),
+            ("same length, not synthetic", "CANARY", "x" * len(value), 1),
+            ("same length, multiline", "CANARY", value[:-2] + "\ne", 1),
+        )
+        with TemporaryDirectory() as directory:
+            for case, keys, canary, exit_code in cases:
+                with self.subTest(case=case):
+                    result = subprocess.run(
+                        [bash, "--noprofile", "--norc", "-c", dedent(step.group(1))],
+                        cwd=directory,
+                        env={"HOME": directory, "PATH": "", "KEYS": keys, "CANARY": canary},
+                        stdin=subprocess.DEVNULL,
+                        capture_output=True,
+                        text=True,
+                        timeout=5,
+                    )
+                    self.assertEqual(result.returncode, exit_code)
+                    for line in canary.splitlines():
+                        if len(line) > 1:
+                            self.assertNotIn(line, result.stdout + result.stderr)
 
     def test_deploy_applies_migrations_before_the_worker_goes_live(self) -> None:
         deploy_workflow = read(".github", "workflows", "deploy.yml")
