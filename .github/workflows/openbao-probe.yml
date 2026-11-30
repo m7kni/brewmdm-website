@@ -1,21 +1,8 @@
 name: OpenBao secret probe
 
-# Scaffolding proof for pulling deploy secrets from OpenBao instead of storing
-# them as GitHub secrets. See rknightion/openbao-plugin-secrets-github#23.
-#
-#   GitHub OIDC -> Tailscale workload identity federation (ephemeral tag:gha
-#   node, reaching OpenBao on :443 and nothing else) -> auth/gha JWT role
-#   `brewmdm-website` -> KV read of secret/brewmdm/website.
-#
-# TS_WIF_CLIENT_ID and TS_WIF_AUDIENCE are identifiers, not credentials: they
-# are worthless without a GitHub-signed OIDC token whose claims match the
-# federated identity (repository_owner_id 312016889, this repo, refs/heads/main).
-#
-# Reads a `canary` key only. The real CLOUDFLARE_API_TOKEN is still a GitHub
-# secret -- migrating it needs the value written into OpenBao first, which
-# cannot be done from here because GitHub secrets are write-only.
-#
-# Manual dispatch only; it deploys nothing.
+# Manual dispatch on main only. Check that a single OpenBao session is denied
+# the reserved synthetic sibling and can still read its allowed KV path.
+# This probe deploys nothing.
 
 on:
   workflow_dispatch:
@@ -29,26 +16,61 @@ concurrency:
 
 jobs:
   probe:
-    if: github.repository == 'm7kni/brewmdm-website'
+    if: >-
+      github.repository == 'm7kni/brewmdm-website' &&
+      github.ref == 'refs/heads/main'
     runs-on: ci-fleet-x64
     timeout-minutes: 10
     permissions:
       contents: read
       id-token: write # exchanged for a tailnet identity and an OpenBao token
     steps:
-      - name: Read the canary from OpenBao
-        id: bao
-        uses: rknightion/.github/.github/actions/bao-secret@a99a10b2c76afbf63d27c6b8484f2b91ab0025b1 # v1.39.0
+      # Read the address from the same immutable reader metadata instead of
+      # copying a private host into the workflow or adding a secret.
+      - name: Get the pinned reader metadata
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          role: brewmdm-website
-          path: brewmdm/website
-          # Fleet runners reach OpenBao through the host's tailnet route and
-          # resolve its ts.net name through the LAN resolver, so they neither
-          # join the tailnet nor pin an address (see m7kni/ci-fleet).
-          # GitHub-hosted runners are not an option here at all -- the org's
-          # hosted minutes are blocked on billing, which is why everything in
-          # brewmdm is self-hosted.
+          repository: rknightion/.github
+          ref: 60a3b9039c652a7c6c124562a8f1b9fef048033c
+          path: bao-source
+          persist-credentials: false
+          sparse-checkout: .github/actions/bao-secret/action.yml
+          sparse-checkout-cone-mode: false
+
+      - name: Mask the reader inputs
+        id: inputs
+        shell: bash
+        run: |
+          set +x
+          set -euo pipefail
+          export LC_ALL=C
+          role=${GITHUB_REPOSITORY##*/}
+          if ! [[ "$role" =~ ^[a-z0-9]+(-[a-z0-9]+)+$ ]]; then
+            echo '::error::cannot derive the OpenBao role and path'
+            exit 1
+          fi
+          path=${role%-*}/${role##*-}
+          if ! addr=$(awk '
+            /^  [^ ]/ { input = ($0 == "  bao-addr:") }
+            input && /^    default: / { sub(/^    default: /, ""); print }
+          ' bao-source/.github/actions/bao-secret/action.yml 2>/dev/null) ||
+            ! [[ "$addr" =~ ^https://[A-Za-z0-9.-]+$ ]]; then
+            echo '::error::cannot determine the pinned OpenBao address'
+            exit 1
+          fi
+          printf '::add-mask::%s\n' "$addr" "${addr#https://}" "$role" "$path"
+          printf 'bao-addr=%s\nrole=%s\npath=%s\n' "$addr" "$role" "$path" >> "$GITHUB_OUTPUT"
+
+      - name: Assert role denial and read the canary from OpenBao
+        id: bao
+        uses: rknightion/.github/.github/actions/bao-secret@60a3b9039c652a7c6c124562a8f1b9fef048033c # v1.40.0
+        with:
+          role: ${{ steps.inputs.outputs.role }}
+          path: ${{ steps.inputs.outputs.path }}
+          bao-addr: ${{ steps.inputs.outputs.bao-addr }}
+          # The fleet host already provides routing and DNS.
           join-tailnet: "false"
+          assert-denial: "true"
 
       - name: The value arrived, and is masked
         env:
@@ -65,16 +87,3 @@ jobs:
           echo "CANARY length: ${#CANARY}"
           [ "${#CANARY}" -eq 29 ] || { echo "::error::unexpected canary length ${#CANARY}"; exit 1; }
           echo "canary matches the value stored in OpenBao"
-
-      - name: The role cannot read anything else
-        # The policy grants exactly one KV path. Without this, a policy that
-        # accidentally granted secret/* would look identical to a correct one.
-        run: |
-          set -euo pipefail
-          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 \
-            https://openbao.saga-turtle.ts.net/v1/secret/data/brewmdm/nonexistent)
-          if [ "$code" = "200" ]; then
-            echo "::error::read an out-of-policy path -- scoping is broken"
-            exit 1
-          fi
-          echo "out-of-policy path correctly refused (HTTP $code)"
