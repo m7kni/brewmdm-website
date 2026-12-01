@@ -84,7 +84,7 @@ jobs:
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           # Exactly the wrangler in package-lock.json, which the gate's dry-run
           # build uses; tests/test_site_contract.py keeps the two in step.
-          wranglerVersion: "4.127.1"
+          wranglerVersion: "4.169.1"
           command: d1 migrations apply brewmdm-website-subscribers --remote
 
       - name: Deploy to Cloudflare Workers
@@ -92,4 +92,4 @@ jobs:
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
-          wranglerVersion: "4.127.1"
+          wranglerVersion: "4.169.1"
