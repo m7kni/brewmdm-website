@@ -14,7 +14,7 @@
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.5.11",
+    "@biomejs/biome": "2.6.9",
     "@cloudflare/vitest-pool-workers": "^0.23.0",
     "typescript": "^7.0.0",
     "vitest": "^4.1.10",
