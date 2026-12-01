@@ -8,6 +8,9 @@
   "files": {
     "includes": [
       "**",
+      "!**/*.md",
+      "!**/*.yml",
+      "!**/*.yaml",
       "!!**/*.css",
       "!!**/*.html",
       "!!worker-configuration.d.ts",
