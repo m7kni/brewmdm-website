@@ -19,7 +19,7 @@ jobs:
     if: >-
       github.repository == 'm7kni/brewmdm-website' &&
       github.ref == 'refs/heads/main'
-    runs-on: ci-fleet-x64
+    runs-on: ci-fleet-x64-medium
     timeout-minutes: 10
     permissions:
       contents: read
