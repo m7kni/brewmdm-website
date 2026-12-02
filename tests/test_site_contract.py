@@ -228,7 +228,7 @@ class SiteContractTests(unittest.TestCase):
         self.assertIn("push:", deploy_workflow)
         self.assertIn("branches: [main]", deploy_workflow)
         self.assertIn(
-            "cloudflare/wrangler-action@ebbaa1584979971c8614a24965b4405ff95890e0",
+            "cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0",
             deploy_workflow,
         )
 
