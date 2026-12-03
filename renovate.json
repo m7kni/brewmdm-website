@@ -1,5 +1,25 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["local>m7kni/renovate-config"],
-  "prFooter": "Task: none, dependency update"
+  "prFooter": "Task: none, dependency update",
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "openbao-probe.yml checks out rknightion/.github at the SHA of its bao-secret pin, and tests/test_site_contract.py requires the two to be equal. The comment above the ref names the release; depTypeTemplate puts this dependency in the fleet config's composite-actions group, the same branch as the bao-secret pin.",
+      "managerFilePatterns": ["/^\\.github/workflows/openbao-probe\\.yml$/"],
+      "matchStrings": [
+        "# renovate: rknightion/\\.github (?<currentValue>v\\d+\\.\\d+\\.\\d+)[^\\n]*\\n\\s+ref: (?<currentDigest>[0-9a-f]{40})"
+      ],
+      "depNameTemplate": "rknightion/.github",
+      "datasourceTemplate": "github-tags",
+      "depTypeTemplate": "action"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "The npm wrangler (package-lock.json) and the wranglerVersion pins in deploy.yml must move together: tests/test_site_contract.py requires the deploy pins to equal the locked version. Without a group Renovate opens one pull request for each, and each fails alone.",
+      "matchPackageNames": ["wrangler"],
+      "groupName": "wrangler"
+    }
+  ]
 }
