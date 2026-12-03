@@ -31,6 +31,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: rknightion/.github
+          # renovate: rknightion/.github v1.42.2 (must equal the bao-secret pin below)
           ref: 47daba3c58a92980a69a843ce966a3d3e6192ab5
           path: bao-source
           persist-credentials: false
