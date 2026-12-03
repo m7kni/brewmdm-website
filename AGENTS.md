@@ -113,8 +113,10 @@ exception just to satisfy BLE001 or S110. Preserve documented error behaviour an
 
 ## Publishing
 
-- Every push to `main` deploys (`deploy.yml`: build, remote D1 migrations, Worker deploy). Push
-  normally. Only `docs/` (with its explicit `nav`) is published.
+- Every push to `main` deploys (`deploy.yml`: build, remote D1 migrations, Worker deploy). Land
+  reviewed website changes after the required checks pass; the ordinary deployment needs no separate
+  approval. Verify `Deploy site` on the actual landing. Only `docs/` (with its explicit `nav`) is
+  published.
 - A deploy failure is usually the tailnet-only OpenBao host being unreachable. `Build site` green
   with `Deploy site` red means nothing was republished.
 - Running `npm run deploy` or `wrangler deploy` by hand is Rob's. Runtime secrets are set out of
