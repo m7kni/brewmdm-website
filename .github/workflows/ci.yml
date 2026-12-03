@@ -38,7 +38,7 @@ jobs:
       # Just comes from the runner image; assert its required version.
       - name: Assert runner Just version
         run: test "$(just --version)" = "just 1.58.0"
-      - uses: rknightion/.github/.github/actions/setup-uv@bd1afed34c6e9f33f4d91b4ec90ba1ebbe6bc5b0 # v1.42.0
+      - uses: rknightion/.github/.github/actions/setup-uv@47daba3c58a92980a69a843ce966a3d3e6192ab5 # v1.42.2
 
       - name: Install dependencies
         run: just setup
