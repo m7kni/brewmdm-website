@@ -20,12 +20,6 @@
       "description": "The npm wrangler (package-lock.json) and the wranglerVersion pins in deploy.yml must move together: tests/test_site_contract.py requires the deploy pins to equal the locked version. Without a group Renovate opens one pull request for each, and each fails alone.",
       "matchPackageNames": ["wrangler"],
       "groupName": "wrangler"
-    },
-    {
-      "description": "@cloudflare/vitest-pool-workers declares vitest ^4.1 as a peer, so a vitest major cannot install. Remove this rule once the installed pool widens that range.",
-      "matchPackageNames": ["vitest", "@vitest/**"],
-      "matchUpdateTypes": ["major"],
-      "enabled": false
     }
   ]
 }
