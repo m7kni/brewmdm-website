@@ -9,7 +9,9 @@ import shutil
 import sys
 from tempfile import TemporaryDirectory
 from textwrap import dedent
+import tomllib
 import unittest
+from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -61,6 +63,24 @@ def headings(markup: str) -> list[tuple[int, str]]:
 
 
 class SiteContractTests(unittest.TestCase):
+    def test_every_analytics_collector_is_disclosed(self) -> None:
+        template = read("overrides", "main.html")
+        privacy = read("docs", "privacy.md")
+        site = urlsplit(tomllib.loads(read("zensical.toml"))["project"]["site_url"])
+
+        for tag in re.findall(r"<script\s[^>]*>", template):
+            src = re.search(r'''\ssrc\s*=\s*["']((?:https:)?//[^"']+)["']''', tag)
+            if not src:
+                continue
+            script = urlsplit(src[1])
+            if script.netloc == site.netloc or script.path == "/turnstile/v0/api.js":
+                continue
+            self.assertTrue(
+                script.path == "/t.js" and " data-site=" in tag,
+                "Classify the new external script and disclose it if it collects analytics",
+            )
+            self.assertIn("Traks", privacy)
+
     def test_landing_page_sets_the_expected_message_and_metadata(self) -> None:
         config = read("zensical.toml")
         landing_page = read("docs", "index.md")
