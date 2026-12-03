@@ -1,11 +1,11 @@
-#!/usr/bin/env python3
 """Remove noindex pages from Zensical's sitemap and add stable lastmod dates."""
 
-from datetime import datetime as date_module, timezone
-from html.parser import HTMLParser
-from pathlib import Path
 import subprocess
 import xml.etree.ElementTree as ET
+from datetime import UTC
+from datetime import datetime as date_module
+from html.parser import HTMLParser
+from pathlib import Path
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +24,11 @@ class RobotsParser(HTMLParser):
 
 def page_path(url: str) -> Path:
     path = urlparse(url).path
-    return SITE / (path.lstrip("/") or "index.html") / "index.html" if path != "/" else SITE / "index.html"
+    return (
+        SITE / (path.lstrip("/") or "index.html") / "index.html"
+        if path != "/"
+        else SITE / "index.html"
+    )
 
 
 def source_path(url: str) -> Path:
@@ -50,13 +54,16 @@ def git_date(path: Path) -> str:
     relative = path.relative_to(ROOT)
     date = subprocess.run(
         ["git", "log", "-1", "--format=%cs", "--", str(relative)],
-        cwd=ROOT, check=True, capture_output=True, text=True,
+        cwd=ROOT,
+        check=True,
+        capture_output=True,
+        text=True,
     ).stdout.strip()
     if date:
         return date
     if not path.is_file():
         raise RuntimeError(f"no sitemap source at {relative}")
-    return date_module.fromtimestamp(path.stat().st_mtime, tz=timezone.utc).strftime("%Y-%m-%d")
+    return date_module.fromtimestamp(path.stat().st_mtime, tz=UTC).strftime("%Y-%m-%d")
 
 
 def main() -> None:
@@ -66,6 +73,8 @@ def main() -> None:
     root = tree.getroot()
     for url in list(root.findall(f"{{{NS}}}url")):
         loc = url.findtext(f"{{{NS}}}loc")
+        if loc is None:
+            raise ValueError("sitemap URL entry is missing its loc element")
         parser = RobotsParser()
         parser.feed(page_path(loc).read_text(encoding="utf-8"))
         if parser.noindex:
