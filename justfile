@@ -8,7 +8,7 @@ default:
 setup:
     if git rev-parse --git-dir >/dev/null 2>&1; then git config core.hooksPath .githooks; fi
     npm ci
-    uv sync --frozen
+    uv sync --locked
 
 # Reuse the locked setup with the toolchains selected by CI.
 cloud-bootstrap:
@@ -18,12 +18,13 @@ cloud-bootstrap:
 
 [positional-arguments]
 cloud-run command *args:
-    UV_PYTHON=3.15 UV_MANAGED_PYTHON=1 UV_FROZEN=1 WRANGLER_SEND_METRICS=false fnm exec --using=26 -- "$@"
+    UV_PYTHON=3.15 UV_MANAGED_PYTHON=1 UV_LOCKED=1 WRANGLER_SEND_METRICS=false fnm exec --using=26 -- "$@"
 
 # format Worker and site source in place
 [group('dev')]
 fmt:
     npx biome format --write .
+    uv run --locked ruff format scripts tests
 
 # verify formatting without changing files
 [group('check')]
@@ -31,37 +32,40 @@ fmt:
 fmt-check:
     npx biome format .
     just --fmt --check
+    uv run --locked ruff format --check scripts tests
 
 # static analysis on the Worker and site scripts
 [group('check')]
 [no-exit-message]
 lint:
     npm run lint
+    uv run --locked ruff check scripts tests
 
-# typecheck the Worker source and its tests
+# typecheck the Worker and Python source and tests
 [group('check')]
 [no-exit-message]
 typecheck:
     npm run typecheck
+    uv run --locked ty check scripts tests
 
 # gate self-host availability copy on release-status.toml; builds offline, makes no network call
 [group('check')]
 [no-exit-message]
 release-copy:
-    uv run --frozen --offline python3 scripts/check_release_copy.py
+    uv run --locked --offline python scripts/check_release_copy.py
 
 # run the Worker test suite (vitest, against real D1) and the Python site-contract suite
 [group('check')]
 [no-exit-message]
 test filter="":
     npm test -- {{ filter }}
-    uv run python -m unittest discover -s tests -v
+    uv run --locked python -m unittest discover -s tests -v
 
 # build the Zensical static site into site/ and finalize its sitemap
 [group('build')]
 site:
-    uv run zensical build --clean -f zensical.toml
-    uv run python3 scripts/finalize_sitemap.py
+    uv run --locked --no-dev zensical build --clean -f zensical.toml
+    uv run --locked --no-dev python scripts/finalize_sitemap.py
 
 # dry-run the Worker bundle; a wrangler warning on unknown observability keys is not fatal, read it
 [group('build')]
@@ -117,7 +121,7 @@ run:
 # serve just the Zensical docs with live reload, no Worker (long-running)
 [group('dev')]
 docs-serve:
-    uv run zensical serve
+    uv run --locked --no-dev zensical serve
 
 # apply D1 migrations against the LOCAL store
 [group('dev')]

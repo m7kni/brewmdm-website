@@ -1,7 +1,5 @@
 """Offline checks for the declared public self-host release, not a prose classifier."""
 
-from html import unescape
-from pathlib import Path
 import json
 import os
 import re
@@ -11,11 +9,14 @@ import sys
 import tempfile
 import tomllib
 import unittest
+from html import unescape
+from pathlib import Path
 
 import markdown
 from test_site_contract import ROOT, build_site, read, text_content
-import generate_markdown_module  # noqa: E402
-from check_release_copy import (  # noqa: E402
+
+from scripts import generate_markdown_module
+from scripts.check_release_copy import (
     AVAILABILITY,
     HEADING,
     LABELS,
@@ -24,8 +25,6 @@ from check_release_copy import (  # noqa: E402
     release_copy,
     worker_markdown,
 )
-
-
 
 
 class ReleaseStatusTests(unittest.TestCase):
@@ -40,13 +39,19 @@ class ReleaseStatusTests(unittest.TestCase):
         )
 
     def assert_about_html(self, page: str, statement: str, links: dict[str, str]) -> None:
-        section = re.search(r'<h2 id="self-host-release-status">.*?</h2>(.*?)<h2\b', page, re.DOTALL)
-        self.assertIsNotNone(section, f"missing {HEADING} section in built About page")
+        section = re.search(
+            r'<h2 id="self-host-release-status">.*?</h2>(.*?)<h2\b', page, re.DOTALL
+        )
+        if section is None:
+            self.fail(f"missing {HEADING} section in built About page")
         body = section.group(1)
         actual = re.findall(r'<a href="([^"]+)">([^<]+)</a>', body)
         actual_links = [(unescape(label), unescape(url)) for url, label in actual]
         self.assertCountEqual(actual_links, list(links.items()))
-        self.assertEqual(text_content("<body>" + body), " ".join([statement, *(label for label, _ in actual_links)]))
+        self.assertEqual(
+            text_content("<body>" + body),
+            " ".join([statement, *(label for label, _ in actual_links)]),
+        )
 
     def test_declared_release_status_reaches_public_output(self) -> None:
         declaration = read("release-status.toml")
@@ -54,19 +59,28 @@ class ReleaseStatusTests(unittest.TestCase):
         site = build_site()
         markdown = worker_markdown()
         self.assert_about_markdown(markdown["/about/"], statement, links)
-        self.assert_about_html((site / "about" / "index.html").read_text(encoding="utf-8"), statement, links)
+        self.assert_about_html(
+            (site / "about" / "index.html").read_text(encoding="utf-8"), statement, links
+        )
         if tomllib.loads(declaration)["status"] == "prerelease":
             homepage = (site / "index.html").read_text(encoding="utf-8")
             self.assertIn(PRERELEASE, text_content(homepage))
             self.assertIn(PRERELEASE, markdown["/"])
             llms = " ".join((site / "llms.txt").read_text(encoding="utf-8").split())
             self.assertIn("it is not released. There is no download", llms)
-            block = re.search(r'<script type="application/ld\+json">(.*?)</script>', homepage, re.DOTALL)
-            self.assertIsNotNone(block)
-            software = next(
-                node for node in json.loads(block.group(1))["@graph"] if node["@type"] == "SoftwareApplication"
+            block = re.search(
+                r'<script type="application/ld\+json">(.*?)</script>', homepage, re.DOTALL
             )
-            self.assertEqual(software["releaseNotes"], "Pre-release. Not yet available to download.")
+            if block is None:
+                self.fail("missing homepage JSON-LD block")
+            software = next(
+                node
+                for node in json.loads(block.group(1))["@graph"]
+                if node["@type"] == "SoftwareApplication"
+            )
+            self.assertEqual(
+                software["releaseNotes"], "Pre-release. Not yet available to download."
+            )
             self.assertFalse({"downloadUrl", "installUrl", "softwareVersion"} & software.keys())
 
     def test_qualified_release_needs_one_version_and_all_six_targets(self) -> None:
@@ -103,20 +117,40 @@ BrewMDM v9.8.7 is available for self-hosting.
             self.assert_about_html(html.replace("v9.8.7/bundle", "latest/bundle"), statement, links)
         for port in ("not-a-port", "65536"):
             with self.subTest(port=port), self.assertRaisesRegex(ValueError, "bundle.*port"):
-                release_copy((qualified + version + targets).replace(
-                    "release.example/v9.8.7/bundle", f"release.example:{port}/v9.8.7/bundle"
-                ))
+                release_copy(
+                    (qualified + version + targets).replace(
+                        "release.example/v9.8.7/bundle", f"release.example:{port}/v9.8.7/bundle"
+                    )
+                )
         ported_bundle = "https://release.example:8443/v9.8.7/bundle"
-        _, ported_links = release_copy((qualified + version + targets).replace(
-            "https://release.example/v9.8.7/bundle", ported_bundle
-        ))
+        _, ported_links = release_copy(
+            (qualified + version + targets).replace(
+                "https://release.example/v9.8.7/bundle", ported_bundle
+            )
+        )
         self.assertEqual(ported_links["Public bundle"], ported_bundle)
         for name, declaration, error in (
             ("missing version", qualified + targets, "concrete version"),
-            ("moving version", qualified + version.replace("v9.8.7", "latest") + targets, "concrete version"),
-            ("wrong version", qualified + version + targets.replace("v9.8.7/bundle", "v9.8.6/bundle"), "bundle"),
-            ("unversioned", qualified + version + targets.replace("v9.8.7/bundle", "latest/bundle"), "bundle"),
-            ("prerelease with targets", 'status = "prerelease"\n' + version + targets, "must not declare"),
+            (
+                "moving version",
+                qualified + version.replace("v9.8.7", "latest") + targets,
+                "concrete version",
+            ),
+            (
+                "wrong version",
+                qualified + version + targets.replace("v9.8.7/bundle", "v9.8.6/bundle"),
+                "bundle",
+            ),
+            (
+                "unversioned",
+                qualified + version + targets.replace("v9.8.7/bundle", "latest/bundle"),
+                "bundle",
+            ),
+            (
+                "prerelease with targets",
+                'status = "prerelease"\n' + version + targets,
+                "must not declare",
+            ),
             ("unknown state", 'status = "pending"', "status must be"),
         ):
             with self.subTest(name=name), self.assertRaisesRegex(ValueError, error):
@@ -146,10 +180,18 @@ class PageSelectionTests(unittest.TestCase):
     def build_variant(self, tmp: Path, config_extra: str) -> Path:
         for name in ("docs", "overrides"):
             shutil.copytree(ROOT / name, tmp / name)
-        config = read("zensical.toml").replace('docs_dir = "docs"', 'docs_dir = "docs"\n' + config_extra, 1)
+        config = read("zensical.toml").replace(
+            'docs_dir = "docs"', 'docs_dir = "docs"\n' + config_extra, 1
+        )
         (tmp / "zensical.toml").write_text(config, encoding="utf-8")
         subprocess.run(
-            [str(Path(sys.executable).parent / "zensical"), "build", "--clean", "-f", "zensical.toml"],
+            [
+                str(Path(sys.executable).parent / "zensical"),
+                "build",
+                "--clean",
+                "-f",
+                "zensical.toml",
+            ],
             cwd=tmp,
             check=True,
             capture_output=True,
@@ -172,7 +214,10 @@ class PageSelectionTests(unittest.TestCase):
             site = self.build_variant(root, "")
             extra = site / "extra" / "index.html"
             extra.parent.mkdir()
-            extra.write_text(f"<html><body><p>BrewMDM v1.2.3 is {AVAILABILITY}.</p></body></html>", encoding="utf-8")
+            extra.write_text(
+                f"<html><body><p>BrewMDM v1.2.3 is {AVAILABILITY}.</p></body></html>",
+                encoding="utf-8",
+            )
             problems = check(site, declaration, worker_markdown())
         self.assertTrue(any(p.startswith("/extra/ says") for p in problems), problems)
 
@@ -188,12 +233,20 @@ class PageSelectionTests(unittest.TestCase):
                 shutil.copytree(ROOT / name, root / name)
             about = root / "docs" / "about.md"
             source = about.read_text(encoding="utf-8")
-            section = "\n".join([statement, "", *(f"- [{label}]({url})" for label, url in links.items())])
+            section = "\n".join(
+                [statement, "", *(f"- [{label}]({url})" for label, url in links.items())]
+            )
             self.assertIn(PRERELEASE, source)
             about.write_text(source.replace(PRERELEASE, section, 1), encoding="utf-8")
             shutil.copy(ROOT / "zensical.toml", root / "zensical.toml")
             subprocess.run(
-                [str(Path(sys.executable).parent / "zensical"), "build", "--clean", "-f", "zensical.toml"],
+                [
+                    str(Path(sys.executable).parent / "zensical"),
+                    "build",
+                    "--clean",
+                    "-f",
+                    "zensical.toml",
+                ],
                 cwd=root,
                 check=True,
                 capture_output=True,
@@ -223,7 +276,10 @@ class ClaimScanTests(unittest.TestCase):
     def append_html(self, name: str, fragment: str):
         def mutate(site: Path, twin: dict[str, str]) -> None:
             page = site / name
-            page.write_text(page.read_text(encoding="utf-8").replace("</body>", fragment + "</body>", 1), encoding="utf-8")
+            page.write_text(
+                page.read_text(encoding="utf-8").replace("</body>", fragment + "</body>", 1),
+                encoding="utf-8",
+            )
 
         return mutate
 
@@ -245,7 +301,9 @@ class ClaimScanTests(unittest.TestCase):
             markup = page.read_text(encoding="utf-8")
             marker = '<meta name="description" content="'
             self.assertIn(marker, markup)
-            page.write_text(markup.replace(marker, marker + "Available for self-hosting. ", 1), encoding="utf-8")
+            page.write_text(
+                markup.replace(marker, marker + "Available for self-hosting. ", 1), encoding="utf-8"
+            )
 
         problems = self.scan(mutate)
         self.assertTrue(any(p.startswith("/contact/ ") for p in problems), problems)
@@ -255,7 +313,9 @@ class ClaimScanTests(unittest.TestCase):
             with self.subTest(name=name):
 
                 def mutate(site: Path, twin: dict[str, str], name: str = name) -> None:
-                    (site / name).write_text("BrewMDM is Available for self-hosting.\n", encoding="utf-8")
+                    (site / name).write_text(
+                        "BrewMDM is Available for self-hosting.\n", encoding="utf-8"
+                    )
 
                 problems = self.scan(mutate)
                 self.assertTrue(any(p.startswith(f"/{name} ") for p in problems), problems)
@@ -298,7 +358,9 @@ class ClaimScanTests(unittest.TestCase):
         ):
             with self.subTest(name=name):
 
-                def mutate(site: Path, twin: dict[str, str], name: str = name, payload: bytes = payload) -> None:
+                def mutate(
+                    site: Path, twin: dict[str, str], name: str = name, payload: bytes = payload
+                ) -> None:
                     (site / name).write_bytes(payload)
 
                 problems = self.scan(mutate)
@@ -316,7 +378,9 @@ class ClaimScanTests(unittest.TestCase):
     def test_idna_hosts_count_as_one_target(self) -> None:
         keys = list(LABELS)
         targets = {key: f"https://release.example/v9.8.7/{key}" for key in keys}
-        targets["bundle"] = "https://b\N{LATIN SMALL LETTER U WITH DIAERESIS}cher.example/v9.8.7/bundle"
+        targets["bundle"] = (
+            "https://b\N{LATIN SMALL LETTER U WITH DIAERESIS}cher.example/v9.8.7/bundle"
+        )
         targets["platforms"] = "https://xn--bcher-kva.example/v9.8.7/bundle"
         body = "".join(f'{key} = "{url}"\n' for key, url in targets.items())
         with self.assertRaisesRegex(ValueError, "distinct"):
@@ -347,7 +411,9 @@ class ConcurrentRunTests(unittest.TestCase):
     def test_three_runs_at_once_all_pass(self) -> None:
         command = [sys.executable, str(ROOT / "scripts" / "check_release_copy.py")]
         runs = [
-            subprocess.Popen(command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+            subprocess.Popen(
+                command, cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True
+            )
             for _ in range(3)
         ]
         for run in runs:
@@ -357,7 +423,7 @@ class ConcurrentRunTests(unittest.TestCase):
 
 class ColdEntryPointTests(unittest.TestCase):
     def test_real_entry_point_makes_no_network_call(self) -> None:
-        """Run `uv run --frozen --offline` on the script with sockets and network commands refused.
+        """Run the locked release-copy entry point with sockets and network commands refused.
 
         Every refusal is logged to a file, so a caller that swallows the error still fails the test.
         This covers Python-level sockets in the script, its children and uv's Python; the bwrap
@@ -365,7 +431,8 @@ class ColdEntryPointTests(unittest.TestCase):
         not guarded here, so that run is the proof for them.
         """
         uv = shutil.which("uv")
-        self.assertIsNotNone(uv, "uv is required")
+        if uv is None:
+            self.fail("uv is required")
         with tempfile.TemporaryDirectory() as tmp:
             refusals = Path(tmp, "refusals.log")
             Path(tmp, "sitecustomize.py").write_text(
@@ -392,8 +459,9 @@ class ColdEntryPointTests(unittest.TestCase):
             )
             env = {**os.environ, "PYTHONPATH": tmp, "NETWORK_REFUSAL_LOG": str(refusals)}
             result = subprocess.run(
-                [uv, "run", "--frozen", "--offline", "python3", "scripts/check_release_copy.py"],
+                [uv, "run", "--locked", "--offline", "python", "scripts/check_release_copy.py"],
                 cwd=ROOT,
+                check=False,
                 env=env,
                 capture_output=True,
                 text=True,

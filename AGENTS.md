@@ -99,6 +99,18 @@ Loops: the protocol lives in `~/repos/agent-docs/sources/loop/`; this repository
 - Run `just` with stdin from /dev/null. `[confirm]` recipes are destructive: ask first, never pass
   `--yes` or `JUST_YES=1`.
 
+## Python tooling
+
+Use uv 0.13.12 with Python 3.15 for project scripts and tests. `just setup` installs from the
+committed lock; local checks and CI use the same recipes. Only `just fmt` rewrites source.
+Do not edit the shared Ruff base in `.github/python/ruff.toml` here. The hub-owned
+`.github/privacy/sweep` is standalone and retains its separate check.
+
+Specify UTF-8 when reading or writing repository text so local and hosted checks agree. Keep
+`just release-copy` offline and preserve its checks of what the site publishes. Use a coded `noqa`
+or `ty: ignore` only with a reason on the line. Never apply unsafe fixes wholesale or narrow an
+exception just to satisfy BLE001 or S110. Preserve documented error behaviour and test the error path.
+
 ## Publishing
 
 - Every push to `main` deploys (`deploy.yml`: build, remote D1 migrations, Worker deploy). Push

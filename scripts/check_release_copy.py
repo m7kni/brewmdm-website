@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Gate public self-host availability copy on the declared release.
 
 The declaration is `release-status.toml`. Run this with no arguments: it builds the
@@ -13,12 +12,8 @@ Zensical already in the repository environment.
 
 from __future__ import annotations
 
-from html import unescape
 import codecs
 import fcntl
-import unicodedata
-from pathlib import Path
-from urllib.parse import unquote, urlsplit
 import json
 import re
 import shutil
@@ -26,6 +21,10 @@ import subprocess
 import sys
 import tempfile
 import tomllib
+import unicodedata
+from html import unescape
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -163,7 +162,9 @@ def about_markdown_problems(page: str, statement: str, links: dict[str, str]) ->
     problems = []
     if copy != statement:
         problems.append(f"Markdown About says {copy!r}, declaration requires {statement!r}")
-    if sorted(link_list.splitlines()) != sorted(f"- [{label}]({url})" for label, url in links.items()):
+    if sorted(link_list.splitlines()) != sorted(
+        f"- [{label}]({url})" for label, url in links.items()
+    ):
         problems.append("Markdown About links differ from the declared targets")
     return problems
 
@@ -238,8 +239,14 @@ def search_index_claims(text: str) -> tuple[int, int]:
     """Return (claims outside About's release section, claims inside it) for search.json."""
     try:
         items = json.loads(text)["items"]
-        entries = [(str(item.get("location", "")), html_view(f"{item.get('title', '')} {item.get('text', '')}")) for item in items]
-    except (ValueError, KeyError, AttributeError, TypeError):
+        entries = [
+            (
+                str(item.get("location", "")),
+                html_view(f"{item.get('title', '')} {item.get('text', '')}"),
+            )
+            for item in items
+        ]
+    except ValueError, KeyError, AttributeError, TypeError:
         return claims(text), 0
     inside = sum(claims(view) for location, view in entries if location == RELEASE_LOCATION)
     outside = sum(claims(view) for location, view in entries if location != RELEASE_LOCATION)
@@ -258,7 +265,9 @@ def check(site: Path, declaration: str, worker_markdown: dict[str, str]) -> list
     about = pages.get("/about/")
     section_claims = 0
     if about is None:
-        problems.append("the site config does not build the About page that carries the release status")
+        problems.append(
+            "the site config does not build the About page that carries the release status"
+        )
     else:
         about_markup = decode(about.read_bytes())
         problems += about_html_problems(about_markup, statement, links)
@@ -277,18 +286,24 @@ def check(site: Path, declaration: str, worker_markdown: dict[str, str]) -> list
         found = claims(html_view(decode(html.read_bytes())))
         inside = section_claims if path == "/about/" else 0
         if found - inside != 0 or (path == "/about/" and inside != expected_in_section):
-            problems.append(f"{path} says {AVAILABILITY!r} outside the one place the declaration allows")
+            problems.append(
+                f"{path} says {AVAILABILITY!r} outside the one place the declaration allows"
+            )
     for path, text in site_text_outputs(site).items():
         if path == "/search.json":
             outside, inside = search_index_claims(text)
             if outside or inside != (expected_in_section if about is not None else 0):
-                problems.append(f"{path} says {AVAILABILITY!r} outside About's release section entry")
+                problems.append(
+                    f"{path} says {AVAILABILITY!r} outside About's release section entry"
+                )
         elif claims(text):
             problems.append(f"{path} says {AVAILABILITY!r}; only About's release section may")
     for path, page in worker_markdown.items():
         inside = twin_section_claims if path == "/about/" else 0
         if claims(page) - inside != 0:
-            problems.append(f"Markdown twin {path} says {AVAILABILITY!r} outside About's release section")
+            problems.append(
+                f"Markdown twin {path} says {AVAILABILITY!r} outside About's release section"
+            )
     return problems
 
 
@@ -299,7 +314,9 @@ def worker_markdown() -> dict[str, str]:
 
 
 def zensical() -> str:
-    found = shutil.which("zensical", path=str(Path(sys.executable).parent)) or shutil.which("zensical")
+    found = shutil.which("zensical", path=str(Path(sys.executable).parent)) or shutil.which(
+        "zensical"
+    )
     if not found:
         raise SystemExit("zensical is not installed: run just setup")
     return found
@@ -309,7 +326,10 @@ def build_into(output: Path) -> None:
     """Build with the repository config, redirecting only where the output goes."""
     source = (ROOT / "zensical.toml").read_text(encoding="utf-8")
     redirected, count = re.subn(
-        r'^site_dir = "site"$', f"site_dir = {json.dumps(str(output.relative_to(ROOT)))}", source, flags=re.MULTILINE
+        r'^site_dir = "site"$',
+        f"site_dir = {json.dumps(str(output.relative_to(ROOT)))}",
+        source,
+        flags=re.MULTILINE,
     )
     if count != 1:
         raise SystemExit('zensical.toml must set site_dir = "site" exactly once')
