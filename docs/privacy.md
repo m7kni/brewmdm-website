@@ -9,7 +9,7 @@ brew_chrome: true
 
 # Privacy policy
 
-Last updated 23 November 2026.
+Last updated 3 December 2026.
 
 BrewMDM is made by M7KNI Ltd. This policy covers **this website** — the launch-notification
 form on it, and the analytics that count visits. BrewMDM itself is self-hosted: you run it on your
@@ -19,7 +19,8 @@ own infrastructure, and nothing it manages reaches us.
 
 - We store your email address only if you type it in and confirm it, and only to tell you once,
   when BrewMDM launches.
-- Analytics runs only if you agree. Say no and nothing about the site stops working.
+- [Traks counts visits without cookies](#analytics-and-cookies), even if you decline Google
+  Analytics. Google Analytics runs only if you agree. Saying no does not stop the site working.
 - We do not sell, rent or share personal data for anyone else's marketing, and we run no
   advertising tags.
 
@@ -114,13 +115,23 @@ anything we did while the consent stood.
 
 ## Analytics and cookies
 
-This site uses **Google Analytics 4** to count visits and see which pages get read. It is loaded
-through Cloudflare Zaraz, and it does not run until you have agreed to it. The first time you arrive
-you are asked; if you decline, the tag is never loaded.
+We run **Traks** in our own Cloudflare account to see which pages people use and find broken
+links. It does not use cookies and runs whether or not you agree to Google Analytics. It receives
+when and which page you visited (including the path of a missing page), the referring address your
+browser provides, campaign tags if present, screen width, time spent on the page, and the destination
+of outbound link and download clicks. It uses a random ID in your browser's session storage to
+count page views in the same visit. Traks processes your IP address and browser information to
+estimate your location (down to city level), describe your browser and device, and count visitors
+using a code that changes each day. Its analytics records do not store your raw IP address or the
+query string from the referring address.
+
+Separately, this site uses **Google Analytics 4** to count visits and see which pages get read.
+Cloudflare Zaraz loads it only if you agree. The first time you arrive you are asked; if you
+decline, the Google Analytics tag is not loaded.
 
 <button class="brew-button brew-button--quiet" type="button" data-consent-open>Manage cookies</button>
 
-What is stored in your browser, and why:
+What else is stored in your browser, and why:
 
 - **Your consent choice**, in a cookie named `zaraz-consent`. This one is set whatever you choose,
   because refusing analytics is itself a decision we have to remember — without it you would be
@@ -133,7 +144,7 @@ What is stored in your browser, and why:
 - **A Cloudflare cookie** that distinguishes real visitors from automated traffic. This is part of
   serving the site securely and is set regardless of your analytics choice.
 
-If you agree to analytics, this is what is sent to Google about the visit:
+If you agree to Google Analytics, this is what is sent to Google about the visit:
 
 - **Which page you are on** — the full address, including any campaign tags — and **the page you
   arrived from**, including when that is somebody else's site.
@@ -148,14 +159,13 @@ If you agree to analytics, this is what is sent to Google about the visit:
 **None of Google's advertising features are switched on.** Google Signals, remarketing and ads
 personalisation are all off on the analytics property, so a visit here is never associated with your
 Google account and is never used to build an advertising profile of you. There are no advertising
-cookies and no tracking pixels. The fonts are served from this site rather than a font provider, so
-loading a page does not tell anyone else that you visited.
+cookies and no tracking pixels. The fonts are served from this site rather than a font provider.
 
 ## Who else handles it
 
 The site runs entirely on **Cloudflare**, which acts as our processor. Cloudflare hosts the page,
-stores the list in a database in its network, sends the confirmation and unsubscribe emails, and
-provides the Turnstile bot check on the form.
+stores the list and the Traks records in our Cloudflare account, sends the confirmation and
+unsubscribe emails, and provides the Turnstile bot check on the form.
 
 **Google** receives website analytics data, and only if you agreed to it. Google is a separate
 controller for that data and handles it under its own terms.
@@ -165,10 +175,10 @@ required by UK data protection law. Nobody else has access.
 
 ## Where it goes
 
-The list and the emails stay within Cloudflare's network. Analytics data, if you agreed to it, is
-transferred to Google in the **United States**. That transfer relies on the UK International Data
-Transfer Addendum to the European Commission's standard contractual clauses. Declining analytics
-means no transfer happens.
+The list, the emails and the Traks records stay within Cloudflare's network. If you agree to
+Google Analytics, its data is transferred to Google in the **United States**. That transfer relies
+on the UK International Data Transfer Addendum to the European Commission's standard contractual
+clauses. If you decline Google Analytics, we do not send that data to Google.
 
 ## How long we keep it
 
@@ -178,8 +188,10 @@ means no transfer happens.
   suppression record so you are not re-added or emailed. It is deleted when you ask us to delete it.
 - **Unconfirmed signups:** the row expires unused if you never open the confirmation link, and is
   deleted by a job that runs every day.
-- **Analytics:** Google keeps event data for **2 months** and user-level data for **14 months**,
-  after which it is deleted.
+- **Traks:** the live dashboard copy is pruned after about two days. Traks keeps a separate
+  history of visit records with no built-in expiry, so these records can remain until deleted.
+- **Google Analytics:** Google keeps event data for **2 months** and user-level data for **14
+  months**, after which it is deleted.
 - **Your consent choice:** stored in your browser until you clear it or it expires.
 
 ## Your rights
@@ -191,7 +203,7 @@ Over the personal data we hold about you, you have the right to:
 - **have it deleted**;
 - **restrict** or **object to** what we are doing with it;
 - **receive it in a portable form**, or have it sent to someone else;
-- **withdraw your consent** at any time, for both the list and analytics.
+- **withdraw your consent** at any time, for both the list and Google Analytics.
 
 For the list, withdrawal is instant: every email we send carries an **unsubscribe** link, and one
 click is enough — you do not have to reply, log in or explain. That click deletes everything except
@@ -206,8 +218,8 @@ for it.
 ## Decisions, and what you have to give us
 
 We do not make automated decisions about you and we do not profile you. Nothing here is required by
-law or by a contract: joining the list is entirely optional, and so is agreeing to analytics. The
-only consequence of giving us nothing is that we cannot tell you when BrewMDM launches.
+law or by a contract: joining the list is optional, and so is agreeing to Google Analytics. The
+only consequence of not joining the list is that we cannot tell you when BrewMDM launches.
 
 ## Changes to this policy
 
