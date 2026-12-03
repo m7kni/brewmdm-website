@@ -66,7 +66,7 @@ class SiteContractTests(unittest.TestCase):
         site = urlsplit(tomllib.loads(read("zensical.toml"))["project"]["site_url"])
 
         for tag in re.findall(r"<script\s[^>]*>", template):
-            src = re.search(r'''\ssrc\s*=\s*["']((?:https:)?//[^"']+)["']''', tag)
+            src = re.search(r"""\ssrc\s*=\s*["']((?:https:)?//[^"']+)["']""", tag)
             if not src:
                 continue
             script = urlsplit(src[1])
