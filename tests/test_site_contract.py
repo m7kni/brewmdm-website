@@ -1,22 +1,19 @@
 from __future__ import annotations
 
-from functools import lru_cache
-from pathlib import Path
 import json
 import re
-import subprocess
 import shutil
-import sys
+import subprocess
+import unittest
+from functools import lru_cache
+from itertools import pairwise
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from textwrap import dedent
-import unittest
 
+from scripts import finalize_sitemap, generate_markdown_module
 
 ROOT = Path(__file__).resolve().parents[1]
-
-sys.path.insert(0, str(ROOT / "scripts"))
-import generate_markdown_module  # noqa: E402
-import finalize_sitemap  # noqa: E402
 
 
 def read(*parts: str) -> str:
@@ -135,11 +132,16 @@ class SiteContractTests(unittest.TestCase):
             self.assertIn(excluded, entries)
         # An exclusion that swallowed a form endpoint or a content page would
         # take it off the Worker silently, and the symptom is a dead email link.
-        for reachable in ("/api/subscribe", "/confirm", "/unsubscribe", "/", "/about/", "/privacy/"):
+        for reachable in (
+            "/api/subscribe",
+            "/confirm",
+            "/unsubscribe",
+            "/",
+            "/about/",
+            "/privacy/",
+        ):
             for entry in entries:
-                if entry.startswith("!") and re.fullmatch(
-                    entry[1:].replace("*", ".*"), reachable
-                ):
+                if entry.startswith("!") and re.fullmatch(entry[1:].replace("*", ".*"), reachable):
                     self.fail(f"{reachable} is excluded from the Worker by {entry}")
 
     def test_the_subscriber_store_and_its_sender_are_bound(self) -> None:
@@ -199,16 +201,18 @@ class SiteContractTests(unittest.TestCase):
         # Slugs are account-level and exact. Logs still use the native export to
         # Grafana; telemetry that stops at the Cloudflare dashboard is invisible
         # to every alert that already exists.
-        logs = re.search(r"\[observability\.logs\]\n(.*?)(?=\n\[|\Z)", worker, re.S)
-        self.assertIsNotNone(logs)
+        logs = re.search(r"\[observability\.logs\]\n(.*?)(?=\n\[|\Z)", worker, re.DOTALL)
+        if logs is None:
+            self.fail("missing Worker log observability configuration")
         self.assertRegex(logs.group(1), r"(?m)^enabled = true$")
         self.assertIn('destinations = ["grafana-logs"]', logs.group(1))
 
         # Traces are exported in code, because the native export cannot set
         # deployment.environment.name. Native traces must stay off, or a second
         # service without that attribute is published.
-        traces = re.search(r"\[observability\.traces\]\n(.*?)(?=\n\[|\Z)", worker, re.S)
-        self.assertIsNotNone(traces)
+        traces = re.search(r"\[observability\.traces\]\n(.*?)(?=\n\[|\Z)", worker, re.DOTALL)
+        if traces is None:
+            self.fail("missing Worker trace observability configuration")
         self.assertRegex(traces.group(1), r"(?m)^enabled = false$")
         self.assertNotIn("grafana-traces", worker)
 
@@ -272,11 +276,12 @@ class SiteContractTests(unittest.TestCase):
         for key in ("role", "path", "bao-addr"):
             self.assertIn(f"          {key}: ${{{{ steps.inputs.outputs.{key} }}}}\n", reader)
         pin = re.search(r"bao-secret@([a-f0-9]{40}) # v\d+\.\d+\.\d+", reader)
-        self.assertIsNotNone(pin)
+        if pin is None:
+            self.fail("the probe's shared reader must be pinned to a release SHA")
         self.assertIn(f"          ref: {pin.group(1)}\n", workflow)
         self.assertLess(workflow.index("        id: inputs\n"), workflow.index("        id: bao\n"))
         self.assertNotRegex(workflow, r"\bcurl\b")
-        self.assertNotIn('assert-denial:', read(".github", "workflows", "deploy.yml"))
+        self.assertNotIn("assert-denial:", read(".github", "workflows", "deploy.yml"))
 
     def test_openbao_probe_masks_private_inputs_before_exporting_them(self) -> None:
         workflow = read(".github", "workflows", "openbao-probe.yml")
@@ -286,9 +291,11 @@ class SiteContractTests(unittest.TestCase):
             workflow,
             re.MULTILINE,
         )
-        self.assertIsNotNone(step, "the probe must prepare masks before invoking the reader")
+        if step is None:
+            self.fail("the probe must prepare masks before invoking the reader")
         bash, awk = shutil.which("bash"), shutil.which("awk")
-        self.assertTrue(bash and awk)
+        if not bash or not awk:
+            self.fail("bash and awk are required")
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
@@ -308,6 +315,7 @@ class SiteContractTests(unittest.TestCase):
                     result = subprocess.run(
                         [bash, "--noprofile", "--norc", "-c", dedent(step.group(1))],
                         cwd=root,
+                        check=False,
                         env={
                             "HOME": directory,
                             "PATH": str(bin_dir),
@@ -322,17 +330,23 @@ class SiteContractTests(unittest.TestCase):
                     self.assertEqual(result.returncode, 0 if success else 1)
                     self.assertEqual(result.stderr, "")
                     if success:
-                        self.assertEqual(result.stdout.splitlines(), [
-                            "::add-mask::https://bao.test",
-                            "::add-mask::bao.test",
-                            "::add-mask::brewmdm-website-probe",
-                            "::add-mask::brewmdm/website-probe",
-                        ])
-                        self.assertEqual(output.read_text(encoding="utf-8").splitlines(), [
-                            "bao-addr=https://bao.test",
-                            "role=brewmdm-website-probe",
-                            "path=brewmdm/website-probe",
-                        ])
+                        self.assertEqual(
+                            result.stdout.splitlines(),
+                            [
+                                "::add-mask::https://bao.test",
+                                "::add-mask::bao.test",
+                                "::add-mask::brewmdm-website-probe",
+                                "::add-mask::brewmdm/website-probe",
+                            ],
+                        )
+                        self.assertEqual(
+                            output.read_text(encoding="utf-8").splitlines(),
+                            [
+                                "bao-addr=https://bao.test",
+                                "role=brewmdm-website-probe",
+                                "path=brewmdm/website-probe",
+                            ],
+                        )
                     else:
                         self.assertNotIn(address, result.stdout)
                         self.assertEqual(output.read_text(encoding="utf-8"), "")
@@ -346,9 +360,11 @@ class SiteContractTests(unittest.TestCase):
             workflow,
             re.MULTILINE,
         )
-        self.assertIsNotNone(step, "the probe must validate the reader's output")
+        if step is None:
+            self.fail("the probe must validate the reader's output")
         bash = shutil.which("bash")
-        self.assertIsNotNone(bash)
+        if bash is None:
+            self.fail("bash is required")
 
         value = "website-probe-0123456789abcde"
         cases = (
@@ -366,6 +382,7 @@ class SiteContractTests(unittest.TestCase):
                     result = subprocess.run(
                         [bash, "--noprofile", "--norc", "-c", dedent(step.group(1))],
                         cwd=directory,
+                        check=False,
                         env={"HOME": directory, "PATH": "", "KEYS": keys, "CANARY": canary},
                         stdin=subprocess.DEVNULL,
                         capture_output=True,
@@ -413,7 +430,13 @@ class SiteContractTests(unittest.TestCase):
 
         # Every path the Worker 303s to has to exist, or a confirmed subscriber
         # lands on the 404 page.
-        for page in ("confirmed", "confirm-failed", "unsubscribe", "unsubscribed", "unsubscribe-failed"):
+        for page in (
+            "confirmed",
+            "confirm-failed",
+            "unsubscribe",
+            "unsubscribed",
+            "unsubscribe-failed",
+        ):
             self.assertTrue(
                 (ROOT / "site" / page / "index.html").is_file(),
                 f"the Worker redirects to /{page}/ but the build produced no such page",
@@ -422,19 +445,35 @@ class SiteContractTests(unittest.TestCase):
         # These pages are reached from a link in an email, which is the least
         # trusted context the brand appears in, so they carry the same lockup
         # and footer as the landing page rather than bare body copy.
-        for page in ("confirmed", "confirm-failed", "unsubscribe", "unsubscribed", "unsubscribe-failed"):
+        for page in (
+            "confirmed",
+            "confirm-failed",
+            "unsubscribe",
+            "unsubscribed",
+            "unsubscribe-failed",
+        ):
             markup = (ROOT / "site" / page / "index.html").read_text(encoding="utf-8")
             self.assertIn('class="brew-lockup"', markup, f"/{page}/ is missing the brand lockup")
-            self.assertIn('class="brew-wordmark">BrewMDM<', markup, f"/{page}/ is missing the wordmark")
+            self.assertIn(
+                'class="brew-wordmark">BrewMDM<', markup, f"/{page}/ is missing the wordmark"
+            )
             self.assertIn("brew-footer", markup, f"/{page}/ is missing the site footer")
 
         # The theme appends the site name to page.meta.title, and these titles
         # already end in the brand. Without the htmltitle override every tab
         # reads "... — BrewMDM - BrewMDM".
-        for page in ("confirmed", "confirm-failed", "unsubscribe", "unsubscribed", "unsubscribe-failed"):
+        for page in (
+            "confirmed",
+            "confirm-failed",
+            "unsubscribe",
+            "unsubscribed",
+            "unsubscribe-failed",
+        ):
             title = (ROOT / "site" / page / "index.html").read_text(encoding="utf-8")
             title = title[title.index("<title>") : title.index("</title>")]
-            self.assertEqual(title.count("BrewMDM"), 1, f"/{page}/ has a doubled brand in its title")
+            self.assertEqual(
+                title.count("BrewMDM"), 1, f"/{page}/ has a doubled brand in its title"
+            )
 
         homepage = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
         self.assertIn(
@@ -477,7 +516,9 @@ class SiteContractTests(unittest.TestCase):
             self.assertTrue((site / path / "index.html").is_file(), f"/{path}/ was not built")
 
         for href in ("/features/", "/changelog/", "/status/", "https://docs.brewmdm.app/"):
-            self.assertIn(f'href="{href}"', homepage, f"the homepage footer does not link to {href}")
+            self.assertIn(
+                f'href="{href}"', homepage, f"the homepage footer does not link to {href}"
+            )
             self.assertIn(f'href="{href}"', features, f"the page footer does not link to {href}")
 
         for capability in (
@@ -491,7 +532,7 @@ class SiteContractTests(unittest.TestCase):
         ):
             self.assertIn(capability, features)
 
-        self.assertIn('/changelog/2026-09-22-public-surfaces/', changelog)
+        self.assertIn("/changelog/2026-09-22-public-surfaces/", changelog)
         self.assertIn("No monitor published", status)
         self.assertNotIn("Operational", status)
         self.assertNotIn("Healthy", status)
@@ -624,14 +665,17 @@ class ServerRenderedContentTests(unittest.TestCase):
         self.assertGreater(len(text), 1500, "the homepage has too little text without scripting")
 
     def test_the_homepage_heading_structure_is_nested_rather_than_flat(self) -> None:
-        levels = [level for level, _ in headings((build_site() / "index.html").read_text(encoding="utf-8"))]
+        levels = [
+            level
+            for level, _ in headings((build_site() / "index.html").read_text(encoding="utf-8"))
+        ]
 
         self.assertEqual(levels.count(1), 1, "a page needs exactly one h1")
         self.assertEqual(levels[0], 1)
         self.assertIn(2, levels)
         self.assertIn(3, levels, "an h1 followed only by h2s reads as a flat outline")
         # No level may be skipped -- an h1 followed by an h3 is not a hierarchy.
-        for previous, current in zip(levels, levels[1:]):
+        for previous, current in pairwise(levels):
             self.assertLessEqual(current - previous, 1, f"h{previous} is followed by h{current}")
 
     def test_every_trust_anchor_page_is_substantial(self) -> None:
@@ -919,7 +963,9 @@ class StructuredDataTests(unittest.TestCase):
         expected = {"about": "AboutPage", "contact": "ContactPage", "privacy": "PrivacyPolicy"}
         for page, node_type in expected.items():
             markup = (site / page / "index.html").read_text(encoding="utf-8")
-            blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', markup, re.DOTALL)
+            blocks = re.findall(
+                r'<script type="application/ld\+json">(.*?)</script>', markup, re.DOTALL
+            )
             self.assertEqual(len(blocks), 1)
             node = json.loads(blocks[0])
             self.assertEqual(node["@type"], node_type)
@@ -945,7 +991,13 @@ class StructuredDataTests(unittest.TestCase):
         for page in public_pages:
             suffix = f"/{page}/" if page else "/"
             self.assertIn(f"<loc>https://brewmdm.app{suffix}</loc>", sitemap)
-        for page in ("confirm-failed", "confirmed", "unsubscribe", "unsubscribe-failed", "unsubscribed"):
+        for page in (
+            "confirm-failed",
+            "confirmed",
+            "unsubscribe",
+            "unsubscribe-failed",
+            "unsubscribed",
+        ):
             self.assertNotIn(f"https://brewmdm.app/{page}/", sitemap)
 
 
@@ -965,7 +1017,14 @@ class NotFoundTests(unittest.TestCase):
 
         # Two representations of one resource. A caller that asked for Markdown
         # and a caller that did not must not be sent to different places.
-        for route in ("/about/", "/contact/", "/privacy/", "/llms.txt", "/sitemap.xml", "/robots.txt"):
+        for route in (
+            "/about/",
+            "/contact/",
+            "/privacy/",
+            "/llms.txt",
+            "/sitemap.xml",
+            "/robots.txt",
+        ):
             self.assertIn(f'href="{route}"', page)
             self.assertIn(route, markdown)
 
@@ -986,7 +1045,7 @@ class MarkdownRepresentationTests(unittest.TestCase):
         site_module = read("worker", "site.ts")
 
         for path in ("/", "/about/", "/contact/", "/privacy/"):
-            self.assertIn(f'{json.dumps(path)}:', generated)
+            self.assertIn(f"{json.dumps(path)}:", generated)
             self.assertIn(f'"{path}"', site_module)
         self.assertIn('"404":', generated)
 

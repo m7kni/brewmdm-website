@@ -8,9 +8,26 @@ dependencies = [
     "zensical==0.1.4",
 ]
 
-# This project ships no Python. It exists so `pip install .` pins the Zensical
-# version the site is built with. Without this, setuptools' flat-layout
-# auto-discovery treats every top-level directory as a package and refuses to
-# build once there is more than one of them.
-[tool.setuptools]
-packages = []
+[dependency-groups]
+dev = [
+    "ruff==0.17.6",
+    "ty==1.0.0",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+extend = ".github/python/ruff.toml"
+
+[tool.ruff.lint]
+# Opt in to the explicit text encoding rule without enabling other preview rules.
+preview = true
+explicit-preview-rules = true
+extend-select = ["PLW1514"]
+
+[tool.ty.environment]
+extra-paths = ["tests"]
+
+[tool.ty.analysis]
+respect-type-ignore-comments = false
