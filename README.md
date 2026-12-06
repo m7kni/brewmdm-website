@@ -103,7 +103,14 @@ just setup
 just docs-serve
 ```
 
-For the Worker, including the API:
+To try the signup form without contacting the edge or sending email, run `just signup-local`.
+Open the loopback URL printed by the recipe and submit `signup@example.test`. The preview
+builds into a temporary directory and uses the official always-pass Turnstile site key.
+It supplies a synthetic response instead of loading Turnstile, and the local endpoint accepts
+only the sample address and token. It does not start the Worker or use email or D1 bindings.
+`just site` still builds the production page and does not use the preview files.
+
+For the real Worker API against local bindings:
 
 ```sh
 just setup
@@ -118,13 +125,9 @@ just run
 Copying that HTML into `site/` and opening it is the quickest way to eyeball a change to the
 template.
 
-**Submitting the form in a local browser fails, and the failure is misleading.** The page
-renders the *production* Turnstile site key while `.dev.vars` holds Turnstile's *test* secret,
-and a test secret only validates a test token — so the Worker logs `invalid-input-secret` and
-the page says the check did not pass, which looks like a broken integration rather than a key
-mismatch. To exercise the success path locally, swap the key in the built page
-(`site/index.html`, gitignored) to `1x00000000000000000000AA` for the session. Driving
-`/api/subscribe` with curl needs no widget at all.
+The page served by `just run` still has the production widget key. It cannot produce a
+siteverify token for the test secret in `.dev.vars`. Use `just signup-local` for a browser
+preview. Use `just run` for Worker API development, which can make a Turnstile siteverify call.
 
 Two `wrangler dev` quirks worth knowing before they waste an afternoon:
 

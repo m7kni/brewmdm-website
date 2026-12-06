@@ -1,11 +1,16 @@
 from __future__ import annotations
 
+import http.client
 import json
+import os
 import re
+import select
 import shutil
+import signal
 import subprocess
 import tomllib
 import unittest
+from contextlib import closing
 from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
@@ -195,6 +200,67 @@ class SiteContractTests(unittest.TestCase):
         # These are two hand-maintained copies of one value. A mismatch fails
         # every signup with a challenge error and looks like an outage.
         self.assertEqual(configured.group(1), rendered.group(1))
+        published = (build_site() / "index.html").read_text(encoding="utf-8")
+        self.assertIn(f'data-sitekey="{configured.group(1)}"', published)
+        self.assertNotIn('data-sitekey="1x00000000000000000000AA"', published)
+        self.assertNotIn('name="cf-turnstile-response"', published)
+        self.assertIn("/turnstile/v0/api.js", published)
+
+    def test_local_signup_serves_test_widget_and_accepts_only_synthetic_signup(self) -> None:
+        with subprocess.Popen(
+            ["just", "signup-local", "0"],
+            cwd=ROOT,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
+        ) as preview:
+            try:
+                assert preview.stdout is not None
+                ready, _, _ = select.select([preview.stdout], [], [], 60)
+                self.assertTrue(ready, "local signup preview did not start")
+                address = urlsplit(preview.stdout.readline().strip())
+                self.assertEqual(address.hostname, "127.0.0.1", address.geturl())
+                assert address.port is not None
+                with closing(
+                    http.client.HTTPConnection("127.0.0.1", address.port, timeout=5)
+                ) as connection:
+                    connection.request("GET", "/")
+                    page = connection.getresponse()
+                    self.assertEqual(page.status, 200)
+                    self.assertIn(
+                        "connect-src 'self'", page.getheader("Content-Security-Policy", "")
+                    )
+                    html = page.read().decode("utf-8")
+                    widget = re.search(r'data-sitekey="([^"]+)"', html)
+                    self.assertTrue(
+                        widget is not None and widget.group(1) == "1x00000000000000000000AA",
+                        "local signup did not render the official always-pass site key",
+                    )
+                    self.assertNotIn("/turnstile/v0/api.js", html)
+                    token = re.search(r'name="cf-turnstile-response" value="([^"]+)"', html)
+                    assert token is not None, "missing offline Turnstile fixture"
+                    for email, expected in (
+                        ("signup@example.test", 200),
+                        ("other@example.test", 400),
+                    ):
+                        connection.request(
+                            "POST",
+                            "/api/subscribe",
+                            json.dumps({"email": email, "turnstileToken": token.group(1)}),
+                            {"Content-Type": "application/json"},
+                        )
+                        response = connection.getresponse()
+                        self.assertEqual(response.status, expected)
+                        self.assertEqual(json.loads(response.read())["ok"], expected == 200)
+            finally:
+                if preview.poll() is None:
+                    os.killpg(preview.pid, signal.SIGINT)
+                    try:
+                        preview.wait(timeout=5)
+                    except subprocess.TimeoutExpired:
+                        os.killpg(preview.pid, signal.SIGKILL)
+                        preview.wait(timeout=5)
 
     def test_no_turnstile_secret_is_committed(self) -> None:
         worker = read("wrangler.toml")

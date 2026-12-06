@@ -113,10 +113,15 @@ social:
       --user-data-dir="$(mktemp -d)" \
       "file://$PWD/docs/assets/social/og-image.svg"
 
-# serve the Worker + built site locally with live D1 (long-running)
+# serve the Worker + built site with local D1 (long-running)
 [group('dev')]
 run:
     npx wrangler dev
+
+# build and serve an offline signup preview, separate from the publish build
+[group('dev')]
+signup-local port="8788":
+    @exec uv run --locked --offline --no-dev python scripts/preview_signup.py {{ quote(port) }}
 
 # serve just the Zensical docs with live reload, no Worker (long-running)
 [group('dev')]
