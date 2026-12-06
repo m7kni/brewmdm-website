@@ -67,7 +67,6 @@ def headings(markup: str) -> list[tuple[int, str]]:
 class SiteContractTests(unittest.TestCase):
     def test_every_analytics_collector_is_disclosed(self) -> None:
         template = read("overrides", "main.html")
-        privacy = read("docs", "privacy.md")
         site = urlsplit(tomllib.loads(read("zensical.toml"))["project"]["site_url"])
 
         for tag in re.findall(r"<script\s[^>]*>", template):
@@ -77,11 +76,17 @@ class SiteContractTests(unittest.TestCase):
             script = urlsplit(src[1])
             if script.netloc == site.netloc or script.path == "/turnstile/v0/api.js":
                 continue
-            self.assertTrue(
-                script.path == "/t.js" and " data-site=" in tag,
-                "Classify the new external script and disclose it if it collects analytics",
-            )
-            self.assertIn("Traks", privacy)
+            self.fail("Classify the new external script and disclose it if it collects analytics")
+
+    def test_no_traks_analytics_ships(self) -> None:
+        for parts in (
+            ("overrides", "main.html"),
+            ("docs", "privacy.md"),
+            ("worker", "markdown.generated.ts"),
+        ):
+            text = read(*parts).lower()
+            for needle in ("traks", "analytics-collect.m7kni.io", "pb_live_"):
+                self.assertNotIn(needle, text, f"{needle} must not ship in {'/'.join(parts)}")
 
     def test_landing_page_sets_the_expected_message_and_metadata(self) -> None:
         config = read("zensical.toml")
