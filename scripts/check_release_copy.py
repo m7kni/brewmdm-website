@@ -3,8 +3,9 @@
 The declaration is `release-status.toml`. Run this with no arguments: it builds the
 site with the repository's own Zensical config into a temporary directory, so the
 pages it checks are exactly the pages that config publishes (a page the config
-excludes is not checked, and an About page it excludes is a failure), then checks
-those pages and the committed Markdown twin against the declaration.
+excludes is not checked, and an About page it excludes is a failure), writes the
+Markdown twins beside them, then checks those pages and twins against the
+declaration.
 
 It makes no network call and needs only the standard library plus the pinned
 Zensical already in the repository environment.
@@ -228,7 +229,8 @@ def site_text_outputs(site: Path) -> dict[str, str]:
     return {
         "/" + path.relative_to(site).as_posix(): decode(path.read_bytes())
         for path in sorted(site.rglob("*"))
-        if path.is_file() and path.suffix != ".html"
+        # The index.md files are the Markdown twins; check() scans them as twins.
+        if path.is_file() and path.suffix != ".html" and path.name != "index.md"
     }
 
 
@@ -253,7 +255,7 @@ def search_index_claims(text: str) -> tuple[int, int]:
     return outside, inside
 
 
-def check(site: Path, declaration: str, worker_markdown: dict[str, str]) -> list[str]:
+def check(site: Path, declaration: str, twins: dict[str, str]) -> list[str]:
     """Return every way the built site and Markdown twin disagree with the declaration."""
     try:
         statement, links = release_copy(declaration)
@@ -272,7 +274,7 @@ def check(site: Path, declaration: str, worker_markdown: dict[str, str]) -> list
         about_markup = decode(about.read_bytes())
         problems += about_html_problems(about_markup, statement, links)
         section_claims = claims(html_view(about_html_section(about_markup) or ""))
-    twin = worker_markdown.get("/about/")
+    twin = twins.get("/about/")
     twin_section_claims = 0
     if twin is None:
         problems.append("the Markdown twin has no About page")
@@ -298,7 +300,7 @@ def check(site: Path, declaration: str, worker_markdown: dict[str, str]) -> list
                 )
         elif claims(text):
             problems.append(f"{path} says {AVAILABILITY!r}; only About's release section may")
-    for path, page in worker_markdown.items():
+    for path, page in twins.items():
         inside = twin_section_claims if path == "/about/" else 0
         if claims(page) - inside != 0:
             problems.append(
@@ -307,10 +309,17 @@ def check(site: Path, declaration: str, worker_markdown: dict[str, str]) -> list
     return problems
 
 
-def worker_markdown() -> dict[str, str]:
-    # Check the committed response body, not a fresh render that could hide drift.
-    module = (ROOT / "worker" / "markdown.generated.ts").read_text(encoding="utf-8")
-    return json.loads(module.split(" = ", 1)[1].removesuffix(",\n};\n") + "}")
+def markdown_twins(site: Path) -> dict[str, str]:
+    """The Markdown twins in a built site, keyed by the page path they mirror.
+
+    A twin is the `index.md` beside a page's `index.html`, so `/about/index.md` is the
+    twin of `/about/`. These are the files that are published, not a fresh render.
+    """
+    twins = {}
+    for path in sorted(site.rglob("index.md")):
+        parent = path.parent.relative_to(site).as_posix()
+        twins["/" if parent == "." else f"/{parent}/"] = decode(path.read_bytes())
+    return twins
 
 
 def zensical() -> str:
@@ -360,7 +369,14 @@ def main() -> int:
     with tempfile.TemporaryDirectory(prefix=".release-copy-", dir=ROOT) as tmp:
         site = Path(tmp) / "site"
         build_into(site)
-        problems = check(site, declaration, worker_markdown())
+        # The twins are part of what the deploy publishes, so they are checked too.
+        subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "markdown_twins.py"), str(site)],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        problems = check(site, declaration, markdown_twins(site))
     for problem in problems:
         print(f"release copy: {problem}", file=sys.stderr)
     if not problems:

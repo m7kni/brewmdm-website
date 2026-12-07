@@ -10,8 +10,11 @@
 # as a header, and it is not worth finding out the hard way whether the parser
 # makes an exception for one starting with '#'.
 #
-# These reach static assets only. Anything worker/index.ts returns — /api/*,
-# /confirm and /unsubscribe — has to set its own headers.
+# There is no Worker script, so these cover every response the site gives.
+#
+# The Markdown twins (scripts/markdown_twins.py writes each next to its page, so
+# /about/index.md beside /about/) are served as text/markdown. The asset server
+# would otherwise pick a type from the extension, which is not a promise.
 #
 # Link is RFC 8288 agent discovery. `describedby` is the one relation of the
 # four agent-readiness checkers accept that is true here: api-catalog,
@@ -23,3 +26,6 @@
 /*
   Link: </llms.txt>; rel="describedby"; type="text/plain", </sitemap.xml>; rel="sitemap"
   Content-Signal: search=yes, ai-input=yes, ai-train=yes
+
+/*.md
+  Content-Type: text/markdown; charset=utf-8

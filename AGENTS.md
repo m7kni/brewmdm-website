@@ -1,6 +1,6 @@
 # BrewMDM website
 
-Public site: a Zensical build plus a Cloudflare Worker in `worker/`.
+Public site: a Zensical build served as static assets by a Cloudflare Worker with no Worker script (`wrangler.toml` has no `main`).
 
 <!-- BEGIN vended: rknightion/.github -->
 ## Contributor rules (vended)
@@ -93,9 +93,9 @@ Loops: the protocol lives in `~/repos/agent-docs/sources/loop/`; this repository
 ## Task interface
 
 - `just check` is the full gate and exactly what CI enforces; it must pass before you commit. Its
-  `build` step is `wrangler deploy --dry-run`: read the output, because unknown `observability` keys
-  only warn and exit 0.
-- `just setup` installs a `.githooks/pre-push` hook that runs `just privacy` and then `just check-fast` (format, lint, typecheck and tests, about 16 seconds); `git push --no-verify` skips it.
+  `build` step is `wrangler deploy --dry-run`: read the output, because an unknown key only warns
+  and exits 0.
+- `just setup` installs a `.githooks/pre-push` hook that runs `just privacy` and then `just check-fast` (format, lint, typecheck and tests); `git push --no-verify` skips it.
 - Run `just` with stdin from /dev/null. `[confirm]` recipes are destructive: ask first, never pass
   `--yes` or `JUST_YES=1`.
 
@@ -113,7 +113,7 @@ exception just to satisfy BLE001 or S110. Preserve documented error behaviour an
 
 ## Publishing
 
-- Every push to `main` deploys (`deploy.yml`: build, remote D1 migrations, Worker deploy). Land
+- Every push to `main` deploys (`deploy.yml`: `just site`, then `wrangler deploy`). Land
   reviewed website changes after the required checks pass; the ordinary deployment needs no separate
   approval. Verify `Deploy site` on the actual landing. Only `docs/` (with its explicit `nav`) is
   published.
@@ -121,8 +121,12 @@ exception just to satisfy BLE001 or S110. Preserve documented error behaviour an
   with `Deploy site` red means nothing was republished.
 - Running `npm run deploy` or `wrangler deploy` by hand is Rob's. Runtime secrets are set out of
   band, never committed or put in argv; CI deploys code and `wrangler.toml` only.
-- `persist = false` in `wrangler.toml` is deliberate (Grafana is the only log consumer). Keep the
-  observability wiring.
+- The Worker is assets-only: no script, bindings, cron, D1, email, rate limiter, secrets or
+  `observability` block. There are no invocations to observe, so do not add one back. A feature that
+  needs server code is a change of architecture, not an edit to `wrangler.toml`.
+- Markdown twins (`site/index.md`, `site/about/index.md` and so on) are written by
+  `scripts/markdown_twins.py` as the last step of `just site`, and are served as `text/markdown` by
+  `docs/_headers`. There is no content negotiation. Never put a `.md` twin under `docs/`.
 
 ## security.txt is zone config
 
@@ -134,8 +138,8 @@ Anything else that must land in `site/` outside Zensical's output:
 
 - Zensical silently skips dot-directories. A fix must run after the build, because `--clean` wipes
   `site/` first.
-- `test_zensical_build_generates_every_page_the_worker_redirects_to` deletes and rebuilds `site/`, so
-  assert by running the producing step, not by inspecting the directory.
+- `build_site()` in `tests/test_site_contract.py` deletes and rebuilds `site/` (Zensical, sitemap, then
+  the Markdown twins), so assert by running the producing step, not by inspecting the directory.
 
 ## Tracking work
 

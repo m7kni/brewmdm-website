@@ -15,7 +15,7 @@ from pathlib import Path
 import markdown
 from test_site_contract import ROOT, build_site, read, text_content
 
-from scripts import generate_markdown_module
+from scripts import markdown_twins
 from scripts.check_release_copy import (
     AVAILABILITY,
     HEADING,
@@ -23,7 +23,9 @@ from scripts.check_release_copy import (
     PRERELEASE,
     check,
     release_copy,
-    worker_markdown,
+)
+from scripts.check_release_copy import (
+    markdown_twins as published_twins,
 )
 
 
@@ -57,7 +59,7 @@ class ReleaseStatusTests(unittest.TestCase):
         declaration = read("release-status.toml")
         statement, links = release_copy(declaration)
         site = build_site()
-        markdown = worker_markdown()
+        markdown = published_twins(build_site())
         self.assert_about_markdown(markdown["/about/"], statement, links)
         self.assert_about_html(
             (site / "about" / "index.html").read_text(encoding="utf-8"), statement, links
@@ -204,7 +206,7 @@ class PageSelectionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             site = self.build_variant(Path(tmp), 'exclude_docs = "about.md"')
             self.assertFalse((site / "about").exists(), "the config must really exclude About")
-            problems = check(site, declaration, worker_markdown())
+            problems = check(site, declaration, published_twins(build_site()))
         self.assertTrue(any("does not build the About page" in p for p in problems), problems)
 
     def test_availability_copy_on_any_built_page_other_than_about_fails(self) -> None:
@@ -218,7 +220,7 @@ class PageSelectionTests(unittest.TestCase):
                 f"<html><body><p>BrewMDM v1.2.3 is {AVAILABILITY}.</p></body></html>",
                 encoding="utf-8",
             )
-            problems = check(site, declaration, worker_markdown())
+            problems = check(site, declaration, published_twins(build_site()))
         self.assertTrue(any(p.startswith("/extra/ says") for p in problems), problems)
 
     def test_a_correct_qualified_release_passes_the_whole_gate(self) -> None:
@@ -254,12 +256,14 @@ class PageSelectionTests(unittest.TestCase):
             )
             site = root / "site"
             self.assertIn(AVAILABILITY, (site / "search.json").read_text(encoding="utf-8"))
-            twin = dict(worker_markdown())
-            twin["/about/"] = generate_markdown_module.render("/about/", about)
+            twin = dict(published_twins(build_site()))
+            twin["/about/"] = markdown_twins.render("/about/", about)
             self.assertEqual(check(site, declaration, twin), [])
 
     def test_the_committed_site_passes(self) -> None:
-        self.assertEqual(check(build_site(), read("release-status.toml"), worker_markdown()), [])
+        self.assertEqual(
+            check(build_site(), read("release-status.toml"), published_twins(build_site())), []
+        )
 
 
 class ClaimScanTests(unittest.TestCase):
@@ -269,7 +273,7 @@ class ClaimScanTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             site = Path(tmp) / "site"
             shutil.copytree(build_site(), site)
-            twin = dict(worker_markdown())
+            twin = dict(published_twins(build_site()))
             mutate(site, twin)
             return check(site, read("release-status.toml"), twin)
 

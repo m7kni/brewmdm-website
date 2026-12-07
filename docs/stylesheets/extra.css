@@ -129,25 +129,6 @@ body,
   box-sizing: border-box;
 }
 
-/* Retired with the v1 design: a radial gradient behind the hero. The outcome
-   pages still carry the element, and their content is not this change's to
-   edit, so it is switched off here rather than deleted from five files. */
-.md-typeset .brew-glow { display: none; }
-
-/* Labels the input for a screen reader without putting a second label beside
-   the placeholder, which the design has no room for. */
-.md-typeset .brew-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
-
 /* A full-width band. Rules and hairlines separate them; there are no cards. */
 .md-typeset .brew-band {
   padding: var(--brew-band-y) var(--brew-band-x);
@@ -163,7 +144,7 @@ body,
   margin: 0 auto;
 }
 
-/* The outcome pages wrap their whole body in this instead of bands. */
+/* The prose pages wrap their whole body in this instead of bands. */
 .md-typeset .brew-main {
   position: relative;
   flex: 1;
@@ -597,78 +578,9 @@ body,
   text-wrap: pretty;
 }
 
-/* ── signup ─────────────────────────────────────────────────────────────── */
+/* ── buttons ────────────────────────────────────────────────────────────── */
 
-.md-typeset .brew-signup {
-  display: grid;
-  grid-template-columns: 1fr 480px;
-  gap: var(--space-16);
-  align-items: start;
-}
-
-.md-typeset .brew-signup h2 {
-  margin: 0;
-  max-width: 520px;
-  color: var(--color-fg-default);
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.02em;
-  text-wrap: pretty;
-}
-
-.md-typeset .brew-signup__copy p {
-  margin: calc(var(--space-3) + var(--space-1)) 0 0;
-  max-width: 520px;
-  color: var(--color-fg-soft);
-  font-size: var(--font-size-lg);
-  line-height: 1.6;
-}
-
-.md-typeset .brew-form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
-.md-typeset .brew-form__row {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.md-typeset .brew-input {
-  flex: 1;
-  min-width: 0;
-  height: 44px;
-  padding: 0 var(--space-3);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-control);
-  background: var(--color-bg-raised);
-  color: var(--color-fg-default);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-lg);
-  transition: border-color var(--duration-base) var(--brew-ease);
-}
-
-.md-typeset .brew-input::placeholder { color: var(--color-fg-faint); }
-.md-typeset .brew-input:hover { border-color: var(--color-fg-muted); }
-
-.md-typeset .brew-input:focus {
-  outline: none;
-  border-color: var(--color-bg-accent);
-}
-
-/* The failed state the artboards draw: the field itself carries the fault, so
-   the message is not the only signal. Set by signup.js alongside the note. */
-.md-typeset .brew-input[aria-invalid="true"] { border-color: var(--color-status-fail); }
-
-/* The submitted state the artboards draw: the address stays visible but recedes
-   to a canvas-coloured, default-bordered field that cannot be edited. */
-.md-typeset .brew-input:read-only {
-  border-color: var(--color-border-default);
-  background: var(--color-bg-canvas);
-  color: var(--color-fg-muted);
-}
-
+/* The one button left is the Manage cookies control in the privacy policy. */
 .md-typeset .brew-button {
   height: 44px;
   padding: 0 var(--space-5);
@@ -696,63 +608,6 @@ body,
   opacity: 0.5;
   cursor: not-allowed;
 }
-
-.md-typeset .brew-consent {
-  margin: 0;
-  max-width: 440px;
-  color: var(--color-fg-muted);
-  font-size: var(--font-size-sm);
-  line-height: 1.55;
-}
-
-/* No reserved height. The widget is `interaction-only`, so for almost everyone
-   it never renders and a 65px reservation would be permanent dead space. The
-   cost is a layout shift for the minority who are asked to solve something --
-   worth it, since they are about to be interrupted by a challenge anyway. */
-.md-typeset .brew-turnstile:not(:empty) { margin-bottom: var(--space-1); }
-
-/* Signed up: the field and the button stay, spent, exactly as the artboards
-   draw the submitted state -- signup.js makes the input read-only and disables
-   the button. The challenge and the consent line go: there is nothing left to
-   consent to, and a live widget would keep solving challenges for a form that
-   can no longer be submitted. */
-.md-typeset .brew-form--done .brew-turnstile,
-.md-typeset .brew-form--done .brew-consent {
-  display: none;
-}
-
-/* Returning after signing up: the whole band goes. Set from an inline script in
-   the <head>, so this applies before first paint rather than flashing the form
-   and removing it. */
-:root[data-brew-notified] .md-typeset .brew-band--signup { display: none; }
-
-/* Success and failure read the same way as a table row: a mono status word with
-   its shape, then the sentence. */
-.md-typeset .brew-note {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-3);
-  margin: 0;
-  color: var(--color-fg-soft);
-  font-size: var(--font-size-md);
-  line-height: 1.5;
-}
-
-.md-typeset .brew-note[hidden] { display: none; }
-
-.md-typeset .brew-note__word {
-  flex: none;
-  font-family: var(--font-family-mono);
-  font-size: 11.5px;
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-
-.md-typeset .brew-note--ok .brew-note__word,
-.md-typeset .brew-note--ok svg { color: var(--color-status-ok); }
-.md-typeset .brew-note--error .brew-note__word,
-.md-typeset .brew-note--error svg { color: var(--color-status-fail); }
 
 /* ── footer ─────────────────────────────────────────────────────────────── */
 
@@ -801,10 +656,10 @@ body,
   text-decoration: underline;
 }
 
-/* ── outcome pages ──────────────────────────────────────────────────────── */
+/* ── masthead link ──────────────────────────────────────────────────────── */
 
 /* On the landing page the lockup is not a link -- you are already there. On the
-   pages reached from an email it is, so it doubles as the way back. Theme link
+   prose pages it is, so it doubles as the way back. Theme link
    styling would underline the wordmark and recolour it. */
 .md-typeset a.brew-lockup,
 .md-typeset a.brew-lockup:hover {
@@ -812,46 +667,7 @@ body,
   text-decoration: none;
 }
 
-.md-typeset .brew-outcome {
-  display: grid;
-  align-content: center;
-  justify-items: start;
-  /* Shorter than the landing hero: the masthead above it is part of the page,
-     so a 60vh block pushed the button under the fold on a laptop. */
-  min-height: 48vh;
-  max-width: 52ch;
-  padding-top: var(--space-12);
-}
-
-/* The icon sits bare in the accent, with no tile behind it: this system uses
-   rules and hairlines, not tinted chips, and one container level fewer than
-   feels natural. */
-.md-typeset .brew-tile {
-  display: block;
-  margin-bottom: var(--space-5);
-  color: var(--color-bg-accent);
-}
-
-.md-typeset .brew-tile svg { width: 28px; height: 28px; }
-.md-typeset .brew-outcome--warn .brew-tile { color: var(--color-status-warn); }
-
-.md-typeset .brew-outcome h1 {
-  margin: 0;
-  color: var(--color-fg-default);
-  font-size: clamp(28px, 4vw, 40px);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.12;
-  letter-spacing: -0.025em;
-}
-
-.md-typeset .brew-outcome p {
-  margin: var(--space-4) 0 0;
-  color: var(--color-fg-soft);
-  font-size: 16.5px;
-  line-height: 1.65;
-}
-
-/* The outcome pages put the masthead inside the page's own gutter rather than
+/* The prose pages put the masthead inside the page's own gutter rather than
    spanning the viewport, so it drops the band treatment and keeps only the
    lockup. Left as-is it would draw a surface-coloured box with a second
    gutter inside the one .brew-main already provides. */
@@ -863,26 +679,8 @@ body,
   background: none;
 }
 
-.md-typeset .brew-outcome .brew-button,
-.md-typeset .brew-outcome .brew-form {
-  margin-top: calc(var(--space-6) + var(--space-1));
-}
-
-/* A column flex container stretches its children, which would run the one
-   button across the whole measure. */
-.md-typeset .brew-outcome .brew-form { align-items: flex-start; }
-
-.md-typeset .brew-outcome a.brew-button {
-  display: inline-flex;
-  align-items: center;
-  text-decoration: none;
-}
-
-.md-typeset .brew-outcome .brew-note { margin-top: var(--space-4); }
-.md-typeset .brew-outcome .brew-note svg { flex: none; }
-
 /* The same control inside the privacy policy, where the text tells people to
-   use it. Quieter than the signup button it borrows its base styles from. */
+   use it. Quieter than the filled button whose base styles it borrows. */
 .md-typeset .brew-button--quiet {
   margin: var(--space-1) 0 var(--space-2);
   display: inline-block;
@@ -961,7 +759,6 @@ body,
   .md-typeset .brew-row { grid-template-columns: 64px 1fr; }
   .md-typeset .brew-row__body { grid-column: 2; }
   .md-typeset .brew-why { grid-template-columns: 1fr; gap: var(--space-3); }
-  .md-typeset .brew-signup { grid-template-columns: 1fr; gap: var(--space-8); }
 }
 
 /* `rem` in a media query is 16px whatever `html { font-size }` says, so these
@@ -994,9 +791,6 @@ body,
     padding: var(--space-3) var(--brew-band-x);
     border-top: 1px solid var(--color-border-default);
   }
-
-  .md-typeset .brew-form__row { flex-direction: column; }
-  .md-typeset .brew-button { width: 100%; }
 
   .md-typeset .brew-footer { gap: var(--space-4); }
   .md-typeset .brew-footer__mono { margin-left: 0; flex-basis: 100%; }

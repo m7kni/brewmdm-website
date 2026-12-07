@@ -74,22 +74,11 @@ jobs:
           # name, so no resolve-via pin is needed (see m7kni/ci-fleet).
           join-tailnet: "false"
 
-      # Schema before code. A Worker deployed ahead of its migration answers
-      # every signup with a D1 error, and this step failing leaves the currently
-      # deployed Worker untouched.
-      - name: Apply D1 migrations
+      - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           # Exactly the wrangler in package-lock.json, which the gate's dry-run
           # build uses; tests/test_site_contract.py keeps the two in step.
-          wranglerVersion: "4.171.0"
-          command: d1 migrations apply brewmdm-website-subscribers --remote
-
-      - name: Deploy to Cloudflare Workers
-        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
-        with:
-          apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4.171.0"

@@ -4,11 +4,9 @@
    nothing and an agent less: a crawler that lands here gets a real 404 status
    and no route onward, so the visit is a dead end.
 
-   Everything below is deliberately in the raw HTML rather than behind script.
-   The Worker serves this same document to a browser and hands a Markdown
-   equivalent to a client that asked for `text/markdown`; the two are kept
-   saying the same thing by tests/test_site_contract.py, which reads the links
-   out of this page and out of worker/markdown/not-found.md. #}
+   Everything below is deliberately in the raw HTML rather than behind script,
+   so a crawler that lands here has a way onward. There is no Markdown variant
+   of a 404: a miss is this page and nothing else. #}
 
 {% block htmltitle %}
   <title>Page not found — BrewMDM</title>
@@ -23,10 +21,10 @@
   <h2>Where to go instead</h2>
 
   <ul id="brew-404-routes">
-    <li><a href="/">Home</a> — what BrewMDM is, how it works, and the launch-list signup.</li>
+    <li><a href="/">Home</a> — what BrewMDM is and how it works.</li>
     <li><a href="/about/">About</a> — the product's scope, its release state, and the company behind it.</li>
     <li><a href="/contact/">Contact</a> — general, security, press and data-protection routes in.</li>
-    <li><a href="/privacy/">Privacy</a> — what the launch list stores and how to leave it.</li>
+    <li><a href="/privacy/">Privacy</a> — what the site measures and what the software reports.</li>
   </ul>
 
   <h2>For agents and crawlers</h2>
@@ -38,8 +36,7 @@
   </ul>
 
   <p>This response is a real HTTP 404, not a soft 404 dressed as a 200 — an address that is not here
-  will never report itself as present. Ask for this page with <code>Accept: text/markdown</code> and
-  the same list comes back as Markdown.</p>
+  will never report itself as present.</p>
 
   <p>If you followed a link from somewhere else and it landed here, tell us where it was and we will
   either fix the page or get the link corrected: <a href="mailto:hello@brewmdm.app">hello@brewmdm.app</a>.</p>

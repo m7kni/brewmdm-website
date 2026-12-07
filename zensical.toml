@@ -15,11 +15,6 @@ nav = [
     { Status = "status.md" },
     { About = "about.md" },
     { Contact = "contact.md" },
-    { Confirmed = "confirmed.md" },
-    { "Confirmation failed" = "confirm-failed.md" },
-    { Unsubscribe = "unsubscribe.md" },
-    { Unsubscribed = "unsubscribed.md" },
-    { "Unsubscribe failed" = "unsubscribe-failed.md" },
     { Privacy = "privacy.md" },
 ]
 # Order is load-bearing, and it is the design system's dependency order:
@@ -40,16 +35,11 @@ extra_css = [
 # m7kni-net-site (shared/stylesheets/, shared/consent/), which owns them —
 # change them there first, then copy outward.
 #
-# Both are excluded from Biome for that reason: biome.json drops every .css
-# already, and names javascripts/consent-bar.js on top of that. Adopting Biome
-# reformatted the vendored bar to ES6 and broke the byte-identical claim above
-# without failing anything, so a re-sync from the hub would have fought the
-# formatter on every build. signup.js and unsubscribe.js are this repo's own and
-# stay formatted.
+# Keep both out of any formatter or linter for that reason: reformatting the
+# vendored bar breaks the byte-identical claim above without failing anything,
+# so a re-sync from the hub would fight the formatter on every build.
 extra_javascript = [
   "javascripts/consent-bar.js",
-  "javascripts/signup.js",
-  "javascripts/unsubscribe.js",
 ]
 
 [project.theme]
@@ -67,8 +57,8 @@ font = false
 custom_dir = "overrides"
 variant = "modern"
 # navigation.instant is deliberately off. It swaps page content over XHR, and
-# the signup and unsubscribe scripts bind once on load — under instant
-# navigation an internal link would land on a page whose form does nothing.
+# the consent bar binds once on load — under instant navigation an internal
+# link would land on a page where it does nothing.
 features = []
 
 [[project.theme.palette]]

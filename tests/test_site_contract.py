@@ -1,16 +1,11 @@
 from __future__ import annotations
 
-import http.client
 import json
-import os
 import re
-import select
 import shutil
-import signal
 import subprocess
 import tomllib
 import unittest
-from contextlib import closing
 from functools import lru_cache
 from itertools import pairwise
 from pathlib import Path
@@ -18,7 +13,7 @@ from tempfile import TemporaryDirectory
 from textwrap import dedent
 from urllib.parse import urlsplit
 
-from scripts import finalize_sitemap, generate_markdown_module
+from scripts import finalize_sitemap, markdown_twins
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -46,6 +41,8 @@ def build_site() -> Path:
         text=True,
     )
     finalize_sitemap.main()
+    # After the build, as `just site` does: `zensical build --clean` wipes site/.
+    markdown_twins.write(ROOT / "site")
     return ROOT / "site"
 
 
@@ -74,7 +71,7 @@ class SiteContractTests(unittest.TestCase):
             if not src:
                 continue
             script = urlsplit(src[1])
-            if script.netloc == site.netloc or script.path == "/turnstile/v0/api.js":
+            if script.netloc == site.netloc:
                 continue
             self.fail("Classify the new external script and disclose it if it collects analytics")
 
@@ -82,7 +79,7 @@ class SiteContractTests(unittest.TestCase):
         for parts in (
             ("overrides", "main.html"),
             ("docs", "privacy.md"),
-            ("worker", "markdown.generated.ts"),
+            ("docs", "llms.txt"),
         ):
             text = read(*parts).lower()
             for needle in ("traks", "analytics-collect.m7kni.io", "pb_live_"):
@@ -98,25 +95,16 @@ class SiteContractTests(unittest.TestCase):
         self.assertIn("Homebrew", landing_page)
         self.assertIn("Mac", landing_page)
 
-    def test_signup_states_what_it_will_do_with_the_address(self) -> None:
-        landing_page = read("docs", "index.md")
+    def test_assets_serve_the_built_site_with_a_real_404(self) -> None:
+        config = read("wrangler.toml")
 
-        # Consent has to be on the page next to the button, not only in a
-        # privacy policy, because CONSENT_VERSION records that this is what the
-        # subscriber agreed to.
-        self.assertIn("you agree to receive an email when we launch", landing_page)
-        self.assertIn("You can unsubscribe at any time", landing_page)
-
-    def test_worker_serves_the_built_site_with_a_real_404(self) -> None:
-        worker = read("wrangler.toml")
-
-        self.assertIn('directory = "./site"', worker)
-        self.assertIn('not_found_handling = "404-page"', worker)
-        self.assertNotIn("single-page-application", worker)
-        self.assertIn('pattern = "brewmdm.app"', worker)
+        self.assertIn('directory = "./site"', config)
+        self.assertIn('not_found_handling = "404-page"', config)
+        self.assertNotIn("single-page-application", config)
+        self.assertIn('pattern = "brewmdm.app"', config)
 
     def test_the_redirect_domains_stay_attached(self) -> None:
-        worker = read("wrangler.toml")
+        config = read("wrangler.toml")
 
         # These three redirect to brewmdm.app from a zone-level Single Redirect
         # rule, but they have to stay attached as Custom Domains regardless:
@@ -125,196 +113,18 @@ class SiteContractTests(unittest.TestCase):
         # never reaches Cloudflare for the rule to act on. Dropping one here
         # takes that domain off the internet on the next deploy.
         for domain in ("brewmdm.app", "brewmdm.com", "brewmdm.io", "brewmdm.net"):
-            self.assertIn(f'pattern = "{domain}"', worker)
-        self.assertEqual(worker.count("custom_domain = true"), 4)
+            self.assertIn(f'pattern = "{domain}"', config)
+        self.assertEqual(config.count("custom_domain = true"), 4)
 
         # Staging. Attaching it here would point it at production.
-        self.assertNotIn('pattern = "brewmdm.uk"', worker)
+        self.assertNotIn('pattern = "brewmdm.uk"', config)
 
     def test_only_the_canonical_domain_serves_the_site(self) -> None:
-        worker = read("wrangler.toml")
         config = read("zensical.toml")
 
-        # Everything the site emits about itself has to name one origin, or a
-        # confirmation link and the canonical tag disagree about where the site
-        # lives. ALLOWED_HOSTS naming brewmdm.app alone is also what keeps the
-        # redirect domains from working as a second signup surface if their
-        # redirect rule is ever removed.
-        self.assertIn('SITE_ORIGIN = "https://brewmdm.app"', worker)
-        self.assertIn('ALLOWED_HOSTS = "brewmdm.app,localhost:8787,localhost:8000"', worker)
+        # Everything the site emits about itself has to name one origin, or the
+        # canonical tag and the sitemap disagree about where the site lives.
         self.assertIn('site_url = "https://brewmdm.app/"', config)
-
-    def test_signup_endpoints_are_reached_before_static_assets(self) -> None:
-        worker = read("wrangler.toml")
-
-        # Assets are served ahead of the Worker by default. Without a
-        # run_worker_first pattern covering them, /confirm and /unsubscribe are
-        # answered by the 404 page and the links in every confirmation email are
-        # dead. `/*` covers those, the content pages that negotiate, and every
-        # miss; the exceptions are build output with one representation each.
-        self.assertIn('main = "worker/index.ts"', worker)
-        patterns = re.search(r"run_worker_first = \[(.*?)\]", worker, flags=re.DOTALL)
-        assert patterns is not None, "no run_worker_first in wrangler.toml"
-        entries = re.findall(r'"([^"]+)"', patterns.group(1))
-
-        self.assertIn("/*", entries)
-        for excluded in ("!/assets/*", "!/javascripts/*", "!/stylesheets/*"):
-            self.assertIn(excluded, entries)
-        # An exclusion that swallowed a form endpoint or a content page would
-        # take it off the Worker silently, and the symptom is a dead email link.
-        for reachable in (
-            "/api/subscribe",
-            "/confirm",
-            "/unsubscribe",
-            "/",
-            "/about/",
-            "/privacy/",
-        ):
-            for entry in entries:
-                if entry.startswith("!") and re.fullmatch(entry[1:].replace("*", ".*"), reachable):
-                    self.fail(f"{reachable} is excluded from the Worker by {entry}")
-
-    def test_the_subscriber_store_and_its_sender_are_bound(self) -> None:
-        worker = read("wrangler.toml")
-
-        self.assertIn('database_name = "brewmdm-website-subscribers"', worker)
-        self.assertIn('migrations_dir = "migrations"', worker)
-        self.assertIn("[[send_email]]", worker)
-        self.assertIn("[[ratelimits]]", worker)
-
-        # Email Sending is onboarded on brewmdm.app. A from address on any other
-        # domain fails every send with E_SENDER_NOT_VERIFIED.
-        self.assertIn('EMAIL_FROM = "noreply@brewmdm.app"', worker)
-
-    def test_a_daily_cron_purges_expired_signups(self) -> None:
-        worker = read("wrangler.toml")
-
-        # The privacy policy promises unconfirmed signups are deleted; only the
-        # scheduled handler does it, so dropping the trigger breaks the promise.
-        self.assertRegex(worker, r'(?m)^crons = \["\d+ \d+ \* \* \*"\]')
-
-    def test_turnstile_site_key_matches_between_the_page_and_the_worker(self) -> None:
-        worker = read("wrangler.toml")
-        landing_page = read("docs", "index.md")
-
-        configured = re.search(r'TURNSTILE_SITE_KEY = "([^"]+)"', worker)
-        rendered = re.search(r'data-sitekey="([^"]+)"', landing_page)
-
-        assert configured is not None, "no TURNSTILE_SITE_KEY in wrangler.toml"
-        assert rendered is not None, "no Turnstile widget on the landing page"
-        # These are two hand-maintained copies of one value. A mismatch fails
-        # every signup with a challenge error and looks like an outage.
-        self.assertEqual(configured.group(1), rendered.group(1))
-        published = (build_site() / "index.html").read_text(encoding="utf-8")
-        self.assertIn(f'data-sitekey="{configured.group(1)}"', published)
-        self.assertNotIn('data-sitekey="1x00000000000000000000AA"', published)
-        self.assertNotIn('name="cf-turnstile-response"', published)
-        self.assertIn("/turnstile/v0/api.js", published)
-
-    def test_local_signup_serves_test_widget_and_accepts_only_synthetic_signup(self) -> None:
-        with subprocess.Popen(
-            ["just", "signup-local", "0"],
-            cwd=ROOT,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE,
-            text=True,
-            start_new_session=True,
-        ) as preview:
-            try:
-                assert preview.stdout is not None
-                ready, _, _ = select.select([preview.stdout], [], [], 60)
-                self.assertTrue(ready, "local signup preview did not start")
-                address = urlsplit(preview.stdout.readline().strip())
-                self.assertEqual(address.hostname, "127.0.0.1", address.geturl())
-                assert address.port is not None
-                with closing(
-                    http.client.HTTPConnection("127.0.0.1", address.port, timeout=5)
-                ) as connection:
-                    connection.request("GET", "/")
-                    page = connection.getresponse()
-                    self.assertEqual(page.status, 200)
-                    self.assertIn(
-                        "connect-src 'self'", page.getheader("Content-Security-Policy", "")
-                    )
-                    html = page.read().decode("utf-8")
-                    widget = re.search(r'data-sitekey="([^"]+)"', html)
-                    self.assertTrue(
-                        widget is not None and widget.group(1) == "1x00000000000000000000AA",
-                        "local signup did not render the official always-pass site key",
-                    )
-                    self.assertNotIn("/turnstile/v0/api.js", html)
-                    token = re.search(r'name="cf-turnstile-response" value="([^"]+)"', html)
-                    assert token is not None, "missing offline Turnstile fixture"
-                    for email, expected in (
-                        ("signup@example.test", 200),
-                        ("other@example.test", 400),
-                    ):
-                        connection.request(
-                            "POST",
-                            "/api/subscribe",
-                            json.dumps({"email": email, "turnstileToken": token.group(1)}),
-                            {"Content-Type": "application/json"},
-                        )
-                        response = connection.getresponse()
-                        self.assertEqual(response.status, expected)
-                        self.assertEqual(json.loads(response.read())["ok"], expected == 200)
-            finally:
-                if preview.poll() is None:
-                    os.killpg(preview.pid, signal.SIGINT)
-                    try:
-                        preview.wait(timeout=5)
-                    except subprocess.TimeoutExpired:
-                        os.killpg(preview.pid, signal.SIGKILL)
-                        preview.wait(timeout=5)
-
-    def test_no_turnstile_secret_is_committed(self) -> None:
-        worker = read("wrangler.toml")
-
-        # The site key is public and belongs in the repo; the secret key does
-        # not, and lives in `wrangler secret put`.
-        self.assertNotIn("TURNSTILE_SECRET_KEY", worker)
-        self.assertIn("TURNSTILE_SECRET_KEY", read("worker", "env.d.ts"))
-
-    def test_only_hashed_tokens_are_stored(self) -> None:
-        schema = read("migrations", "0001_create_subscribers.sql")
-
-        self.assertIn("confirmation_token_hash", schema)
-        self.assertIn("unsubscribe_token_hash", schema)
-        # A column holding a raw token would make a database dump enough to
-        # confirm or unsubscribe an address nobody controls.
-        self.assertNotIn("confirmation_token TEXT", schema)
-        self.assertNotIn("unsubscribe_token TEXT", schema)
-        self.assertIn("consent_version TEXT NOT NULL", schema)
-
-    def test_worker_telemetry_reaches_grafana(self) -> None:
-        worker = read("wrangler.toml")
-
-        # Slugs are account-level and exact. Logs use the native export to the
-        # BrewMDM-only destination, which reaches Grafana; telemetry that stops at
-        # the Cloudflare dashboard is invisible to every alert that already exists.
-        logs = re.search(r"\[observability\.logs\]\n(.*?)(?=\n\[|\Z)", worker, re.DOTALL)
-        if logs is None:
-            self.fail("missing Worker log observability configuration")
-        self.assertRegex(logs.group(1), r"(?m)^enabled = true$")
-        self.assertIn('destinations = ["brewmdm-logs"]', logs.group(1))
-
-        # Traces are exported in code, because the native export cannot set
-        # deployment.environment.name. Native traces must stay off, or a second
-        # service without that attribute is published.
-        traces = re.search(r"\[observability\.traces\]\n(.*?)(?=\n\[|\Z)", worker, re.DOTALL)
-        if traces is None:
-            self.fail("missing Worker trace observability configuration")
-        self.assertRegex(traces.group(1), r"(?m)^enabled = false$")
-        self.assertNotIn("grafana-traces", worker)
-
-        # The in-code export needs its endpoint and the Authorization secret.
-        self.assertRegex(worker, r'(?m)^OTLP_EXPORT_ENDPOINT = "https://')
-        self.assertIn("[[secrets_store_secrets]]", worker)
-        self.assertIn('binding = "OTLP_EXPORT_AUTHORIZATION_STORE"', worker)
-
-        # And the Worker entry must actually load the exporter.
-        self.assertTrue((ROOT / "worker" / "telemetry.ts").is_file())
-        self.assertRegex(read("worker", "index.ts"), r'from "\./telemetry"')
 
     def test_main_pushes_deploy_with_brokered_credentials(self) -> None:
         deploy_workflow = read(".github", "workflows", "deploy.yml")
@@ -485,18 +295,6 @@ class SiteContractTests(unittest.TestCase):
                         if len(line) > 1:
                             self.assertNotIn(line, result.stdout + result.stderr)
 
-    def test_deploy_applies_migrations_before_the_worker_goes_live(self) -> None:
-        deploy_workflow = read(".github", "workflows", "deploy.yml")
-
-        # A Worker deployed ahead of its schema answers every signup with a D1
-        # error, so the migration step runs first and gates the deploy.
-        self.assertIn("d1 migrations apply", deploy_workflow)
-        # Anchored on the step names: both steps use wrangler-action, so
-        # searching for the action itself finds the migration step twice.
-        migrate_at = deploy_workflow.index("name: Apply D1 migrations")
-        deploy_at = deploy_workflow.index("name: Deploy to Cloudflare Workers")
-        self.assertLess(migrate_at, deploy_at)
-
     def test_deploy_runs_the_wrangler_the_gate_dry_runs(self) -> None:
         deploy_workflow = read(".github", "workflows", "deploy.yml")
         lock = json.loads(read("package-lock.json"))
@@ -508,63 +306,16 @@ class SiteContractTests(unittest.TestCase):
         install_at = deploy_workflow.index("run: npm ci")
         self.assertLess(install_at, credential_at)
 
-        # Both wrangler-action steps install the exact version package-lock.json
+        # The wrangler-action step installs the exact version package-lock.json
         # pins, which is the one the gate's dry-run build uses.
         pins = re.findall(r"wranglerVersion:\s*[\"']?([^\s\"']+)", deploy_workflow)
-        self.assertEqual(pins, [locked, locked])
+        self.assertEqual(pins, [locked])
 
-    def test_zensical_build_generates_every_page_the_worker_redirects_to(self) -> None:
+    def test_zensical_build_generates_the_home_and_404_pages(self) -> None:
         build_site()
 
         self.assertTrue((ROOT / "site" / "index.html").is_file())
         self.assertTrue((ROOT / "site" / "404.html").is_file())
-
-        # Every path the Worker 303s to has to exist, or a confirmed subscriber
-        # lands on the 404 page.
-        for page in (
-            "confirmed",
-            "confirm-failed",
-            "unsubscribe",
-            "unsubscribed",
-            "unsubscribe-failed",
-        ):
-            self.assertTrue(
-                (ROOT / "site" / page / "index.html").is_file(),
-                f"the Worker redirects to /{page}/ but the build produced no such page",
-            )
-
-        # These pages are reached from a link in an email, which is the least
-        # trusted context the brand appears in, so they carry the same lockup
-        # and footer as the landing page rather than bare body copy.
-        for page in (
-            "confirmed",
-            "confirm-failed",
-            "unsubscribe",
-            "unsubscribed",
-            "unsubscribe-failed",
-        ):
-            markup = (ROOT / "site" / page / "index.html").read_text(encoding="utf-8")
-            self.assertIn('class="brew-lockup"', markup, f"/{page}/ is missing the brand lockup")
-            self.assertIn(
-                'class="brew-wordmark">BrewMDM<', markup, f"/{page}/ is missing the wordmark"
-            )
-            self.assertIn("brew-footer", markup, f"/{page}/ is missing the site footer")
-
-        # The theme appends the site name to page.meta.title, and these titles
-        # already end in the brand. Without the htmltitle override every tab
-        # reads "... — BrewMDM - BrewMDM".
-        for page in (
-            "confirmed",
-            "confirm-failed",
-            "unsubscribe",
-            "unsubscribed",
-            "unsubscribe-failed",
-        ):
-            title = (ROOT / "site" / page / "index.html").read_text(encoding="utf-8")
-            title = title[title.index("<title>") : title.index("</title>")]
-            self.assertEqual(
-                title.count("BrewMDM"), 1, f"/{page}/ has a doubled brand in its title"
-            )
 
         homepage = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
         self.assertIn(
@@ -632,6 +383,177 @@ class SiteContractTests(unittest.TestCase):
             finalize_sitemap.source_path("https://brewmdm.app/changelog/"),
             ROOT / "docs" / "changelog" / "index.md",
         )
+
+
+class StaticAssetsOnlyTests(unittest.TestCase):
+    """The site is a Cloudflare Worker with static assets and no Worker script."""
+
+    def test_wrangler_config_is_assets_only(self) -> None:
+        config = tomllib.loads(read("wrangler.toml"))
+
+        # Anything beyond these keys is a Worker script, a binding or a trigger
+        # that has nothing to run on: an assets-only Worker has no invocations.
+        self.assertEqual(
+            set(config), {"name", "compatibility_date", "workers_dev", "routes", "assets"}
+        )
+        self.assertIs(config["workers_dev"], False)
+        self.assertEqual(
+            config["assets"], {"directory": "./site", "not_found_handling": "404-page"}
+        )
+        self.assertEqual(
+            [(route["pattern"], route["custom_domain"]) for route in config["routes"]],
+            [
+                ("brewmdm.app", True),
+                ("brewmdm.com", True),
+                ("brewmdm.io", True),
+                ("brewmdm.net", True),
+            ],
+        )
+
+    def test_no_worker_code_or_its_tooling_remains(self) -> None:
+        for gone in (
+            "worker",
+            "migrations",
+            "test",
+            "scripts/preview_signup.py",
+            "scripts/generate_markdown_module.py",
+            "docs/javascripts/signup.js",
+            "docs/javascripts/unsubscribe.js",
+            ".dev.vars.example",
+            "worker-configuration.d.ts",
+            "vitest.config.ts",
+            "tsconfig.json",
+            "biome.json",
+        ):
+            self.assertFalse((ROOT / gone).exists(), f"{gone} serves only the removed Worker")
+        for page in (
+            "confirm",
+            "confirmed",
+            "confirm-failed",
+            "unsubscribe",
+            "unsubscribed",
+            "unsubscribe-failed",
+        ):
+            self.assertFalse((ROOT / "docs" / f"{page}.md").exists(), f"docs/{page}.md remains")
+
+        package = json.loads(read("package.json"))
+        self.assertEqual(set(package["devDependencies"]), {"wrangler"})
+        self.assertLessEqual(set(package["scripts"]), {"build", "deploy"})
+
+    def test_deploy_has_no_database_step(self) -> None:
+        deploy_workflow = read(".github", "workflows", "deploy.yml").lower()
+
+        self.assertNotRegex(deploy_workflow, r"\bd1\b")
+        self.assertNotIn("migrations", deploy_workflow)
+
+    def test_the_built_site_has_no_signup_form(self) -> None:
+        site = build_site()
+
+        for page in site.rglob("*.html"):
+            markup = page.read_text(encoding="utf-8")
+            where = page.relative_to(site).as_posix()
+            for needle in (
+                'class="brew-form',
+                'type="email"',
+                "brew-signup",
+                "api/subscribe",
+                "challenges.cloudflare.com",
+                "cf-turnstile",
+                "signup.js",
+                "unsubscribe.js",
+            ):
+                self.assertNotIn(needle, markup, f"{where} still carries {needle}")
+        for gone in (
+            "confirmed",
+            "confirm-failed",
+            "unsubscribe",
+            "unsubscribed",
+            "unsubscribe-failed",
+        ):
+            self.assertFalse((site / gone).exists(), f"/{gone}/ is still published")
+        stylesheet = (site / "stylesheets" / "extra.css").read_text(encoding="utf-8")
+        for needle in ("brew-signup", "brew-turnstile", "brew-form"):
+            self.assertNotIn(needle, stylesheet)
+
+    def test_every_page_has_a_static_markdown_twin(self) -> None:
+        site = build_site()
+
+        for twin in ("index.md", "about/index.md", "contact/index.md", "privacy/index.md"):
+            text = (site / twin).read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("# "), f"{twin} should open with its heading")
+            self.assertNotIn("Accept:", text)
+            self.assertNotIn("launch list", text.lower())
+        # A miss is the plain 404 page and nothing else.
+        self.assertFalse((site / "404.md").exists())
+        self.assertTrue((site / "404.html").is_file())
+
+    def test_the_twins_are_served_as_markdown(self) -> None:
+        headers = read("docs", "_headers")
+
+        self.assertIn("text/markdown; charset=utf-8", headers)
+        self.assertNotIn("turnstile", headers.lower())
+
+    def test_the_twins_are_built_after_zensical_in_the_deploy_recipe(self) -> None:
+        recipe = read("justfile").split("\nsite:\n", 1)[1].split("\n\n", 1)[0]
+
+        # `zensical build --clean` wipes site/, so the twins have to come after it.
+        self.assertLess(recipe.index("zensical build"), recipe.index("markdown_twins.py"))
+        self.assertIn("just site", read(".github", "workflows", "deploy.yml"))
+
+    def test_llms_txt_and_the_404_point_at_the_md_urls(self) -> None:
+        llms = read("docs", "llms.txt")
+
+        for url in (
+            "https://brewmdm.app/index.md",
+            "https://brewmdm.app/about/index.md",
+            "https://brewmdm.app/contact/index.md",
+            "https://brewmdm.app/privacy/index.md",
+        ):
+            self.assertIn(url, llms)
+        for text in (llms, read("overrides", "404.html")):
+            self.assertNotIn("Accept: text/markdown", text)
+            self.assertNotIn("content-negotiate", text)
+
+    def test_no_page_mentions_the_launch_list(self) -> None:
+        corpus = [
+            *(p for p in (ROOT / "docs").rglob("*") if p.suffix in {".md", ".txt", ".css", ".js"}),
+            *(ROOT / "overrides").glob("*.html"),
+        ]
+        for path in corpus:
+            text = path.read_text(encoding="utf-8").lower()
+            for needle in (
+                "launch list",
+                "launch-list",
+                "launch-notification",
+                "launch notification",
+                "unsubscribe",
+                "turnstile",
+                "be the first to know",
+                "notify me",
+                "double opt-in",
+            ):
+                self.assertNotIn(needle, text, f"{path.relative_to(ROOT)} still says {needle!r}")
+
+    def test_the_privacy_policy_describes_only_what_remains(self) -> None:
+        privacy = read("docs", "privacy.md")
+
+        self.assertIn("Last updated 7 December 2026.", privacy)
+        for kept in (
+            "## Agent data in your deployment",
+            "## Analytics and cookies",
+            "## Your rights",
+            "## Complaining",
+            "Cloudflare",
+        ):
+            self.assertIn(kept, privacy)
+        for gone in (
+            "confirmation",
+            "suppression",
+            "consent version",
+            "email address you enter",
+            "mailing",
+        ):
+            self.assertNotIn(gone, privacy.lower())
 
 
 if __name__ == "__main__":
@@ -1102,46 +1024,10 @@ class NotFoundTests(unittest.TestCase):
             self.assertIn(f'href="{route}"', page)
         self.assertGreater(len(text_content(page)), 500)
 
-    def test_the_html_and_markdown_404s_point_at_the_same_places(self) -> None:
-        page = (build_site() / "404.html").read_text(encoding="utf-8")
-        markdown = read("worker", "markdown", "not-found.md")
-
-        # Two representations of one resource. A caller that asked for Markdown
-        # and a caller that did not must not be sent to different places.
-        for route in (
-            "/about/",
-            "/contact/",
-            "/privacy/",
-            "/llms.txt",
-            "/sitemap.xml",
-            "/robots.txt",
-        ):
-            self.assertIn(f'href="{route}"', page)
-            self.assertIn(route, markdown)
-
 
 class MarkdownRepresentationTests(unittest.TestCase):
-    def test_the_generated_module_is_current(self) -> None:
-        # Generated, not hand-written, so the Markdown cannot drift from the
-        # HTML it is a representation of. This asserts by running the producing
-        # step rather than by trusting whatever is on disk.
-        self.assertEqual(
-            read("worker", "markdown.generated.ts"),
-            generate_markdown_module.generate(),
-            "worker/markdown.generated.ts is stale -- run `just gen`",
-        )
-
-    def test_every_negotiable_page_has_a_markdown_twin(self) -> None:
-        generated = read("worker", "markdown.generated.ts")
-        site_module = read("worker", "site.ts")
-
-        for path in ("/", "/about/", "/contact/", "/privacy/"):
-            self.assertIn(f"{json.dumps(path)}:", generated)
-            self.assertIn(f'"{path}"', site_module)
-        self.assertIn('"404":', generated)
-
     def test_the_landing_pages_markdown_says_what_the_html_says(self) -> None:
-        markdown = generate_markdown_module.render("/", ROOT / "docs" / "index.md")
+        markdown = markdown_twins.render("/", ROOT / "docs" / "index.md")
         homepage_headings = [text for _, text in headings(read("docs", "index.md"))]
 
         # The landing page's prose lives inside its markup, so the Markdown twin
@@ -1163,18 +1049,22 @@ class MarkdownRepresentationTests(unittest.TestCase):
     def test_the_markdown_twins_carry_no_front_matter(self) -> None:
         for page in ("/about/", "/contact/", "/privacy/"):
             source = ROOT / "docs" / f"{page.strip('/')}.md"
-            rendered = generate_markdown_module.render(page, source)
+            rendered = markdown_twins.render(page, source)
             # YAML front matter is build metadata. Left in, it reads to an agent
             # as content and the first line of the document is `---`.
             self.assertFalse(rendered.startswith("---"))
             self.assertNotIn("hide:\n", rendered)
             self.assertTrue(rendered.startswith("# "))
 
-    def test_the_worker_negotiates_by_quality_rather_than_by_substring(self) -> None:
-        negotiate = read("worker", "negotiate.ts")
+    def test_the_published_twins_are_what_the_generator_renders(self) -> None:
+        site = build_site()
 
-        # The behaviour is covered by test/worker.spec.ts; this is the guard on
-        # the one shortcut that passes those tests for the common cases and
-        # fails for a browser's own Accept header.
-        self.assertNotIn('.includes("text/markdown")', negotiate)
-        self.assertIn("specificity", negotiate)
+        # Asserts by running the producing step, not by trusting a file on disk:
+        # the recipe the deploy uses writes these after `zensical build --clean`.
+        for path, source in markdown_twins.PAGES.items():
+            twin = markdown_twins.twin_path(site, path)
+            self.assertEqual(
+                twin.read_text(encoding="utf-8"),
+                markdown_twins.render(path, ROOT / source),
+                f"{twin.relative_to(site)} is not the rendering of {source}",
+            )
