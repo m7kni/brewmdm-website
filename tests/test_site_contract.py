@@ -7,6 +7,7 @@ import re
 import select
 import shutil
 import signal
+import sys
 import subprocess
 import tomllib
 import unittest
@@ -632,6 +633,188 @@ class SiteContractTests(unittest.TestCase):
             finalize_sitemap.source_path("https://brewmdm.app/changelog/"),
             ROOT / "docs" / "changelog" / "index.md",
         )
+
+
+class StaticAssetsOnlyTests(unittest.TestCase):
+    """The site is a Cloudflare Worker with static assets and no Worker script."""
+
+    @staticmethod
+    def build_with_twins() -> Path:
+        site = build_site()
+        subprocess.run(
+            [sys.executable, "scripts/markdown_twins.py", str(site)],
+            cwd=ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return site
+
+    def test_wrangler_config_is_assets_only(self) -> None:
+        config = tomllib.loads(read("wrangler.toml"))
+
+        # Anything beyond these keys is a Worker script, a binding or a trigger
+        # that has nothing to run on: an assets-only Worker has no invocations.
+        self.assertEqual(
+            set(config), {"name", "compatibility_date", "workers_dev", "routes", "assets"}
+        )
+        self.assertIs(config["workers_dev"], False)
+        self.assertEqual(
+            config["assets"], {"directory": "./site", "not_found_handling": "404-page"}
+        )
+        self.assertEqual(
+            [(route["pattern"], route["custom_domain"]) for route in config["routes"]],
+            [
+                ("brewmdm.app", True),
+                ("brewmdm.com", True),
+                ("brewmdm.io", True),
+                ("brewmdm.net", True),
+            ],
+        )
+
+    def test_no_worker_code_or_its_tooling_remains(self) -> None:
+        for gone in (
+            "worker",
+            "migrations",
+            "test",
+            "scripts/preview_signup.py",
+            "scripts/generate_markdown_module.py",
+            "docs/javascripts/signup.js",
+            "docs/javascripts/unsubscribe.js",
+            ".dev.vars.example",
+            "worker-configuration.d.ts",
+            "vitest.config.ts",
+            "tsconfig.json",
+            "biome.json",
+        ):
+            self.assertFalse((ROOT / gone).exists(), f"{gone} serves only the removed Worker")
+        for page in (
+            "confirm",
+            "confirmed",
+            "confirm-failed",
+            "unsubscribe",
+            "unsubscribed",
+            "unsubscribe-failed",
+        ):
+            self.assertFalse((ROOT / "docs" / f"{page}.md").exists(), f"docs/{page}.md remains")
+
+        package = json.loads(read("package.json"))
+        self.assertEqual(set(package["devDependencies"]), {"wrangler"})
+        self.assertLessEqual(set(package["scripts"]), {"build", "deploy"})
+
+    def test_deploy_has_no_database_step(self) -> None:
+        deploy_workflow = read(".github", "workflows", "deploy.yml").lower()
+
+        for needle in ("d1", "migrations"):
+            self.assertNotIn(needle, deploy_workflow)
+
+    def test_the_built_site_has_no_signup_form(self) -> None:
+        site = self.build_with_twins()
+
+        for page in site.rglob("*.html"):
+            markup = page.read_text(encoding="utf-8")
+            where = page.relative_to(site).as_posix()
+            for needle in (
+                "<form",
+                "brew-signup",
+                "api/subscribe",
+                "challenges.cloudflare.com",
+                "cf-turnstile",
+                "signup.js",
+                "unsubscribe.js",
+            ):
+                self.assertNotIn(needle, markup, f"{where} still carries {needle}")
+        for gone in (
+            "confirmed",
+            "confirm-failed",
+            "unsubscribe",
+            "unsubscribed",
+            "unsubscribe-failed",
+        ):
+            self.assertFalse((site / gone).exists(), f"/{gone}/ is still published")
+        stylesheet = (site / "stylesheets" / "extra.css").read_text(encoding="utf-8")
+        for needle in ("brew-signup", "brew-turnstile", "brew-form"):
+            self.assertNotIn(needle, stylesheet)
+
+    def test_every_page_has_a_static_markdown_twin(self) -> None:
+        site = self.build_with_twins()
+
+        for twin in ("index.md", "about/index.md", "contact/index.md", "privacy/index.md"):
+            text = (site / twin).read_text(encoding="utf-8")
+            self.assertTrue(text.startswith("# "), f"{twin} should open with its heading")
+            self.assertNotIn("Accept:", text)
+            self.assertNotIn("launch list", text.lower())
+        # A miss is the plain 404 page and nothing else.
+        self.assertFalse((site / "404.md").exists())
+        self.assertTrue((site / "404.html").is_file())
+
+    def test_the_twins_are_served_as_markdown(self) -> None:
+        headers = read("docs", "_headers")
+
+        self.assertIn("text/markdown; charset=utf-8", headers)
+        self.assertNotIn("turnstile", headers.lower())
+
+    def test_the_twins_are_built_after_zensical_in_the_deploy_recipe(self) -> None:
+        recipe = read("justfile").split("\nsite:\n", 1)[1].split("\n\n", 1)[0]
+
+        # `zensical build --clean` wipes site/, so the twins have to come after it.
+        self.assertLess(recipe.index("zensical build"), recipe.index("markdown_twins.py"))
+        self.assertIn("just site", read(".github", "workflows", "deploy.yml"))
+
+    def test_llms_txt_and_the_404_point_at_the_md_urls(self) -> None:
+        llms = read("docs", "llms.txt")
+
+        for url in (
+            "https://brewmdm.app/index.md",
+            "https://brewmdm.app/about/index.md",
+            "https://brewmdm.app/contact/index.md",
+            "https://brewmdm.app/privacy/index.md",
+        ):
+            self.assertIn(url, llms)
+        for text in (llms, read("overrides", "404.html")):
+            self.assertNotIn("Accept: text/markdown", text)
+            self.assertNotIn("content-negotiate", text)
+
+    def test_no_page_mentions_the_launch_list(self) -> None:
+        corpus = [
+            *(p for p in (ROOT / "docs").rglob("*") if p.suffix in {".md", ".txt", ".css", ".js"}),
+            *(ROOT / "overrides").glob("*.html"),
+        ]
+        for path in corpus:
+            text = path.read_text(encoding="utf-8").lower()
+            for needle in (
+                "launch list",
+                "launch-list",
+                "launch-notification",
+                "launch notification",
+                "unsubscribe",
+                "turnstile",
+                "be the first to know",
+                "notify me",
+                "double opt-in",
+            ):
+                self.assertNotIn(needle, text, f"{path.relative_to(ROOT)} still says {needle!r}")
+
+    def test_the_privacy_policy_describes_only_what_remains(self) -> None:
+        privacy = read("docs", "privacy.md")
+
+        self.assertIn("Last updated 7 December 2026.", privacy)
+        for kept in (
+            "## Agent data in your deployment",
+            "## Analytics and cookies",
+            "## Your rights",
+            "## Complaining",
+            "Cloudflare",
+        ):
+            self.assertIn(kept, privacy)
+        for gone in (
+            "confirmation",
+            "suppression",
+            "consent version",
+            "email address you enter",
+            "mailing",
+        ):
+            self.assertNotIn(gone, privacy.lower())
 
 
 if __name__ == "__main__":
