@@ -289,14 +289,14 @@ class SiteContractTests(unittest.TestCase):
     def test_worker_telemetry_reaches_grafana(self) -> None:
         worker = read("wrangler.toml")
 
-        # Slugs are account-level and exact. Logs still use the native export to
-        # Grafana; telemetry that stops at the Cloudflare dashboard is invisible
-        # to every alert that already exists.
+        # Slugs are account-level and exact. Logs use the native export to the
+        # BrewMDM-only destination, which reaches Grafana; telemetry that stops at
+        # the Cloudflare dashboard is invisible to every alert that already exists.
         logs = re.search(r"\[observability\.logs\]\n(.*?)(?=\n\[|\Z)", worker, re.DOTALL)
         if logs is None:
             self.fail("missing Worker log observability configuration")
         self.assertRegex(logs.group(1), r"(?m)^enabled = true$")
-        self.assertIn('destinations = ["grafana-logs"]', logs.group(1))
+        self.assertIn('destinations = ["brewmdm-logs"]', logs.group(1))
 
         # Traces are exported in code, because the native export cannot set
         # deployment.environment.name. Native traces must stay off, or a second
