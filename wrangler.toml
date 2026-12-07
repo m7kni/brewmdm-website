@@ -141,14 +141,16 @@ OTLP_EXPORT_ENDPOINT = "https://otlp-gateway-prod-gb-south-1.grafana.net/otlp"
 # here, so nothing is persisted there as well. Destination slugs are
 # account-level and must match exactly.
 #
-# Logs still use the native export. Traces do NOT: they are exported in code
+# Logs use the native export to the BrewMDM-only destination, which reaches
+# Grafana through an Alloy receiver that sets deployment.environment.name where
+# it is unset. Traces do NOT: they are exported in code
 # (worker/telemetry.ts) because the native export cannot set resource
 # attributes, and Grafana's Knowledge Graph needs deployment.environment.name.
 # Leaving native traces on would publish a duplicate service without it.
 [observability.logs]
 enabled = true
 persist = false
-destinations = ["grafana-logs"]
+destinations = ["brewmdm-logs"]
 
 [observability.traces]
 enabled = false
