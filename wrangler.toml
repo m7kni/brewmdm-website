@@ -1,51 +1,17 @@
 name = "brewmdm-website"
-main = "worker/index.ts"
 compatibility_date = "2026-08-03"
 # The *.workers.dev route is deliberately off: the site is served on brewmdm.app
 # alone, and leaving workers.dev enabled publishes a second, indexable origin
 # serving identical content.
 workers_dev = false
 
+# Static assets only: there is no Worker script (no `main`), so nothing runs
+# per request and `docs/_headers` is the only place response headers are set.
+# The Markdown twin of each content page is a plain .md file next to its page,
+# written into site/ by scripts/markdown_twins.py after the Zensical build.
 [assets]
 directory = "./site"
-binding = "ASSETS"
 not_found_handling = "404-page"
-# Assets are served ahead of the Worker by default, which would leave the Worker
-# unable to see the content pages at all. Three things need it in front:
-#
-#   * /api/*, /confirm and /unsubscribe, which would otherwise be swallowed by
-#     not_found_handling and never reach their handlers;
-#   * the pages that content-negotiate (/, /about/, /contact/, /privacy/ and
-#     their .md siblings), because Accept negotiation cannot happen in a layer
-#     that has already chosen the representation;
-#   * every miss below, because "404-page" answers with the 404 asset directly
-#     and a client that asked for text/markdown would get HTML.
-#
-# The exclusions are the build's own output -- hashed CSS and JS, the fonts, the
-# search index -- which has exactly one representation and never 404s in normal
-# use. Leaving those on the asset path keeps a page view at one Worker
-# invocation rather than one per subresource.
-#
-# So the recovery 404 is a promise about the paths a person or an agent types,
-# not literally every path: a miss under an excluded prefix still returns a real
-# 404 from 404.html, without the Markdown variant. Adding a prefix here narrows
-# that promise, so add one only for build output.
-#
-# `assets_navigation_prefers_asset_serving` is on by default from 2025-04-01 and
-# would otherwise serve 404.html ahead of the Worker for navigation requests.
-run_worker_first = [
-  "/*",
-  "!/assets/*",
-  "!/javascripts/*",
-  "!/stylesheets/*",
-  "!/search.json",
-  "!/objects.inv",
-]
-
-# The Markdown twin of each content page is bundled into the Worker by
-# scripts/generate_markdown_module.py, not copied into site/. Zensical would
-# publish a stray .md under docs/ as a page of its own, and a post-build copy
-# step is wiped by the next `--clean`.
 
 # brewmdm.app is the only domain that SERVES the site. The other three are
 # attached to this Worker but never reach it: each of their zones carries a
@@ -63,16 +29,12 @@ run_worker_first = [
 # and the redirect rule can never fire.
 #
 # So: do not remove these three. Do not point them at the assets either —
-# redirecting in the Worker would need `run_worker_first = true`, because those
-# patterns are path-only with no way to match a host, which would put every
-# asset request on the canonical domain through a Worker invocation purely to
-# redirect the others.
+# redirecting in the Worker would need a Worker script, and those patterns are
+# path-only with no way to match a host.
 #
 # The redirect rules are the only thing stopping these serving an indexable
 # duplicate of the site. Deleting one silently reintroduces the duplicate
-# content this setup exists to avoid. The signup endpoints are safe regardless:
-# ALLOWED_HOSTS below names brewmdm.app alone, so a POST from any of these
-# origins is refused.
+# content this setup exists to avoid.
 #
 # brewmdm.uk is deliberately absent — it becomes the staging site.
 [[routes]]
@@ -90,74 +52,3 @@ custom_domain = true
 [[routes]]
 pattern = "brewmdm.net"
 custom_domain = true
-
-# Daily purge of unconfirmed signups whose link has expired. It exists to honour
-# the privacy policy's promise that such a signup is deleted.
-[triggers]
-crons = ["17 3 * * *"]
-
-[[d1_databases]]
-binding = "DB"
-database_name = "brewmdm-website-subscribers"
-database_id = "1f427aae-cc53-4fdf-be1b-73f1a7673505"
-migrations_dir = "migrations"
-
-# Email Sending is onboarded on brewmdm.app only, so EMAIL_FROM must stay on
-# that domain.
-[[send_email]]
-name = "EMAIL"
-
-# Per-IP backstop under Turnstile, so a solved-token replay or a headless
-# solver still cannot drive the send path in a loop. `period` accepts 10 or 60
-# and nothing else.
-[[ratelimits]]
-name = "SIGNUP_RATE_LIMITER"
-namespace_id = "1001"
-
-[ratelimits.simple]
-limit = 5
-period = 60
-
-[vars]
-# Public by design — the site key is rendered into the page.
-TURNSTILE_SITE_KEY = "0x4AAAAAAEMC--vXWHQ2sld4"
-EMAIL_FROM = "noreply@brewmdm.app"
-EMAIL_FROM_NAME = "BrewMDM"
-SITE_ORIGIN = "https://brewmdm.app"
-# Browsers attach Origin to the signup POST; anything else is refused before it
-# reaches Turnstile. Hosts rather than origins, because `wrangler dev` rewrites
-# Origin to `http://<custom domain>` and a scheme-sensitive check would fail
-# locally while passing in production. localhost entries are for dev.
-ALLOWED_HOSTS = "brewmdm.app,localhost:8787,localhost:8000"
-# Bumped whenever the consent wording next to the button changes, so an older
-# row records what its subscriber was actually shown.
-CONSENT_VERSION = "2026-08-10"
-# This Worker has one deployment, so it is production. brewmdm.uk is reserved for
-# a staging site; whichever Worker serves it must set this to "test".
-DEPLOYMENT_ENVIRONMENT = "production"
-OTLP_EXPORT_ENDPOINT = "https://otlp-gateway-prod-gb-south-1.grafana.net/otlp"
-
-# Telemetry lands in Grafana Cloud; the Cloudflare dashboard is not a consumer
-# here, so nothing is persisted there as well. Destination slugs are
-# account-level and must match exactly.
-#
-# Logs use the native export to the BrewMDM-only destination, which reaches
-# Grafana through an Alloy receiver that sets deployment.environment.name where
-# it is unset. Traces do NOT: they are exported in code
-# (worker/telemetry.ts) because the native export cannot set resource
-# attributes, and Grafana's Knowledge Graph needs deployment.environment.name.
-# Leaving native traces on would publish a duplicate service without it.
-[observability.logs]
-enabled = true
-persist = false
-destinations = ["brewmdm-logs"]
-
-[observability.traces]
-enabled = false
-
-# In-code trace export. Same Secrets Store secret that dmarc-reporties binds: a
-# full "Basic ..." Authorization header value for the m7kni Grafana stack.
-[[secrets_store_secrets]]
-binding = "OTLP_EXPORT_AUTHORIZATION_STORE"
-store_id = "5bfbe5c02daf4a1fa8bcc4fd6c6f6956"
-secret_name = "OTLP_EXPORT_AUTHORIZATION"

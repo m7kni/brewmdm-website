@@ -1,6 +1,6 @@
 ---
 title: Contact BrewMDM
-description: How to reach the people who make BrewMDM — general enquiries, security reports, press, and the launch list.
+description: How to reach the people who make BrewMDM — general enquiries, security reports, press and data protection.
 hide:
   - navigation
   - toc
@@ -42,9 +42,7 @@ a question than have it guessed at.
 M7KNI Ltd is the data controller for this website. Requests about personal data — a copy of what we
 hold, correction, deletion, or withdrawing consent — go to
 [hello@brewmdm.app](mailto:hello@brewmdm.app) and are answered within one month, free of charge. The
-[privacy page](/privacy/) sets out what is held and on what basis. If you are on the launch list and
-simply want off it, the unsubscribe link in any email we have sent you is one click and needs no
-message to us at all.
+[privacy page](/privacy/) sets out what is held and on what basis.
 
 ## Postal address
 
@@ -58,9 +56,3 @@ BH16 6FA<br>
 United Kingdom
 
 Registered in England and Wales, company number **17385187**.
-
-## Launch notifications
-
-To be told when BrewMDM is available, use the form on the [home page](/) rather than emailing. It is
-double opt-in — you confirm the address before anything is stored against it — and it sends exactly
-one email, on the day it ships.

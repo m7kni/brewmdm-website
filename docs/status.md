@@ -17,7 +17,6 @@ any component is operational.
 | Component | Public status |
 | --- | --- |
 | Website | No monitor published |
-| Launch-notification signup | No monitor published |
 
 When public monitoring is in place, this page will report observed component status and incident
 updates. Until then, the status above means that availability is not being claimed.

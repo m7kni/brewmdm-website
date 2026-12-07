@@ -176,35 +176,6 @@ hide:
 </div>
 </div>
 
-<div class="brew-band brew-band--surface brew-band--signup" id="brew-notify">
-<div class="brew-band__inner brew-signup">
-
-<div class="brew-signup__copy">
-<h2>Be the first to know when we launch.</h2>
-<p>One email when BrewMDM is ready to install. Nothing else, and your address is not shared.</p>
-</div>
-
-<form class="brew-form" id="brew-signup" method="post" action="/api/subscribe">
-<div class="brew-form__row">
-<label class="brew-sr-only" for="brew-email">Email address</label>
-<input class="brew-input" id="brew-email" type="email" name="email" placeholder="you@company.com" autocomplete="email" maxlength="254" required>
-<button class="brew-button" type="submit" id="brew-submit">Notify me</button>
-</div>
-<div class="brew-turnstile cf-turnstile" data-sitekey="0x4AAAAAAEMC--vXWHQ2sld4" data-size="flexible" data-theme="auto" data-appearance="interaction-only"></div>
-<p class="brew-consent">By clicking “Notify me”, you agree to receive an email when we launch. You can unsubscribe at any time.</p>
-<p class="brew-note brew-note--ok" id="brew-ok" role="status" hidden>
-<span class="brew-note__word"><span aria-hidden="true">■</span> OK</span>
-<span id="brew-ok-text"></span>
-</p>
-<p class="brew-note brew-note--error" id="brew-error" role="alert" hidden>
-<span class="brew-note__word"><span aria-hidden="true">●</span> FAIL</span>
-<span id="brew-error-text"></span>
-</p>
-</form>
-
-</div>
-</div>
-
 <footer class="brew-footer">
 <span>© BrewMDM</span>
 <span class="brew-footer__links">

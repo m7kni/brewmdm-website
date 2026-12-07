@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {# The theme appends " - {{ site_name }}" to page.meta.title, which on this site
-   doubles the brand: "Unsubscribe - BrewMDM - BrewMDM". These titles are
+   doubles the brand: "Privacy policy - BrewMDM - BrewMDM". These titles are
    written whole in each page's front matter, because a title is what a browser
    tab and a search result show, so emit them verbatim. #}
 {% block htmltitle %}
@@ -26,27 +26,6 @@
      Do not add `defer`: i.js checks document.readyState itself. #}
   <script src="/cdn-cgi/zaraz/i.js" referrerpolicy="origin"></script>
 
-  {# Someone who has already signed up should not be offered the form again --
-     it invites a duplicate signup and burns a Turnstile challenge each time.
-     This runs in the <head>, before the body is parsed, deliberately:
-     signup.js is loaded at the end of the body, so deciding it there would
-     paint the form for a frame and then yank it away.
-
-     Ninety days, not forever: someone who signs up and never opens the
-     confirmation email is not on the list, and a permanent flag would leave
-     them no route back to the form on this browser. #}
-  <script>
-    (function () {
-      try {
-        var at = Number(localStorage.getItem("brewmdm:notified"));
-        if (at && Date.now() - at < 90 * 864e5) {
-          document.documentElement.setAttribute("data-brew-notified", "");
-        }
-      } catch (e) {
-        // Blocked or unavailable storage just means the form is shown.
-      }
-    })();
-  </script>
   {# The design system's tokens put light on `:root` and dark on
      `[data-theme="dark"]`; the theme's own palette puts its scheme on <body> as
      `data-md-color-scheme`, and only from JavaScript. This mirrors one onto the
@@ -99,9 +78,8 @@
      token if it ever changes; do not drift it here. #}
   <meta name="theme-color" content="#eef3f6" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#101618" media="(prefers-color-scheme: dark)">
-  {# The confirm and unsubscribe pages are reached only from a link in an
-     email. Indexing them puts "Unsubscribe" and "That link did not work" into
-     search results for the brand. #}
+  {# A page opts out of indexing with `noindex: true` in its front matter;
+     scripts/finalize_sitemap.py also drops it from the sitemap. #}
   {% if page.meta and page.meta.noindex %}
   <meta name="robots" content="noindex, nofollow">
   {% else %}
@@ -238,7 +216,7 @@
           "priceCurrency": "GBP",
           "availability": "https://schema.org/PreOrder",
           "url": "https://brewmdm.app/",
-          "description": "Pre-release. Self-hosted and free to run; join the launch list to be told when it ships."
+          "description": "Pre-release. Self-hosted and free to run."
         }
       }
     ]
@@ -251,13 +229,6 @@
   {% elif page and page.canonical_url == config.site_url ~ "privacy/" %}
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"PrivacyPolicy","@id":"https://brewmdm.app/privacy/#page","url":"https://brewmdm.app/privacy/","name":"BrewMDM privacy policy","isPartOf":{"@id":"https://brewmdm.app/#website"},"publisher":{"@id":"https://brewmdm.app/#organization"}}</script>
   {% endif %}
-
-  <!-- Turnstile renders every .cf-turnstile on the page, so this is inert on
-       the pages that have no widget. Deferred: nothing above depends on it.
-       No integrity attribute, deliberately: Cloudflare ships this file
-       continuously and publishes no SRI hash for it, so pinning one would break
-       the widget at their next release rather than protect anything. -->
-  <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 {% endblock %}
 
 {# Prose pages (about, contact, privacy) opt in with `brew_chrome: true` in
@@ -265,9 +236,8 @@
    wraps it in the design system's masthead and footer, the one copy of that
    markup, so a page reached with the theme's own header/footer hidden
    (docs/stylesheets/extra.css, "theme chrome") still has a route back to "/".
-   The landing page and the outcome pages (confirmed.md and siblings) carry
-   this same markup themselves in raw HTML because their body IS the design;
-   these three pages are prose and should not be. #}
+   The landing page carries this same markup itself in raw HTML because its
+   body IS the design; these three pages are prose and should not be. #}
 {% block content %}
   {% if page.meta and page.meta.brew_chrome %}
 <div class="brew">

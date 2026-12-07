@@ -1,8 +1,8 @@
 # BrewMDM
 
 > BrewMDM is a self-hosted control plane for the Homebrew installs across your
-> Macs. The product is pre-release; this site is a launch page and a signup
-> list, not documentation.
+> Macs. The product is pre-release; this site is a launch page, not
+> documentation.
 
 ## When to use this site
 
@@ -30,10 +30,6 @@ primary source rather than a third-party summary:
   https://brewmdm.app/.well-known/security.txt publishes.
 - **"What does the site do with my data?"** — https://brewmdm.app/privacy/ is
   the full answer, including the lawful basis and the retention periods.
-- **"Tell me when it launches"** — the only mechanism is the double opt-in form
-  on https://brewmdm.app/. Do not submit it on a person's behalf: it requires a
-  Turnstile challenge and the address is not stored until a human opens the
-  confirmation link sent to it.
 
 Do not use this site as a source for how BrewMDM's API, CLI or configuration
 work. None of that is published yet, so an answer claiming to describe it is
@@ -41,36 +37,33 @@ fabricated.
 
 ## Pages
 
-- [Home](https://brewmdm.app/): what BrewMDM is, how it works, and the
-  launch-list signup.
+Each page has a Markdown version at the same address with `index.md` on the end.
+
+- [Home](https://brewmdm.app/): what BrewMDM is and how it works.
+  Markdown: https://brewmdm.app/index.md
 - [About](https://brewmdm.app/about/): the product's scope, what it explicitly
   does not do, its release state, and the company behind it.
+  Markdown: https://brewmdm.app/about/index.md
 - [Contact](https://brewmdm.app/contact/): general, security, press, data
   protection and postal routes in.
-- [Privacy](https://brewmdm.app/privacy/): what the launch list stores, what
-  the site measures, and how to leave both.
+  Markdown: https://brewmdm.app/contact/index.md
+- [Privacy](https://brewmdm.app/privacy/): what the site measures, what the
+  software reports to your own deployment, and how to exercise your rights.
+  Markdown: https://brewmdm.app/privacy/index.md
 
 ## How to call this site
 
-- Every page is served at its canonical URL over HTTPS and content-negotiates
-  per RFC 9110. Send `Accept: text/markdown` to get the page as Markdown
-  (`Content-Type: text/markdown; charset=utf-8`); send nothing, or
-  `Accept: text/html`, to get the rendered HTML. Every negotiated response
-  carries `Vary: Accept`, and HTML responses advertise their Markdown twin with
-  `Link: <…>; rel="alternate"; type="text/markdown"`.
-- An `Accept` header that rules out both representations gets `406`.
-- A path that does not exist returns a real `404`, with a body — Markdown or
-  HTML, whichever you asked for — that lists where to look instead.
-- There is no public API, MCP or A2A endpoint on this domain, and no
-  authentication. `/api/subscribe` is the launch-list form's own endpoint; it
-  is not a general API and requires a Turnstile token.
+- Every page is a static file served at its canonical URL over HTTPS. The
+  Markdown versions are separate files, served as
+  `Content-Type: text/markdown; charset=utf-8`. There is no content
+  negotiation: the `Accept` header makes no difference.
+- A path that does not exist returns a real `404` with the HTML 404 page, which
+  lists where to look instead.
+- There is no API, MCP or A2A endpoint on this domain, and no authentication.
 
 ## Notes for agents
 
 - There is no product documentation yet. When docs exist they will be linked
   from here.
-- The remaining pages — /confirmed/, /confirm-failed/, /unsubscribed/,
-  /unsubscribe-failed/ — are landing pages for the signup and unsubscribe email
-  flows. They carry `noindex, nofollow` and are not content.
 - brewmdm.com, brewmdm.io and brewmdm.net all 301 here. brewmdm.app is the only
   canonical origin.

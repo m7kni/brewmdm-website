@@ -20,32 +20,28 @@ cloud-bootstrap:
 cloud-run command *args:
     UV_PYTHON=3.15 UV_MANAGED_PYTHON=1 UV_LOCKED=1 WRANGLER_SEND_METRICS=false fnm exec --using=26 -- "$@"
 
-# format Worker and site source in place
+# format Python source in place
 [group('dev')]
 fmt:
-    npx biome format --write .
     uv run --locked ruff format scripts tests
 
 # verify formatting without changing files
 [group('check')]
 [no-exit-message]
 fmt-check:
-    npx biome format .
     just --fmt --check
     uv run --locked ruff format --check scripts tests
 
-# static analysis on the Worker and site scripts
+# static analysis on the site scripts and tests
 [group('check')]
 [no-exit-message]
 lint:
-    npm run lint
     uv run --locked ruff check scripts tests
 
-# typecheck the Worker and Python source and tests
+# typecheck the Python source and tests
 [group('check')]
 [no-exit-message]
 typecheck:
-    npm run typecheck
     uv run --locked ty check scripts tests
 
 # gate self-host availability copy on release-status.toml; builds offline, makes no network call
@@ -54,20 +50,20 @@ typecheck:
 release-copy:
     uv run --locked --offline python scripts/check_release_copy.py
 
-# run the Worker test suite (vitest, against real D1) and the Python site-contract suite
+# run the Python site-contract suite
 [group('check')]
 [no-exit-message]
-test filter="":
-    npm test -- {{ filter }}
+test:
     uv run --locked python -m unittest discover -s tests -v
 
-# build the Zensical static site into site/ and finalize its sitemap
+# build the Zensical static site into site/, finalize its sitemap and write the Markdown twins (they come last: --clean wipes site/)
 [group('build')]
 site:
     uv run --locked --no-dev zensical build --clean -f zensical.toml
     uv run --locked --no-dev python scripts/finalize_sitemap.py
+    uv run --locked --no-dev python scripts/markdown_twins.py
 
-# dry-run the Worker bundle; a wrangler warning on unknown observability keys is not fatal, read it
+# dry-run the assets-only Worker deploy; read wrangler's warnings, an unknown key only warns
 [group('build')]
 [no-exit-message]
 build: site
@@ -82,16 +78,10 @@ check: fmt-check lint typecheck build release-copy test
 privacy:
     python3 .github/privacy/sweep
 
-# the fast local tier the pre-push hook runs: format, lint, typecheck, the release-copy gate (an offline site build) and tests, no Worker dry-run
+# the fast local tier the pre-push hook runs: format, lint, typecheck, the release-copy gate (an offline site build) and tests, no wrangler dry-run
 [group('check')]
 [no-exit-message]
 check-fast: fmt-check lint typecheck release-copy test
-
-# regenerate committed generated files: the Markdown twin and Worker environment types
-[group('gen')]
-gen:
-    npm run gen:markdown
-    npm run types
 
 # re-render the social PNGs from their committed SVG sources
 #
@@ -113,25 +103,15 @@ social:
       --user-data-dir="$(mktemp -d)" \
       "file://$PWD/docs/assets/social/og-image.svg"
 
-# serve the Worker + built site with local D1 (long-running)
+# serve the built site as wrangler would (long-running; run just site first)
 [group('dev')]
 run:
     npx wrangler dev
 
-# build and serve an offline signup preview, separate from the publish build
-[group('dev')]
-signup-local port="8788":
-    @exec uv run --locked --offline --no-dev python scripts/preview_signup.py {{ quote(port) }}
-
-# serve just the Zensical docs with live reload, no Worker (long-running)
+# serve just the Zensical docs with live reload (long-running; no Markdown twins)
 [group('dev')]
 docs-serve:
     uv run --locked --no-dev zensical serve
-
-# apply D1 migrations against the LOCAL store
-[group('dev')]
-migrate-local:
-    npx wrangler d1 migrations apply brewmdm-website-subscribers --local
 
 # remove build output and caches that setup/build can reproduce
 [confirm('remove site/, .wrangler/tmp and .cache -- re-run just setup or just site after?')]
