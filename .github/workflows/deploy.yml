@@ -81,4 +81,4 @@ jobs:
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           # Exactly the wrangler in package-lock.json, which the gate's dry-run
           # build uses; tests/test_site_contract.py keeps the two in step.
-          wranglerVersion: "4.171.0"
+          wranglerVersion: "4.171.1"
