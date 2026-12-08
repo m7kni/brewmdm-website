@@ -38,7 +38,7 @@ jobs:
       # Just comes from the runner image, which is its only pin; assert this is the image's copy.
       - name: Assert runner Just is the job image's
         run: test "$(command -v just)" = /usr/local/bin/just && just --version
-      - uses: rknightion/.github/.github/actions/setup-uv@8246dbad9f85d21485648e11f4ca691ff2def753 # v1.45.1
+      - uses: rknightion/.github/.github/actions/setup-uv@f103ce475506e7b7d9e1be3666fe09477bf5e381 # v1.45.2
 
       - name: Install dependencies
         run: just setup
