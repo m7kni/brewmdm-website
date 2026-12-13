@@ -1,50 +1,9 @@
-/*
- * BrewMDM site styles, on the m7kni design system v2.
- *
- * COLOUR IS NOT DEFINED HERE. Every value comes from stylesheets/tokens.css,
- * vendored from https://design.m7kni.io/tokens.css. A raw hex in this file is a
- * defect: if a colour is needed that the tokens do not express, it belongs in
- * the design system, not in a local addition. The one derivation permitted is
- * `color-mix(in oklab, <token> N%, <token>)` for in-cell furniture -- meter
- * tracks and hairlines -- which FOUNDATIONS.md requires be mixed from ink so it
- * survives every row state instead of matching a hover background.
- *
- * THEME. Light is the default and lives on :root. Dark is the same token names
- * re-pointed under [data-theme="dark"], which overrides/main.html mirrors onto
- * <html> from the theme's own palette state before first paint. Nothing here
- * restates a dark value.
- *
- * ROOT SIZE. Material for MkDocs / Zensical set `html { font-size: 125% }`, so
- * 1rem is 20px here and not the 16px the design system is authored against.
- * Everything is therefore sized in px. Author in rem and it renders a quarter
- * too large.
- *
- * TYPE SCALE. Product surfaces use the frozen 10/11/12.5/13.5/15/18/24 scale and
- * this file uses the --font-size-* tokens wherever a value lands on it. The
- * marketing display sizes -- the hero at 46px, the step titles at 20px, the
- * section ledes at 16.5px -- sit above that scale by design and are written as
- * literals, matching the artboards they were drawn at.
- *
- * SPACING. The frozen 4px scale has no intermediate steps, so a gap the
- * artboards draw at 80px is written `calc(var(--space-16) + var(--space-4))`
- * rather than as a new primitive. Composite values are named once on .brew and
- * used from there.
- *
- * BAN LIST (FOUNDATIONS.md) applies here in full: no gradients, no glow, no
- * glassmorphism, no card grids, no rounded cards, no emoji icons, no mixed icon
- * sets. Status is shape plus word, never colour alone.
- */
+/* Orbit. The generated tokens supply both palettes. The theme mirrors the
+   preferred scheme onto html before paint. Zensical uses a 20px root, so
+   keep type in the shared px scale and media queries in browser rem. */
 
-/* ── theme chrome ───────────────────────────────────────────────────────── */
-
-/* This site is a launch page with four content pages behind it. It has no docs
-   navigation, no search and no table of contents to show, and the theme's own
-   footer would sit under this site's footer. */
 .md-header,
 .md-tabs,
-/* Both sidebars by name. The theme re-shows the secondary one at wide viewports
-   with its own `--secondary` rule, so hiding `.md-sidebar` alone leaves a 242px
-   column of nothing beside the page. */
 .md-sidebar--primary,
 .md-sidebar--secondary,
 .md-footer,
@@ -53,8 +12,6 @@
   display: none;
 }
 
-/* Full bleed. The theme's grid caps content at 61rem and gutters it; the landing
-   page runs edge to edge and caps its own content per band. */
 .md-main__inner { margin: 0; max-width: none; padding: 0; }
 .md-content { max-width: none; }
 .md-content__inner { margin: 0; padding: 0; }
@@ -62,29 +19,21 @@
 
 html { background: var(--color-bg-canvas); }
 
-:root {
-  /* The design system ships duration tokens but no easing token, and
-     FOUNDATIONS.md fixes the curve: ease-out, no bounce. Declared here rather
-     than on .brew so the controls the prose pages borrow -- the privacy page's
-     cookie button -- resolve it too. A transition naming an undefined custom
-     property is invalid at computed-value time and silently does nothing. */
-  --brew-ease: cubic-bezier(0, 0, 0.2, 1);
-}
-
 body,
 .md-typeset {
   background: var(--color-bg-canvas);
-  color: var(--color-fg-soft);
+  color: var(--color-fg-default);
   font-family: var(--font-family-sans);
   font-size: var(--font-size-lg);
-  line-height: 1.5;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
 
 .md-typeset a {
   color: var(--color-bg-accent);
-  text-decoration: none;
-  transition: color var(--duration-base) var(--brew-ease);
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+  transition: color var(--duration-base) var(--ease-glide);
 }
 
 .md-typeset a:hover {
@@ -92,35 +41,17 @@ body,
   text-decoration: underline;
 }
 
-.md-typeset a:focus-visible,
-.md-typeset button:focus-visible,
-.md-typeset input:focus-visible {
+.md-typeset :is(a, button, input, textarea):focus-visible {
   outline: 2px solid var(--color-bg-accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
-/* ── page shell ─────────────────────────────────────────────────────────── */
-
 .md-typeset .brew {
-  /* The artboards' 80px band gutter and 96px hero lead-in, composed from the
-     frozen 4px steps rather than introduced as new ones. */
-  --brew-band-x: clamp(var(--space-5), 5vw, calc(var(--space-16) + var(--space-4)));
-  --brew-band-y: clamp(calc(var(--space-8) + var(--space-4)), 6vw, calc(var(--space-16) + var(--space-4)));
-  --brew-hero-y: clamp(calc(var(--space-8) + var(--space-8)), 8vw, calc(var(--space-16) + var(--space-8)));
-  /* In-cell furniture is mixed from ink so it survives hover and selection.
-     A fixed grey disappears against one of them. */
-  --brew-track: color-mix(in oklab, var(--color-fg-default) 14%, var(--color-bg-surface));
-
-  position: relative;
-  box-sizing: border-box;
+  --gutter: max(clamp(var(--space-5), 5vw, var(--space-16)), (100% - 1120px) / 2);
   display: flex;
   flex-direction: column;
   min-height: 100vh;
-  background: var(--color-bg-canvas);
-  color: var(--color-fg-soft);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-lg);
-  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .md-typeset .brew *,
@@ -129,160 +60,179 @@ body,
   box-sizing: border-box;
 }
 
-/* A full-width band. Rules and hairlines separate them; there are no cards. */
-.md-typeset .brew-band {
-  padding: var(--brew-band-y) var(--brew-band-x);
-  border-top: 1px solid var(--color-border-default);
-}
-
-.md-typeset .brew-band--surface { background: var(--color-bg-surface); }
-.md-typeset .brew-band--hero { padding-top: var(--brew-hero-y); border-top: 0; }
-
-.md-typeset .brew-band__inner {
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-}
-
-/* The prose pages wrap their whole body in this instead of bands. */
-.md-typeset .brew-main {
-  position: relative;
-  flex: 1;
-  width: 100%;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: var(--space-12) var(--brew-band-x) var(--space-16);
-}
-
-/* Mono micro-label: uppercase, tracked, the design system's machine-text face.
-   Used for the eyebrow, the table caption row and the step markers. */
-.md-typeset .brew-label {
-  display: inline-block;
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--color-fg-muted);
-}
-
-/* ── masthead ───────────────────────────────────────────────────────────── */
-
+/* A single navigation row above the hero and the reading pages. */
 .md-typeset .brew-masthead {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-5);
-  min-height: 68px;
-  padding: var(--space-3) var(--brew-band-x);
-  border-bottom: 1px solid var(--color-border-default);
-  background: var(--color-bg-surface);
-}
-
-/* Source order is lockup, state, eyebrow, because on a narrow viewport the
-   eyebrow drops to a row of its own below the other two. Visual order on a wide
-   one is lockup, eyebrow, state, which is what these three `order` values buy
-   without a second copy of the markup. */
-.md-typeset .brew-lockup {
-  order: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--color-fg-default);
-}
-
-/* The official mark, fetched from design.m7kni.io/brand/brewmdm/mark.svg and
-   never redrawn. currentColor only: one token drives it. No tile behind it --
-   the construction rules put the mark bare beside the wordmark. */
-.md-typeset .brew-mark {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex: none;
-  color: inherit;
-}
-
-.md-typeset .brew-mark svg {
-  width: 26px;
-  height: 26px;
-}
-
-.md-typeset .brew-wordmark {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-  letter-spacing: -0.01em;
-  color: var(--color-fg-default);
-}
-
-.md-typeset .brew-masthead__meta {
-  order: 2;
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-5);
+  gap: var(--space-2) var(--space-4);
+  padding: var(--space-3) var(--gutter);
+  background: var(--color-bg-nav);
+  color: var(--color-fg-on-nav);
+  border-bottom: 1px solid color-mix(in oklab, var(--color-bg-nav-selected) 24%, var(--color-bg-nav));
 }
 
-/* State reads as a bordered marker, never a solid fill: the accent is the only
-   colour that means "interactive", and this is not interactive. */
-.md-typeset .brew-pill {
+.md-typeset .brew-lockup,
+.md-typeset a.brew-lockup:hover {
   display: inline-flex;
   align-items: center;
-  flex: none;
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border-strong);
-  border-radius: var(--radius-control);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-2xs);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--color-fg-soft);
+  gap: var(--space-3);
+  color: var(--color-fg-on-nav);
+  text-decoration: none;
 }
 
-.md-typeset .brew-masthead__cta {
+.md-typeset .brew-mark { width: 32px; height: 32px; }
+.md-typeset .brew-wordmark {
+  font-size: 22px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.035em;
+}
+
+.md-typeset .brew-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.md-typeset .brew-nav a {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-control);
   font-size: var(--font-size-md);
   font-weight: var(--font-weight-semibold);
-  white-space: nowrap;
+  color: var(--color-fg-on-nav);
+  text-decoration: none;
+  transition: none;
 }
 
-.md-typeset .brew-eyebrow {
-  order: 1;
-  margin: 0 0 0 auto;
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--color-fg-muted);
+.md-typeset .brew-nav a:hover,
+.md-typeset .brew-nav a[aria-current] {
+  background: var(--color-bg-nav-selected);
+  color: var(--color-fg-on-nav-selected);
+  text-decoration: none;
 }
 
-/* ── hero ───────────────────────────────────────────────────────────────── */
+.md-typeset .brew-masthead a:focus-visible,
+.md-typeset .brew-hero a:focus-visible {
+  outline-color: var(--color-fg-on-nav);
+}
+
+.md-typeset .brew-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--space-6);
+  align-items: center;
+  padding: clamp(var(--space-8), 4vw, var(--space-16)) var(--gutter);
+  background: var(--color-bg-nav);
+  color: var(--color-fg-on-nav);
+}
 
 .md-typeset .brew-title {
   margin: 0;
-  max-width: 880px;
-  color: var(--color-fg-default);
-  font-size: clamp(30px, 4.4vw, 46px);
-  font-weight: var(--font-weight-semibold);
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-  text-wrap: pretty;
+  color: var(--color-fg-on-nav);
+  font-size: clamp(36px, 4.6vw, 66px);
+  line-height: 1.02;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: -0.048em;
+  text-wrap: balance;
 }
 
 .md-typeset .brew-lede {
-  margin: var(--space-6) 0 0;
-  max-width: 640px;
-  color: var(--color-fg-soft);
-  font-size: clamp(var(--font-size-lg), 1.6vw, var(--font-size-xl));
-  line-height: 1.6;
+  margin: var(--space-5) 0 0;
+  max-width: 58ch;
+  color: var(--color-fg-on-nav);
+  font-size: clamp(16px, 1.4vw, var(--font-size-xl));
+  line-height: 1.55;
   text-wrap: pretty;
 }
 
-/* ── fleet table ────────────────────────────────────────────────────────── */
+.md-typeset .brew-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 
-.md-typeset .brew-fleet {
-  margin-top: clamp(var(--space-8), 4vw, calc(var(--space-12) + var(--space-2)));
+.md-typeset .brew-button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--row-narrow);
+  padding: var(--space-2) var(--space-5);
+  background: var(--color-bg-action);
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--color-fg-on-action);
+  font-family: var(--font-family-sans);
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-bold);
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color var(--duration-base) var(--ease-glide);
+}
+
+.md-typeset .brew-button:hover:not(:disabled) {
+  background: var(--color-bg-nav-selected);
+  border-color: var(--color-bg-nav-selected);
+  color: var(--color-fg-on-nav-selected);
+  text-decoration: none;
+}
+
+.md-typeset .brew-button:disabled { opacity: 0.6; cursor: progress; }
+
+.md-typeset .brew-icon {
+  width: var(--space-5);
+  height: var(--space-5);
+  fill: currentColor;
+}
+
+@media (max-width: 46rem) {
+  .md-typeset .brew-hero { grid-template-columns: 1fr; }
+  .md-typeset .brew-art { display: none; }
+  .md-typeset .brew-title { font-size: clamp(34px, 8vw, 48px); }
+  .md-typeset .brew-nav a { padding: var(--space-2); }
+  .md-typeset .brew-wordmark { font-size: 20px; }
+}
+
+.md-typeset .brew-main { flex: 1; }
+.md-typeset .brew-band { padding: var(--space-12) var(--gutter); }
+.md-typeset .brew-band--surface {
+  border-block: 1px solid var(--color-border-default);
+  background: var(--color-bg-surface);
+}
+
+.md-typeset .brew-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  color: var(--color-bg-nav-selected);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-md);
+}
+
+.md-typeset .brew-intro .brew-eyebrow { margin-bottom: var(--space-5); }
+.md-typeset .brew-pill {
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-bg-nav-selected);
+  color: var(--color-fg-on-nav-selected);
+  border-radius: var(--radius-status);
+}
+
+.md-typeset .brew-intro p + p {
+  margin: var(--space-3) 0 var(--space-6);
+  color: var(--color-bg-nav-selected);
+  font-size: var(--font-size-md);
+}
+
+.md-typeset .brew-label {
+  font-weight: var(--font-weight-bold);
+  font-size: var(--font-size-md);
+  color: var(--color-fg-default);
+}
+
+.md-typeset .brew-fleet__head .brew-label {
+  font-size: var(--font-size-2xl);
+  letter-spacing: -0.03em;
 }
 
 .md-typeset .brew-fleet__head {
@@ -300,8 +250,6 @@ body,
   font-variant-numeric: tabular-nums;
 }
 
-/* Square container, hairline border, no shadow and no radius: containers are
-   0px in this system. Scrolls horizontally rather than forcing the page to. */
 .md-typeset .brew-fleet__frame {
   border: 1px solid var(--color-border-default);
   border-radius: var(--radius-container);
@@ -326,11 +274,11 @@ body,
   padding: var(--space-2) var(--space-4);
   border: 0;
   border-bottom: 1px solid var(--color-border-strong);
-  background: none;
+  background: var(--color-bg-hover);
   font-family: var(--font-family-mono);
   font-size: var(--font-size-2xs);
   font-weight: var(--font-weight-semibold);
-  letter-spacing: 0.12em;
+  letter-spacing: var(--tracking-label);
   text-transform: uppercase;
   color: var(--color-fg-muted);
   text-align: left;
@@ -358,7 +306,7 @@ body,
 }
 
 /* Zero renders as a dim figure, never as empty furniture. */
-.md-typeset .brew-num--zero { color: var(--color-fg-faint); }
+.md-typeset .brew-num--zero { color: var(--color-fg-muted); }
 .md-typeset .brew-num--warn { color: var(--color-status-warn); font-weight: var(--font-weight-semibold); }
 .md-typeset .brew-num--fail { color: var(--color-status-fail); font-weight: var(--font-weight-semibold); }
 
@@ -384,7 +332,7 @@ body,
 .md-typeset .brew-dot--stale { background: var(--color-fg-faint); }
 
 .md-typeset .brew-user { color: var(--color-fg-soft); }
-.md-typeset .brew-team { margin-left: var(--space-2); color: var(--color-fg-faint); font-size: var(--font-size-sm); }
+.md-typeset .brew-team { margin-left: var(--space-2); color: var(--color-fg-muted); font-size: var(--font-size-sm); }
 .md-typeset .brew-os { font-family: var(--font-family-mono); font-size: var(--font-size-sm); color: var(--color-fg-muted); font-variant-numeric: tabular-nums; }
 .md-typeset .brew-os--warn { color: var(--color-status-warn); font-weight: var(--font-weight-semibold); }
 .md-typeset .brew-os--fail { color: var(--color-status-fail); font-weight: var(--font-weight-semibold); }
@@ -405,7 +353,7 @@ body,
   width: 52px;
   height: 4px;
   border-radius: 2px;
-  background: var(--brew-track);
+  background: var(--color-bg-track);
   overflow: hidden;
 }
 
@@ -420,15 +368,17 @@ body,
 /* Shape and word, never colour alone. */
 .md-typeset .brew-status {
   font-family: var(--font-family-mono);
-  font-size: 11.5px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-status);
+  font-size: var(--font-size-xs);
   font-weight: var(--font-weight-semibold);
   letter-spacing: 0.04em;
   white-space: nowrap;
 }
 
-.md-typeset .brew-status--ok { color: var(--color-status-ok); }
-.md-typeset .brew-status--warn { color: var(--color-status-warn); }
-.md-typeset .brew-status--fail { color: var(--color-status-fail); }
+.md-typeset .brew-status--ok { background: var(--color-status-ok-bg); color: var(--color-status-ok); }
+.md-typeset .brew-status--warn { background: var(--color-status-warn-bg); color: var(--color-status-warn); }
+.md-typeset .brew-status--fail { background: var(--color-status-fail-bg); color: var(--color-status-fail); }
 
 /* The note beside a status is what makes the row actionable: "FileVault off"
    says more than WARN does. */
@@ -481,7 +431,7 @@ body,
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-medium);
   letter-spacing: var(--tracking-label);
-  color: var(--color-fg-faint);
+  color: var(--color-fg-muted);
 }
 
 .md-typeset .brew-row__title {
@@ -578,37 +528,6 @@ body,
   text-wrap: pretty;
 }
 
-/* ── buttons ────────────────────────────────────────────────────────────── */
-
-/* The one button left is the Manage cookies control in the privacy policy. */
-.md-typeset .brew-button {
-  height: 44px;
-  padding: 0 var(--space-5);
-  flex: none;
-  border: 1px solid var(--color-bg-accent);
-  border-radius: var(--radius-control);
-  background: var(--color-bg-accent);
-  color: var(--color-fg-on-accent);
-  font-family: var(--font-family-sans);
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-  cursor: pointer;
-  transition: background-color var(--duration-base) var(--brew-ease),
-    border-color var(--duration-base) var(--brew-ease);
-}
-
-.md-typeset .brew-button:hover:not(:disabled) {
-  background: var(--color-accent-hover);
-  border-color: var(--color-accent-hover);
-  color: var(--color-fg-on-accent);
-  text-decoration: none;
-}
-
-.md-typeset .brew-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
 /* ── footer ─────────────────────────────────────────────────────────────── */
 
 .md-typeset .brew-footer {
@@ -617,7 +536,7 @@ body,
   align-items: center;
   gap: var(--space-6);
   margin-top: auto;
-  padding: var(--space-6) var(--brew-band-x);
+  padding: var(--space-6) var(--gutter);
   border-top: 1px solid var(--color-border-default);
   color: var(--color-fg-muted);
   font-size: var(--font-size-md);
@@ -634,7 +553,7 @@ body,
   margin-left: auto;
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
-  color: var(--color-fg-faint);
+  color: var(--color-fg-muted);
 }
 
 /* Opens the consent dialog, so it is a button rather than a link, but it sits
@@ -648,35 +567,12 @@ body,
   font-size: var(--font-size-md);
   color: var(--color-bg-accent);
   cursor: pointer;
-  transition: color var(--duration-base) var(--brew-ease);
+  transition: color var(--duration-base) var(--ease-glide);
 }
 
 .md-typeset .brew-footer__button:hover {
   color: var(--color-accent-hover);
   text-decoration: underline;
-}
-
-/* ── masthead link ──────────────────────────────────────────────────────── */
-
-/* On the landing page the lockup is not a link -- you are already there. On the
-   prose pages it is, so it doubles as the way back. Theme link
-   styling would underline the wordmark and recolour it. */
-.md-typeset a.brew-lockup,
-.md-typeset a.brew-lockup:hover {
-  color: var(--color-fg-default);
-  text-decoration: none;
-}
-
-/* The prose pages put the masthead inside the page's own gutter rather than
-   spanning the viewport, so it drops the band treatment and keeps only the
-   lockup. Left as-is it would draw a surface-coloured box with a second
-   gutter inside the one .brew-main already provides. */
-.md-typeset .brew-main .brew-masthead {
-  min-height: 0;
-  margin-bottom: var(--space-12);
-  padding: 0;
-  border-bottom: 0;
-  background: none;
 }
 
 /* The same control inside the privacy policy, where the text tells people to
@@ -695,18 +591,9 @@ body,
   color: var(--color-bg-accent);
 }
 
-/* ── prose pages ────────────────────────────────────────────────────────── */
-
-/* About, contact and privacy are ordinary Markdown wrapped by the template in
-   .brew-main.brew-prose. The masthead remains a full-width child of that shell;
-   every Markdown child below it is centred on a 760px measure. .brew-main
-   already owns the responsive page gutter, so adding horizontal padding here
-   would inset the prose twice and shrink the actual reading measure. No page
-   with this prose treatment renders unwrapped. */
 .md-typeset .brew-prose > :not(.brew-masthead) {
-  max-width: 760px;
-  margin-left: auto;
-  margin-right: auto;
+  max-width: min(760px, 100% - var(--space-5) * 2);
+  margin-inline: auto;
 }
 
 .md-typeset .brew-prose > h1 { margin-top: var(--space-16); }
@@ -756,6 +643,7 @@ body,
 /* ── responsive ─────────────────────────────────────────────────────────── */
 
 @media screen and (max-width: 60rem) {
+  .md-typeset .brew-masthead .brew-eyebrow { order: 3; width: 100%; }
   .md-typeset .brew-row { grid-template-columns: 64px 1fr; }
   .md-typeset .brew-row__body { grid-column: 2; }
   .md-typeset .brew-why { grid-template-columns: 1fr; gap: var(--space-3); }
@@ -770,34 +658,45 @@ body,
   .md-typeset .brew-col--wide { display: none; }
   .md-typeset .brew-fleet__table td { white-space: normal; }
   .md-typeset .brew-status__note { display: block; margin-left: 0; }
-  .md-typeset .brew-meter { width: 36px; }
 
   /* A 64px indent is most of a 390px viewport, so the rule moves flush left. */
   .md-typeset .brew-steps { margin-left: 0; padding-left: var(--space-5); }
 
   .md-typeset .brew-row { grid-template-columns: 1fr; gap: var(--space-2); }
   .md-typeset .brew-row__body { grid-column: 1; }
-}
 
-@media screen and (max-width: 34rem) {
-  /* The masthead drops to two rows: lockup and state on the first, the eyebrow
-     on its own beneath a hairline, which is how the mobile artboard sets it. */
-  .md-typeset .brew-masthead { padding-bottom: 0; }
-  .md-typeset .brew-masthead__meta { flex: 1; justify-content: flex-end; }
-  .md-typeset .brew-eyebrow {
-    order: 3;
-    flex-basis: 100%;
-    margin: 0 calc(-1 * var(--brew-band-x));
-    padding: var(--space-3) var(--brew-band-x);
-    border-top: 1px solid var(--color-border-default);
+  .md-typeset .brew-nav {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(3, 1fr);
+    text-align: center;
+    background: color-mix(in oklab, var(--color-bg-nav-selected) 7%, var(--color-bg-nav));
+    border-radius: var(--radius-group);
+    padding: var(--space-1);
   }
-
+  .md-typeset .brew-nav a { padding-inline: var(--space-1); }
+  .md-typeset .brew-band { padding-block: var(--space-8); }
   .md-typeset .brew-footer { gap: var(--space-4); }
   .md-typeset .brew-footer__mono { margin-left: 0; flex-basis: 100%; }
+  .md-typeset .brew-fleet__table :is(th, td) { padding-inline: var(--space-2); }
+  .md-typeset .brew-fleet__table th { white-space: normal; letter-spacing: normal; }
+  .md-typeset .brew-num .brew-meter { display: none; }
+  .md-typeset .brew-dot { display: none; }
+  .md-typeset .brew-fleet__table .brew-host { overflow-wrap: normal; }
 }
 
-/* Motion is 120-200ms and ease-out; this removes it entirely for anyone who has
-   asked for that. */
+/* Map the vendored consent bar's legacy names without changing its source. */
+.m7-cookiebar {
+  --font-sans: var(--font-family-sans);
+  --color-surface: var(--color-bg-surface);
+  --color-border: var(--color-border-default);
+  --color-border-hover: var(--color-border-strong);
+  --color-ink-light: var(--color-fg-soft);
+  --color-accent: var(--color-bg-accent);
+  --color-accent-subtle: var(--color-bg-accent-soft);
+  --radius-sm: var(--radius-control);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .md-typeset *,
   .md-typeset *::before,

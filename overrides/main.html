@@ -72,12 +72,9 @@
       });
     })();
   </script>
-  {# Derived from --color-bg-canvas in stylesheets/tokens.css, converted from
-     OKLCH to sRGB: a meta value cannot reference a custom property, and browser
-     support for oklch() in theme-color is not universal. Re-derive from the
-     token if it ever changes; do not drift it here. #}
-  <meta name="theme-color" content="#eef3f6" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#101618" media="(prefers-color-scheme: dark)">
+  {# Match --color-bg-nav in each palette. Meta tags cannot read CSS variables. #}
+  <meta name="theme-color" content="#003f40" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#002e32" media="(prefers-color-scheme: dark)">
   {# A page opts out of indexing with `noindex: true` in its front matter;
      scripts/finalize_sitemap.py also drops it from the sitemap. #}
   {% if page.meta and page.meta.noindex %}
@@ -245,12 +242,18 @@
 
 <header class="brew-masthead">
 <a class="brew-lockup" href="/">
-<span class="brew-mark">
-<svg viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" aria-hidden="true" focusable="false"><rect x="9" y="27" width="28" height="34" rx="3"></rect><path d="M9 34h28"></path><path d="M37 35h5a7 7 0 0 1 0 14h-5"></path><path d="M49 14h14M56 7v14"></path></svg>
-</span>
+<img class="brew-mark" src="/assets/brand/mark-dark.svg" alt="" width="32" height="32">
 <span class="brew-wordmark">BrewMDM</span>
 </a>
 <span class="brew-eyebrow">Open source · self-hostable</span>
+<nav class="brew-nav" aria-label="Main">
+<a href="/features/"{% if page.url == "features/" %} aria-current="page"{% endif %}>Features</a>
+<a href="/changelog/"{% if page.url == "changelog/" %} aria-current="page"{% endif %}>Changelog</a>
+<a href="/status/"{% if page.url == "status/" %} aria-current="page"{% endif %}>Status</a>
+<a href="/about/"{% if page.url == "about/" %} aria-current="page"{% endif %}>About</a>
+<a href="/contact/"{% if page.url == "contact/" %} aria-current="page"{% endif %}>Contact</a>
+<a href="https://docs.brewmdm.app/">Docs</a>
+</nav>
 </header>
 
     {{ super() }}
