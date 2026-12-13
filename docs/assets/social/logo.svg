@@ -1,31 +1,6 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<!--
-  Source for docs/assets/social/logo.png, the ImageObject the Organization and
-  SoftwareApplication JSON-LD point at. Regenerate with:
-
-    rsvg-convert -w 512 -h 512 docs/assets/social/logo.svg \
-      -o docs/assets/social/logo.png
-
-  The mark is the official one, fetched from
-  https://design.m7kni.io/brand/brewmdm/mark.svg and never redrawn. The tile
-  composition follows brand/construction.md: the mark seated at 60% of the tile
-  (307.2 of 512, so translate 102.4 and scale 4.2667) on color-bg-accent-soft,
-  the mark itself color-bg-accent. No rounded rectangle is baked in, because
-  iOS masks the tile itself and a second radius shows through as a seam.
-
-  An SVG cannot read a CSS custom property, so the two colours are the light
-  token values converted to sRGB. Re-derive them from stylesheets/tokens.css if
-  they change; never drift them here.
-
-    #e4eef4  color-bg-accent-soft
-    #1d6a8a  color-bg-accent
--->
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="BrewMDM">
-  <rect width="512" height="512" fill="#e4eef4"/>
-  <g transform="translate(102.4, 102.4) scale(4.2667)" fill="none" stroke="#1d6a8a" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter">
-    <rect x="9" y="27" width="28" height="34" rx="3"/>
-    <path d="M9 34h28"/>
-    <path d="M37 35h5a7 7 0 0 1 0 14h-5"/>
-    <path d="M49 14h14M56 7v14"/>
+  <rect width="512" height="512" fill="#ffffff"/>
+  <g transform="translate(102.4 102.4) scale(4.2667)">
+    <g fill="#005753"><path fill-rule="evenodd" d="M5 24h41a3 3 0 0 1 3 3v5h4a13 13 0 0 1 0 26h-9q-6 8-17 8C13 66 4 57 4 43V25q0-1 1-1Zm44 16v4l-.6 6H53a5 5 0 0 0 0-10Z"/><path d="M11 18C6 10 18 4 22 4c4 9-5 14-11 14Zm16 0c-4-6 4-11 10-12 4 7-3 12-10 12Z"/></g><g fill="#b25500" color="#b25500"><path d="M53 5a4 4 0 0 1 8 0v6h6a4 4 0 0 1 0 8h-6v6a4 4 0 0 1-8 0v-6h-6a4 4 0 0 1 0-8h6Z"/></g>
   </g>
 </svg>

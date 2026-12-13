@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import shutil
@@ -335,6 +336,9 @@ class SiteContractTests(unittest.TestCase):
         for host in ("fonts.googleapis.com", "fonts.gstatic.com", "design.m7kni.io"):
             self.assertNotIn(host, homepage, f"the homepage fetches type from {host}")
         for face in (
+            "space-grotesk-latin.woff2",
+            "space-grotesk-latin-ext.woff2",
+            "space-grotesk-vietnamese.woff2",
             "hanken-grotesk-latin.woff2",
             "hanken-grotesk-latin-ext.woff2",
             "jetbrains-mono-latin.woff2",
@@ -889,18 +893,23 @@ class DesignSystemTests(unittest.TestCase):
                 self.assertNotIn(dash, source, f"docs/{page} carries {dash!r}")
 
     def test_the_brand_mark_is_the_official_one_everywhere_it_appears(self) -> None:
-        # Fetched from https://design.m7kni.io/brand/brewmdm/mark.svg. Every
-        # lockup on the site draws these four paths and nothing else; the v1
-        # mark was a different drawing and a page still carrying it would be
-        # off-brand in a way nobody looks for.
-        official = '<rect x="9" y="27" width="28" height="34" rx="3">'
-        for page in sorted((ROOT / "docs").glob("*.md")):
-            source = page.read_text(encoding="utf-8")
-            if 'class="brew-mark"' not in source:
-                continue
-            self.assertIn(official, source, f"docs/{page.name} does not draw the official mark")
-        for asset in ("logo.svg", "og-image.svg"):
-            self.assertIn(official.rstrip(">") + "/>", read("docs", "assets", "social", asset))
+        site = build_site()
+        # Pin both full Signal masters, including the lifted plus and its colours.
+        for name, digest in (
+            ("mark-dark", "12d5dadcc88871f3538e7867cecc1f5570fd3741b628c11762aa1cf0d139de1c"),
+            ("mark", "93af69a95eb810b12d1526eca86b8ccf7ff5b5a7f117ab1e12ce6a6db4efb3d5"),
+        ):
+            mark = site / "assets" / "brand" / f"{name}.svg"
+            self.assertTrue(mark.is_file(), mark)
+            self.assertEqual(hashlib.sha256(mark.read_bytes()).hexdigest(), digest)
+        for page in [site / "index.html", *site.glob("**/*/index.html")]:
+            markup = page.read_text(encoding="utf-8")
+            self.assertIn('class="brew-mark" src="/assets/brand/mark-dark.svg"', markup, page)
+
+        for asset, master in (("logo", "mark"), ("og-image", "mark-dark")):
+            artwork = read("docs", "assets", "brand", f"{master}.svg")
+            geometry = artwork[artwork.index("<g ") : artwork.index("</svg>")]
+            self.assertIn(geometry, read("docs", "assets", "social", f"{asset}.svg"))
 
     def test_status_is_shape_and_word_rather_than_colour_alone(self) -> None:
         landing = read("docs", "index.md")

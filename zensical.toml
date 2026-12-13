@@ -19,7 +19,7 @@ nav = [
 ]
 # Order is load-bearing, and it is the design system's dependency order:
 # tokens.css declares every colour, space, radius and duration variable;
-# fonts.css declares the two @font-face families those tokens name; consent-bar
+# fonts.css declares the Space Grotesk subsets; consent-bar
 # is a self-contained component vendored from m7kni-net-site; extra.css is this
 # site's own stylesheet and must be last so it wins the cascade over all three.
 extra_css = [
@@ -43,12 +43,9 @@ extra_javascript = [
 ]
 
 [project.theme]
+favicon = "assets/brand/mark.svg"
 language = "en"
-# The theme otherwise pulls Inter and JetBrains Mono from fonts.googleapis.com
-# on every page load. The design system's two faces, Hanken Grotesk and
-# JetBrains Mono, are vendored in docs/assets/fonts and declared by
-# stylesheets/fonts.css, so that request buys nothing and leaks every visitor to
-# a third party.
+# Load Space Grotesk from docs/assets/fonts/ via stylesheets/fonts.css.
 font = false
 # Outside docs_dir deliberately. Zensical copies every non-Markdown file under
 # docs/ into site/, so a custom_dir inside it publishes the raw Jinja of each
@@ -61,15 +58,22 @@ variant = "modern"
 # link would land on a page where it does nothing.
 features = []
 
+# The automatic palette must come first. Two fixed schemes alone make the
+# theme remember the first visit's OS preference as a manual choice.
 [[project.theme.palette]]
-media = "(prefers-color-scheme: light)"
-scheme = "default"
+media = "(prefers-color-scheme)"
 primary = "black"
 accent = "teal"
 
 [[project.theme.palette]]
 media = "(prefers-color-scheme: dark)"
 scheme = "slate"
+primary = "black"
+accent = "teal"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
 primary = "black"
 accent = "teal"
 

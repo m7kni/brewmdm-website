@@ -10,25 +10,35 @@ hide:
 
 <header class="brew-masthead">
 <span class="brew-lockup">
-<span class="brew-mark">
-<svg viewBox="0 0 72 72" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="butt" stroke-linejoin="miter" aria-hidden="true" focusable="false"><rect x="9" y="27" width="28" height="34" rx="3"></rect><path d="M9 34h28"></path><path d="M37 35h5a7 7 0 0 1 0 14h-5"></path><path d="M49 14h14M56 7v14"></path></svg>
-</span>
+<img class="brew-mark" src="/assets/brand/mark-dark.svg" alt="" width="32" height="32">
 <span class="brew-wordmark">BrewMDM</span>
 </span>
-<span class="brew-masthead__meta">
-<span class="brew-pill">Coming soon</span>
-</span>
-<span class="brew-eyebrow">Open source · self-hostable</span>
+<nav class="brew-nav" aria-label="Main">
+<a href="/features/">Features</a>
+<a href="/changelog/">Changelog</a>
+<a href="/status/">Status</a>
+<a href="/about/">About</a>
+<a href="/contact/">Contact</a>
+<a href="https://docs.brewmdm.app/">Docs</a>
+</nav>
 </header>
 
-<div class="brew-band brew-band--hero">
-<div class="brew-band__inner">
+<div class="brew-hero">
 
+<div class="brew-intro">
+<div class="brew-eyebrow"><span class="brew-pill">Coming soon</span> Open source · self-hostable</div>
 <h1 class="brew-title">Fleet-scale Homebrew management, open source.</h1>
 
 <p class="brew-lede">A control plane for the Homebrew installs across your Macs. You run the server and database on your own infrastructure.</p>
 <p>BrewMDM is pre-release. There is no public self-host download yet.</p>
 
+<a class="brew-button" href="/features/">Features <svg class="brew-icon" viewBox="0 0 256 256" aria-hidden="true" focusable="false"><path d="M221.66,133.66l-72,72a8,8,0,0,1-11.32-11.32L196.69,136H40a8,8,0,0,1,0-16H196.69L138.34,61.66a8,8,0,0,1,11.32-11.32l72,72A8,8,0,0,1,221.66,133.66Z"></path></svg></a>
+</div>
+<img class="brew-art" src="/assets/brand/constellation.svg" alt="" width="500" height="460">
+</div>
+
+<div class="brew-band brew-band--data">
+<div class="brew-band__inner">
 <div class="brew-fleet">
 <div class="brew-fleet__head">
 <span class="brew-label">Fleet view</span>
