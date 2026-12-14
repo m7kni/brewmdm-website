@@ -234,9 +234,11 @@
    markup, so a page reached with the theme's own header/footer hidden
    (docs/stylesheets/extra.css, "theme chrome") still has a route back to "/".
    The landing page carries this same markup itself in raw HTML because its
-   body IS the design; these three pages are prose and should not be. #}
+   body IS the design; these three pages are prose and should not be.
+
+   The 404 template supplies its own content in place of Markdown. #}
 {% block content %}
-  {% if page.meta and page.meta.brew_chrome %}
+  {% if not_found or (page.meta and page.meta.brew_chrome) %}
 <div class="brew">
 <div class="brew-main brew-prose">
 
@@ -256,7 +258,7 @@
 </nav>
 </header>
 
-    {{ super() }}
+    {{ not_found or super() }}
 
 </div>
 <footer class="brew-footer">

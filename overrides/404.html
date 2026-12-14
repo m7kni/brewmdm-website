@@ -12,7 +12,10 @@
   <title>Page not found — BrewMDM</title>
 {% endblock %}
 
-{% block content %}
+{# No front matter here to hide the theme sidebars. #}
+{% block site_nav %}{% endblock %}
+
+{% set not_found %}
   <h1>404 — page not found</h1>
 
   <p id="brew-404-lede">There is no page at this address on brewmdm.app. Nothing has moved recently,
@@ -40,4 +43,4 @@
 
   <p>If you followed a link from somewhere else and it landed here, tell us where it was and we will
   either fix the page or get the link corrected: <a href="mailto:hello@brewmdm.app">hello@brewmdm.app</a>.</p>
-{% endblock %}
+{% endset %}
