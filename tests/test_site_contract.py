@@ -856,8 +856,10 @@ class DesignSystemTests(unittest.TestCase):
         ]
         self.assertTrue(prose_pages, "no page opts into the prose wrapper")
 
-        for page in prose_pages:
-            markup = (site / page.stem / "index.html").read_text(encoding="utf-8")
+        outputs = [site / page.stem / "index.html" for page in prose_pages]
+        outputs.append(site / "404.html")
+        for output in outputs:
+            markup = output.read_text(encoding="utf-8")
             wrapper = re.search(
                 rf'<div class="[^"]*\b{prose_class}\b[^"]*">\s*'
                 r"<header\b.*?</header>\s*<h1\b",
@@ -866,7 +868,7 @@ class DesignSystemTests(unittest.TestCase):
             )
             self.assertIsNotNone(
                 wrapper,
-                f"/{page.stem}/ does not render h1 as a direct child of .{prose_class}",
+                f"{output.relative_to(site)} does not render h1 as a direct child of .{prose_class}",
             )
 
     def test_theme_bridge_follows_the_body_palette_after_first_paint(self) -> None:
