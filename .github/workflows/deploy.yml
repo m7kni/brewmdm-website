@@ -64,7 +64,7 @@ jobs:
       # Placed after the build so a studio outage does not burn a build first;
       # a failure here is infrastructure, not the commit.
       - name: Read the deploy credential from OpenBao
-        uses: rknightion/.github/.github/actions/bao-secret@53760ecd3433ecc0b62a6fb88bb7eaf23635897c # v1.50.1
+        uses: rknightion/.github/.github/actions/bao-secret@bc994900bb6491b97b8b2549280077b81e099bd3 # v1.50.2
         with:
           role: brewmdm-website
           path: brewmdm/website
