@@ -11,4 +11,4 @@ security-backport window. Reports are still assessed promptly.
 
 ## Scope
 
-This repository is the source of the BrewMDM website and its sign-up Worker.
+This repository is the source of the BrewMDM website.
