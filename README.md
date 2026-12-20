@@ -1,15 +1,62 @@
-# BrewMDM website
+# BrewMDM website - brewmdm.app
 
-The coming-soon landing page for BrewMDM. Built with [Zensical](https://zensical.com/) and served as
-Cloudflare Workers Static Assets with **no Worker script**: every request is answered from the built
-files in `site/`, so nothing runs per request and the site has no database, email sending, form or
-public endpoint.
+[![Live site](https://img.shields.io/badge/site-brewmdm.app-003f40?style=flat)](https://brewmdm.app/)
+[![Release status](https://img.shields.io/badge/release-pre--release-ffbf47?style=flat&labelColor=07191c)](https://brewmdm.app/about/#self-host-release-status)
+[![Build site](https://github.com/m7kni/brewmdm-website/actions/workflows/ci.yml/badge.svg)](https://github.com/m7kni/brewmdm-website/actions/workflows/ci.yml)
+
+Public website for [BrewMDM](https://brewmdm.app/), a self-hosted control plane for Homebrew installs
+and Apple device management across a fleet of Macs. BrewMDM is pre-release and there is no public
+self-host download yet; this repository publishes the product overview, features, status and policy
+pages, not product documentation or server code.
+
+The site is built with [Zensical](https://zensical.org/) and served as Cloudflare Workers Static
+Assets with **no Worker script**: every request is answered from the built files in `site/`, so
+nothing runs per request and the site has no database, email sending, form or public API endpoint.
+
+![BrewMDM website preview - fleet-scale Homebrew management, open source](docs/assets/social/og-image.png)
+
+## Quick start
+
+```sh
+just setup
+just docs-serve     # live reload; no Markdown twins
+```
+
+To build the exact artefacts deployed to Cloudflare (including the sitemap and Markdown twins) and
+preview them locally with Wrangler:
+
+```sh
+just site
+just run
+```
+
+Run the full verification gate enforced by CI:
+
+```sh
+just check          # fmt-check, lint, typecheck, build, release-copy, test
+```
+
+`just build` runs `wrangler deploy --dry-run`. Read its output: an unknown configuration key only
+warns and exits 0.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    src["docs/*.md + zensical.toml"] --> zbuild["zensical build --clean"]
+    zbuild --> sitemap["scripts/finalize_sitemap.py"]
+    sitemap --> twins["scripts/markdown_twins.py"]
+    twins --> out["site/ (HTML, sitemap.xml, index.md twins, llms.txt)"]
+    out --> assets["Cloudflare Workers Static Assets (no script, docs/_headers)"]
+    assets --> primary["https://brewmdm.app/"]
+    redir["brewmdm.com / .io / .net"] -- "Edge 301 Single Redirect" --> primary
+```
 
 ## Layout
 
 | Path | What |
 | --- | --- |
-| `docs/` | Page source. `index.md` is the landing page; the rest are the content pages. |
+| `docs/` | Page source. `index.md` is the landing page; `features.md`, `changelog/`, `status.md`, `about.md`, `contact.md` and `privacy.md` are the content pages. |
 | `docs/_headers` | Response headers for the static assets, including the Markdown content type. |
 | `docs/stylesheets/extra.css` | The whole design. A port of the slice of the m7kni design system this page uses. |
 | `docs/stylesheets/consent-bar.css`, `docs/javascripts/consent-bar.js` | The cookie bar. **Vendored byte-identical from `m7kni-net-site`** — see Consent below. |
@@ -29,29 +76,6 @@ Each content page has a Markdown twin, a plain file next to its page: `/index.md
 runs as the last step of `just site`, after `zensical build --clean`, because `--clean` wipes `site/`.
 Zensical would publish a stray `.md` under `docs/` as a page of its own, so the twins are never kept in
 the sources. `just release-copy` builds the twins too and checks them against the release declaration.
-
-## Local development
-
-```sh
-just setup
-just docs-serve     # live reload; no Markdown twins
-```
-
-To see the site as it is deployed, build it and serve it with wrangler:
-
-```sh
-just site
-just run
-```
-
-## Verification
-
-```sh
-just check          # fmt-check, lint, typecheck, build, release-copy, test -- everything CI enforces
-```
-
-`just build` runs `wrangler deploy --dry-run`. Read its output: an unknown configuration key only
-warns and exits 0.
 
 ## Public self-host release status
 
