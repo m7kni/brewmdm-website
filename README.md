@@ -161,16 +161,17 @@ Cloudflare API token.
 
 That token is **not** a repository secret. `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` live in
 OpenBao on studio at the website KV path, and the deploy job reads both per run against the
-job's GitHub OIDC identity: the OpenBao role pins this repository, `refs/heads/main` and a
-self-hosted runner, and the token it issues lasts five minutes. Nothing durable is stored here.
+job's GitHub OIDC identity: the deploy runs on a GitHub-hosted runner that joins the tailnet as a
+short-lived node, the OpenBao role pins this repository, `refs/heads/main` and a GitHub-hosted runner,
+and the token it issues lasts five minutes. Nothing durable is stored here.
 Rotating the credential means writing a new value to that KV path — no change to this repository.
 
 **Cloudflare has no OIDC or federated identity for Workers deploys** — checked again 2026-08-10.
 `CLOUDFLARE_API_TOKEN` is the only supported CI credential, which is why the custody problem is
 solved in OpenBao rather than at Cloudflare.
 
-The trade is that deploys now depend on studio being up, unsealed and reachable on the tailnet. A
-failure in the OpenBao step is infrastructure, not the commit.
+The trade is that deploys now depend on studio being up, unsealed and reachable from the runner's
+temporary tailnet node. A failure in the tailnet or OpenBao step is infrastructure, not the commit.
 
 To deploy a verified build manually:
 

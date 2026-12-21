@@ -19,7 +19,7 @@ jobs:
     if: >-
       github.repository == 'm7kni/brewmdm-website' &&
       github.ref == 'refs/heads/main'
-    runs-on: ci-fleet-x64-medium
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
       contents: read
@@ -65,8 +65,10 @@ jobs:
           role: ${{ steps.inputs.outputs.role }}
           path: ${{ steps.inputs.outputs.path }}
           bao-addr: ${{ steps.inputs.outputs.bao-addr }}
-          # The fleet host already provides routing and DNS.
-          join-tailnet: "false"
+          # A hosted runner joins the tailnet as a short-lived node.
+          tailscale-client-id: ${{ vars.TS_WIF_CLIENT_ID }}
+          tailscale-audience: ${{ vars.TS_WIF_AUDIENCE }}
+          join-tailnet: "true"
           assert-denial: "true"
 
       - name: Validate the synthetic canary

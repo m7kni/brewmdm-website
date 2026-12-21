@@ -32,6 +32,8 @@ Maintainers: the tracker working model is `~/repos/agent-docs/docs/github-tracke
 
 ## Traps
 
+- Every pull request job runs on a standard GitHub-hosted image (see `.github/hosted-ci.md`); never add a
+  self-hosted label.
 - Every push to `main` runs `deploy.yml`, which needs the tailnet-only OpenBao host. `Build site` green
   with `Deploy site` red means nothing was republished.
 - `tests/test_site_contract.py` pins strings in `deploy.yml`: change that workflow together with the test.
