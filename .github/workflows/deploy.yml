@@ -15,7 +15,9 @@ concurrency:
 jobs:
   deploy:
     if: github.repository == 'm7kni/brewmdm-website'
-    runs-on: ci-fleet-x64
+    # A standard GitHub-hosted runner: the repository is public, so no private runner group serves it.
+    # The job joins the tailnet as a short-lived node to reach OpenBao.
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -31,9 +33,9 @@ jobs:
         with:
           python-version: "3.15"
 
-      # Just is baked into the fleet job image (m7kni/ci-fleet), which is its only pin; assert this is the image's copy.
-      - name: Assert runner Just is the job image's
-        run: test "$(command -v just)" = /usr/local/bin/just && just --version
+      - name: Install just
+        uses: rknightion/.github/.github/actions/setup-just@83276a5af512f579d91664ba17762c4d8cfe1319 # v1.52.3
+
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           enable-cache: false
@@ -53,7 +55,7 @@ jobs:
         run: npm ci --ignore-scripts
 
       # Custody of the deploy credential lives in OpenBao, not in GitHub. The
-      # role pins this repository, this ref and a self-hosted runner, and the
+      # role pins this repository, this ref and a GitHub-hosted runner, and the
       # policy grants exactly one KV path -- see
       # the private CI-secrets runbook.
       #
@@ -68,11 +70,12 @@ jobs:
         with:
           role: brewmdm-website
           path: brewmdm/website
-          # Fleet runners do not join the tailnet themselves: the host's
-          # tailnet route carries them to OpenBao (tag:ci-fleet may reach
-          # tag:openbao on 443), and the LAN resolver answers OpenBao's ts.net
-          # name, so no resolve-via pin is needed (see m7kni/ci-fleet).
-          join-tailnet: "false"
+          # A hosted runner joins the tailnet as a short-lived node through a
+          # federated identity (identifiers, not secrets, kept as repository
+          # variables). The role admits only this repository on main.
+          tailscale-client-id: ${{ vars.TS_WIF_CLIENT_ID }}
+          tailscale-audience: ${{ vars.TS_WIF_AUDIENCE }}
+          join-tailnet: "true"
 
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
