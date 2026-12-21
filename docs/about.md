@@ -1,6 +1,6 @@
 ---
 title: About BrewMDM — who makes it and why
-description: BrewMDM is a self-hosted control plane for Homebrew across a fleet of Macs, made by M7KNI Ltd in Poole, England.
+description: BrewMDM is an open-source, self-hosted MDM for Mac, iPhone and iPad, made by M7KNI Ltd in Poole, England.
 hide:
   - navigation
   - toc
@@ -9,35 +9,34 @@ brew_chrome: true
 
 # About BrewMDM
 
-BrewMDM is a control plane for the Homebrew installs across a fleet of Macs. You run it on your own
-infrastructure, an agent runs on each managed Mac, and between them they answer two questions that
-get harder with every machine you add: what is actually installed out there, and when does it move.
+BrewMDM is an MDM for Macs, iPhones and iPads that you run on your own infrastructure. It enrols devices,
+configures them, keeps them up to date and delivers their software, using Apple's device management and
+Declarative Device Management. On Macs it also manages Homebrew.
 
 ## Why it exists
 
-Homebrew is how most Mac software gets installed by the people who build software on Macs, and it
-has no fleet story at all. Every machine upgrades whatever is newest, whenever somebody happens to
-run `brew upgrade`. That is exactly right for one laptop and unworkable for a hundred: two engineers
-on the same team end up on different versions of the same toolchain, a build breaks on one machine
-and not another, and nobody can say what is installed across the estate without asking each person
-individually.
+BrewMDM started with Homebrew. Homebrew is how most Mac software gets installed by the people who build
+software on Macs, and it has no fleet story. Every machine upgrades whatever is newest, whenever somebody
+happens to run `brew upgrade`. That is right for one laptop and unworkable for a hundred: two engineers on
+the same team end up on different versions of the same toolchain, and nobody can say what is installed
+across the estate without asking each person.
 
-The existing answers are device-management suites that treat Homebrew as an afterthought, or a pile
-of scripts that nobody owns. BrewMDM is a self-hosted device management product for teams running
-Homebrew on Macs. The control plane also manages Apple configuration profiles, declarations, software
-updates and selected iPhone and iPad workflows. Some features still need production credentials or
-release qualification. BrewMDM is pre-release and the standalone bundle is not yet available for
-public installation.
+Managing Homebrew well turned out to need the rest of the Mac too: how it was enrolled, how it is
+configured, which OS it runs and whether its disk is encrypted. The same organisation usually has iPhones
+and iPads to look after as well. So BrewMDM grew into a full MDM, and kept Homebrew as a first-class part of
+it instead of an afterthought.
 
 ## What it is
 
 - **A control plane you host.** A server and a web console, deployed as a container against a
   Postgres database, on infrastructure you already run.
-- **An agent on each Mac.** A signed daemon that reports what Homebrew has installed and applies the
+- **Apple device management for every device.** Macs, iPhones and iPads use the management client built into
+  the operating system, so there is nothing extra to install.
+- **An agent for Homebrew on Macs.** A signed daemon that reports what Homebrew has installed and applies the
   changes the control plane asks for, built for Apple Silicon.
-- **A versioned protocol between them.** The message contract is published as JSON Schema and both
-  sides are generated from it, so an agent and a server can be upgraded independently without
-  guessing at what the other understands.
+- **A versioned protocol between the agent and the server.** The message contract is published as JSON
+  Schema and both sides are generated from it, so an agent and a server can be upgraded independently
+  without guessing at what the other understands.
 
 ## What it is not
 

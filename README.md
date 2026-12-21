@@ -4,8 +4,8 @@
 [![Release status](https://img.shields.io/badge/release-pre--release-ffbf47?style=flat&labelColor=07191c)](https://brewmdm.app/about/#self-host-release-status)
 [![Build site](https://github.com/m7kni/brewmdm-website/actions/workflows/ci.yml/badge.svg)](https://github.com/m7kni/brewmdm-website/actions/workflows/ci.yml)
 
-Public website for [BrewMDM](https://brewmdm.app/), a self-hosted control plane for Homebrew installs
-and Apple device management across a fleet of Macs. BrewMDM is pre-release and there is no public
+Public website for [BrewMDM](https://brewmdm.app/), an open-source, self-hosted MDM for
+Mac, iPhone and iPad with Homebrew management built in. BrewMDM is pre-release and there is no public
 self-host download yet; this repository publishes the product overview, features, status and policy
 pages, not product documentation or server code.
 
@@ -13,7 +13,7 @@ The site is built with [Zensical](https://zensical.org/) and served as Cloudflar
 Assets with **no Worker script**: every request is answered from the built files in `site/`, so
 nothing runs per request and the site has no database, email sending, form or public API endpoint.
 
-![BrewMDM website preview - fleet-scale Homebrew management, open source](docs/assets/social/og-image.png)
+![BrewMDM website preview - Apple device management you run yourself](docs/assets/social/og-image.png)
 
 ## Quick start
 
