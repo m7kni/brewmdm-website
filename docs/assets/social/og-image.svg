@@ -1,5 +1,5 @@
 <!-- Regenerate with just social. Colours follow the Deep teal navigation tokens. -->
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="BrewMDM - fleet-scale Homebrew management, open source. A control plane for the Homebrew installs across your Macs.">
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="BrewMDM - Apple device management you run yourself. An open-source MDM for Mac, iPhone and iPad, with Homebrew management built in.">
   <style>
     @font-face {
       font-family: "Space Grotesk";
@@ -21,17 +21,17 @@
   <text class="label" x="995" y="60" text-anchor="middle" font-size="13" font-weight="500" fill="#ffffff">Coming soon</text>
 
   <!-- headline -->
-  <text x="80" y="266" font-size="68" font-weight="600" letter-spacing="-1.5" fill="#ffffff">Fleet-scale Homebrew</text>
-  <text x="80" y="336" font-size="68" font-weight="600" letter-spacing="-1.5" fill="#ffffff">management, open source.</text>
+  <text x="80" y="266" font-size="68" font-weight="600" letter-spacing="-1.5" fill="#ffffff">Apple device management</text>
+  <text x="80" y="336" font-size="68" font-weight="600" letter-spacing="-1.5" fill="#ffffff">you run yourself.</text>
 
   <!-- lede -->
-  <text x="80" y="400" font-size="24" fill="#ffffff">A control plane for the Homebrew installs across your Macs.</text>
-  <text x="80" y="438" font-size="24" fill="#ffffff">Run it on your own infrastructure; nothing leaves it.</text>
+  <text x="80" y="400" font-size="24" fill="#ffffff">An open-source MDM for Mac, iPhone and iPad.</text>
+  <text x="80" y="438" font-size="24" fill="#ffffff">Homebrew management built in.</text>
 
 
   <rect x="80" y="484" width="88" height="2" fill="#ffbf47"/>
 
   <rect x="80" y="548" width="1040" height="1" fill="#8cebd2"/>
   <text class="label" x="80" y="586" font-size="16" fill="#8cebd2">brewmdm.app</text>
-  <text class="label" x="1120" y="586" text-anchor="end" font-size="16" fill="#8cebd2">Self-hosted · Apple Silicon · Open source</text>
+  <text class="label" x="1120" y="586" text-anchor="end" font-size="16" fill="#8cebd2">macOS · iOS · iPadOS</text>
 </svg>
