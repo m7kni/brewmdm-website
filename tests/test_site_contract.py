@@ -424,7 +424,10 @@ class SiteContractTests(unittest.TestCase):
             self.assertIn(capability, features)
 
         self.assertIn("/changelog/2026-09-22-public-surfaces/", changelog)
-        self.assertIn("No monitor published", status)
+        # The built page claims nothing: only a live read may replace "Unknown".
+        self.assertEqual(status.count("– Unknown</span>"), 2)
+        for word in ("Working", "Some checks failing", "Not answering"):
+            self.assertNotIn(word, text_content(status))
         self.assertNotIn("Operational", status)
         self.assertNotIn("Healthy", status)
         self.assertNotIn("this site has no privacy policy", read("README.md"))
@@ -434,20 +437,26 @@ class SiteContractTests(unittest.TestCase):
         )
 
 
-class StaticAssetsOnlyTests(unittest.TestCase):
-    """The site is a Cloudflare Worker with static assets and no Worker script."""
+class StaticAssetsTests(unittest.TestCase):
+    """The site is static assets, with one script that answers /status.json alone."""
 
-    def test_wrangler_config_is_assets_only(self) -> None:
+    def test_wrangler_config_runs_the_script_for_the_status_route_only(self) -> None:
         config = tomllib.loads(read("wrangler.toml"))
 
-        # Anything beyond these keys is a Worker script, a binding or a trigger
-        # that has nothing to run on: an assets-only Worker has no invocations.
+        # Anything beyond these keys is a binding or a trigger the site does not use.
         self.assertEqual(
-            set(config), {"name", "compatibility_date", "workers_dev", "routes", "assets"}
+            set(config), {"name", "compatibility_date", "workers_dev", "main", "routes", "assets"}
         )
+        self.assertEqual(config["main"], "./src/status-route.js")
         self.assertIs(config["workers_dev"], False)
         self.assertEqual(
-            config["assets"], {"directory": "./site", "not_found_handling": "404-page"}
+            config["assets"],
+            {
+                "directory": "./site",
+                "not_found_handling": "404-page",
+                "binding": "ASSETS",
+                "run_worker_first": ["/status.json"],
+            },
         )
         self.assertEqual(
             [(route["pattern"], route["custom_domain"]) for route in config["routes"]],

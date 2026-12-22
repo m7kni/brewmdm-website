@@ -1,6 +1,6 @@
 # BrewMDM website
 
-Public site: a Zensical build served as static assets by a Cloudflare Worker with no Worker script (`wrangler.toml` has no `main`).
+Public site: a Zensical build served as static assets by a Cloudflare Worker. Its one script, `src/status-route.js`, answers `/status.json` and nothing else.
 
 <!-- BEGIN vended: rknightion/.github -->
 ## Contributor rules (vended)
@@ -74,9 +74,11 @@ exception just to satisfy BLE001 or S110. Preserve documented error behaviour an
   with `Deploy site` red means nothing was republished.
 - Running `npm run deploy` or `wrangler deploy` by hand is Rob's. Runtime secrets are set out of
   band, never committed or put in argv; CI deploys code and `wrangler.toml` only.
-- The Worker is assets-only: no script, bindings, cron, D1, email, rate limiter, secrets or
-  `observability` block. There are no invocations to observe, so do not add one back. A feature that
-  needs server code is a change of architecture, not an edit to `wrangler.toml`.
+- The Worker's script answers `/status.json` only, with three read-only metrics secrets. There is no
+  cron, D1, email, rate limiter or `observability` block. Any other feature that needs server code is
+  a change of architecture, not an edit to `wrangler.toml`.
+- The status page shows two components, the website and the signing service. An unreadable check is
+  "unknown", never an earlier or healthy state, and `/status.json` carries no address or error text.
 - Markdown twins (`site/index.md`, `site/about/index.md` and so on) are written by
   `scripts/markdown_twins.py` as the last step of `just site`, and are served as `text/markdown` by
   `docs/_headers`. There is no content negotiation. Never put a `.md` twin under `docs/`.

@@ -10,8 +10,8 @@ self-host download yet; this repository publishes the product overview, features
 pages. Product documentation is at [docs.brewmdm.app](https://docs.brewmdm.app/).
 
 The site is built with [Zensical](https://zensical.org/) and served as Cloudflare Workers Static
-Assets with **no Worker script**: every request is answered from the built files in `site/`, so
-nothing runs per request and the site has no database, email sending, form or public API endpoint.
+Assets: every page and file is answered from the built files in `site/`. One small script answers
+one path, `/status.json`. The site has no database, email sending or form.
 
 ![BrewMDM website preview - Apple device management you run yourself](docs/assets/social/og-image.png)
 
@@ -41,7 +41,7 @@ warns and exits 0.
 
 ## Architecture
 
-![How brewmdm.app is built and served. zensical build --clean turns docs/*.md and zensical.toml into HTML. scripts/finalize_sitemap.py then finishes the sitemap and scripts/markdown_twins.py writes a Markdown twin of each content page. The result in site/ holds the HTML, sitemap.xml, the Markdown twins and llms.txt. Cloudflare Workers serves it as static assets with no script, using the headers in docs/_headers, at https://brewmdm.app/. Requests to brewmdm.com, brewmdm.io and brewmdm.net get a 301 redirect at the edge to brewmdm.app.](.github/diagrams/site-build.svg)
+![How brewmdm.app is built and served. zensical build --clean turns docs/*.md and zensical.toml into HTML. scripts/finalize_sitemap.py then finishes the sitemap and scripts/markdown_twins.py writes a Markdown twin of each content page. The result in site/ holds the HTML, sitemap.xml, the Markdown twins and llms.txt. Cloudflare Workers serves it as static assets, with a script for /status.json only, using the headers in docs/_headers, at https://brewmdm.app/. Requests to brewmdm.com, brewmdm.io and brewmdm.net get a 301 redirect at the edge to brewmdm.app.](.github/diagrams/site-build.svg)
 
 ## Layout
 
@@ -52,8 +52,9 @@ warns and exits 0.
 | `docs/stylesheets/extra.css` | The whole design. A port of the slice of the m7kni design system this page uses. |
 | `docs/stylesheets/consent-bar.css`, `docs/javascripts/consent-bar.js` | The cookie bar. **Vendored byte-identical from a shared upstream** — see Consent below. |
 | `scripts/markdown_twins.py` | Writes the Markdown twin of each content page into `site/`. |
-| `wrangler.toml` | Assets directory, 404 handling and the four custom domains. Nothing else. |
-| `tests/` | Repository contract tests (Python, string assertions over config and build output). |
+| `src/status-route.js`, `docs/javascripts/status.js` | The status route and the script that shows its answer on the status page. See Component status below. |
+| `wrangler.toml` | Assets directory, 404 handling, the status route and the four custom domains. |
+| `tests/` | Repository contract tests (Python, string assertions over config and build output) and the status route tests (Node). |
 | `site/` | Build output, gitignored. Built in CI and uploaded by `[assets]`, so a deploy without a preceding build has nothing to serve. |
 
 ## Markdown copies for agents
@@ -66,6 +67,23 @@ Each published page has a Markdown twin, a plain file next to its page, such as 
 runs as the last step of `just site`, after `zensical build --clean`, because `--clean` wipes `site/`.
 Zensical would publish a stray `.md` under `docs/` as a page of its own, so the twins are never kept in
 the sources. `just release-copy` builds the twins too and checks them against the release declaration.
+
+## Component status
+
+The [status page](https://brewmdm.app/status/) shows two components, the website and the push
+certificate signing service, and nothing else. `/status.json` reads the latest result of the outside
+checks from the metrics store and answers one state for each: `up`, `degraded`, `down` or `unknown`.
+
+- The answer holds the two states and the time of the read. It never carries a check's name, location
+  or address, or an error.
+- Anything that cannot be read is `unknown`. The built page says so too, and a failed refresh puts it
+  back, so an old or healthy state is never shown in its place.
+- One read serves a minute at each Cloudflare location, whatever the number of readers.
+
+The route needs three Worker secrets, set out of band: `STATUS_METRICS_URL` (the Prometheus address
+of the metrics store, without `/api/v1`), `STATUS_METRICS_USER` and `STATUS_METRICS_TOKEN`. Give the
+token read access to metrics only, limited to the series of the two checks. Until all three are set,
+both components are `unknown`.
 
 ## Public self-host release status
 

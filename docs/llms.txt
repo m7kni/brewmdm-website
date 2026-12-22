@@ -54,7 +54,8 @@ Each page has a Markdown version at the same address with `index.md` on the end.
 - [22 September 2026](https://brewmdm.app/changelog/2026-09-22-public-surfaces/):
   the features, changelog and status pages were added.
   Markdown: https://brewmdm.app/changelog/2026-09-22-public-surfaces/index.md
-- [Status](https://brewmdm.app/status/): public availability information.
+- [Status](https://brewmdm.app/status/): whether the website and the push certificate
+  signing service answer. The live states are at https://brewmdm.app/status.json
   Markdown: https://brewmdm.app/status/index.md
 - [About](https://brewmdm.app/about/): the product's scope, what it explicitly
   does not do, its release state, and the company behind it.
