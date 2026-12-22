@@ -7,8 +7,8 @@ the HTML it is a representation of.
 
 Two shapes of source, because the site has two shapes of page:
 
-* `about.md`, `contact.md` and `privacy.md` are ordinary Markdown documents.
-  They are used as-is with the YAML front matter removed.
+* every page but the landing page is an ordinary Markdown document. It is used
+  as-is with the YAML front matter and any inline `<span>` styling removed.
 * `index.md` is a designed landing page written as HTML inside a Markdown file,
   so its raw bytes are markup rather than prose. Its headings and paragraphs are
   extracted in document order instead. Anything inside a `<footer>`, and anything
@@ -33,12 +33,20 @@ ROOT = Path(__file__).resolve().parents[1]
 # Canonical path -> source file. The twin is published at `<path>index.md`.
 PAGES: dict[str, str] = {
     "/": "docs/index.md",
+    "/features/": "docs/features.md",
+    "/changelog/": "docs/changelog/index.md",
+    "/changelog/2026-09-22-public-surfaces/": "docs/changelog/2026-09-22-public-surfaces.md",
+    "/status/": "docs/status.md",
     "/about/": "docs/about.md",
     "/contact/": "docs/contact.md",
     "/privacy/": "docs/privacy.md",
 }
 
 FRONT_MATTER = re.compile(r"\A---\r?\n.*?\r?\n---\r?\n", re.DOTALL)
+
+# The feature tables mark each state with a styling span. The words inside it are
+# content, the tags are not.
+SPAN_TAG = re.compile(r"</?span\b[^>]*>")
 
 FOOTER = """
 ---
@@ -125,7 +133,7 @@ def landing_page_to_markdown(source: str) -> str:
 def render(path: str, source_path: Path) -> str:
     raw = source_path.read_text(encoding="utf-8")
     meta, body = strip_front_matter(raw)
-    if source_path.name == "index.md":
+    if path == "/":
         # The page's own h1 is the headline and it is the only h1 the Markdown
         # gets. The description goes under it as a blockquote, matching the
         # summary line every other agent-facing file on this site opens with,
@@ -135,6 +143,9 @@ def render(path: str, source_path: Path) -> str:
         body = (
             f"{body}\n"
             "## Pages\n\n"
+            "- [Features](https://brewmdm.app/features/) - what is built, in progress and planned.\n"
+            "- [Changelog](https://brewmdm.app/changelog/) - dated release notes and website updates.\n"
+            "- [Status](https://brewmdm.app/status/) - public availability information.\n"
             "- [About](https://brewmdm.app/about/) - scope, release state and the company behind it.\n"
             "- [Contact](https://brewmdm.app/contact/) - general, security, press and data protection.\n"
             "- [Privacy](https://brewmdm.app/privacy/) - what the site measures and what the software reports.\n"
@@ -143,6 +154,8 @@ def render(path: str, source_path: Path) -> str:
         if description:
             first_break = body.index("\n")
             body = f"{body[:first_break]}\n\n> {description}\n{body[first_break:]}"
+    else:
+        body = SPAN_TAG.sub("", body)
     body = body.rstrip() + "\n" + FOOTER.format(url=f"https://brewmdm.app{path}")
     # Extraction leaves runs of blank lines where chrome was dropped.
     return re.sub(r"\n{3,}", "\n\n", body).strip() + "\n"

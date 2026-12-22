@@ -58,8 +58,8 @@ warns and exits 0.
 
 ## Markdown copies for agents
 
-Each content page has a Markdown twin, a plain file next to its page: `/index.md`, `/about/index.md`,
-`/contact/index.md` and `/privacy/index.md`. `docs/_headers` serves them as
+Each published page has a Markdown twin, a plain file next to its page, such as `/index.md` and
+`/about/index.md`. `docs/_headers` serves them as
 `text/markdown; charset=utf-8`, and `docs/llms.txt` lists them. A miss is the plain HTML 404 page.
 
 `scripts/markdown_twins.py` derives each twin from the page's own source, so the two cannot drift. It
@@ -99,7 +99,7 @@ renders underneath the blocking dialog. The zone half is
 `scripts/push_consent_config.py --zone brewmdm.app`, in the hub repo, run by hand and deliberately
 not in CI.
 
-The consent cookie here is **`zaraz-consent`**. The **Manage cookies** buttons in `docs/index.md` and
+The consent cookie here is **`zaraz-consent`**. The **Manage cookies** buttons in `overrides/main.html` (the footer) and
 `docs/privacy.md` are the only route back to the choice, because the bar shows once and then stays
 away — and they must stay `data-consent-open`. They were `zaraz.showConsentModal()`, which with
 `hideModal` set is the one thing that can put the blocking dialog back on screen.

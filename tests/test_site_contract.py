@@ -357,10 +357,6 @@ class SiteContractTests(unittest.TestCase):
             "space-grotesk-latin.woff2",
             "space-grotesk-latin-ext.woff2",
             "space-grotesk-vietnamese.woff2",
-            "hanken-grotesk-latin.woff2",
-            "hanken-grotesk-latin-ext.woff2",
-            "jetbrains-mono-latin.woff2",
-            "jetbrains-mono-latin-ext.woff2",
         ):
             self.assertTrue(
                 (ROOT / "site" / "assets" / "fonts" / face).is_file(),
@@ -368,6 +364,18 @@ class SiteContractTests(unittest.TestCase):
             )
         # Geist was the v1 face. A leftover copy is 169KB nothing references.
         self.assertFalse((ROOT / "site" / "assets" / "fonts" / "Geist-Variable.ttf").exists())
+        # Everything shipped under assets/fonts/ is a face the stylesheet loads, or its licence.
+        stylesheet = read("docs", "stylesheets", "fonts.css")
+        self.assertEqual(
+            sorted(path.name for path in (ROOT / "site" / "assets" / "fonts").iterdir()),
+            sorted(
+                [
+                    *re.findall(r"url\(\.\./assets/fonts/([^)]+)\)", stylesheet),
+                    "space-grotesk-LICENCE.txt",
+                ]
+            ),
+        )
+        self.assertEqual(stylesheet.count('format("woff2")'), 3)
 
     def test_public_product_surfaces_are_reachable_and_honest(self) -> None:
         site = build_site()
@@ -508,6 +516,19 @@ class StaticAssetsOnlyTests(unittest.TestCase):
         # A miss is the plain 404 page and nothing else.
         self.assertFalse((site / "404.md").exists())
         self.assertTrue((site / "404.html").is_file())
+
+    def test_every_published_page_has_a_twin_and_a_discovery_entry(self) -> None:
+        sitemap = (build_site() / "sitemap.xml").read_text(encoding="utf-8")
+        llms = read("docs", "llms.txt")
+        # The sitemap is the published route set: a page added to the site appears
+        # there whether or not anyone remembered the twin list or llms.txt.
+        routes = {urlsplit(url).path for url in re.findall(r"<loc>(.*?)</loc>", sitemap)}
+
+        self.assertEqual(set(markdown_twins.PAGES), routes)
+        for route in sorted(routes):
+            self.assertTrue(markdown_twins.twin_path(ROOT / "site", route).is_file(), route)
+            self.assertIn(f"](https://brewmdm.app{route})", llms)
+            self.assertIn(f"Markdown: https://brewmdm.app{route}index.md\n", llms)
 
     def test_the_twins_are_served_as_markdown(self) -> None:
         headers = read("docs", "_headers")
@@ -653,6 +674,27 @@ class AgentReadinessTests(unittest.TestCase):
                     line.strip().startswith("#"),
                     f"indented comment inside a _headers rule: {line!r}",
                 )
+
+    def test_only_the_fonts_are_cached_for_long(self) -> None:
+        rules: dict[str, str] = {}
+        path = ""
+        for line in read("docs", "_headers").splitlines():
+            if line.startswith("/"):
+                path = line
+            elif line.strip().startswith("Cache-Control:"):
+                rules[path] = line.strip().removeprefix("Cache-Control: ")
+
+        short = "public, max-age=600"
+        self.assertEqual(
+            rules,
+            {
+                "/assets/fonts/*": "public, max-age=31536000, immutable",
+                "/assets/brand/*": short,
+                "/assets/social/*": short,
+                "/stylesheets/*": short,
+                "/javascripts/*": short,
+            },
+        )
 
     def test_llms_txt_links_every_indexable_page(self) -> None:
         llms = read("docs", "llms.txt")
@@ -880,7 +922,7 @@ class DesignSystemTests(unittest.TestCase):
             markup = output.read_text(encoding="utf-8")
             wrapper = re.search(
                 rf'<div class="[^"]*\b{prose_class}\b[^"]*">\s*'
-                r"<header\b.*?</header>\s*<h1\b",
+                r"<h1\b",
                 markup,
                 flags=re.DOTALL,
             )
@@ -888,6 +930,31 @@ class DesignSystemTests(unittest.TestCase):
                 wrapper,
                 f"{output.relative_to(site)} does not render h1 as a direct child of .{prose_class}",
             )
+
+    def test_masthead_and_footer_are_landmarks_outside_main(self) -> None:
+        site = build_site()
+
+        for output in sorted(site.rglob("*.html")):
+            markup = output.read_text(encoding="utf-8")
+            where = output.relative_to(site).as_posix()
+            self.assertEqual(len(re.findall(r"<header\b", markup)), 1, where)
+            self.assertEqual(len(re.findall(r"<footer\b", markup)), 1, where)
+            # The skip link's target comes after the whole masthead, and the footer
+            # after main, so neither is nested in the content it frames.
+            marks = [
+                'href="#__skip"',
+                '<header class="brew-masthead" data-md-component="header">',
+                "</header>",
+                "<main ",
+                'id="__skip"',
+                "</main>",
+                '<footer class="brew-footer">',
+            ]
+            positions = [markup.find(mark) for mark in marks]
+            self.assertNotIn(-1, positions, f"{where}: {positions}")
+            self.assertEqual(positions, sorted(positions), where)
+            # The theme takes light or dark from these; without them it stays light.
+            self.assertIn('name="__palette"', markup, where)
 
     def test_theme_bridge_follows_the_body_palette_after_first_paint(self) -> None:
         overrides = read("overrides", "main.html")
@@ -938,6 +1005,27 @@ class DesignSystemTests(unittest.TestCase):
         # still has to be able to read the table.
         for marker in ("■</span> OK", "◆</span> WARN", "●</span> FAIL"):
             self.assertIn(marker, landing, f"the fleet table is missing {marker!r}")
+
+
+class FleetTableTests(unittest.TestCase):
+    def test_every_column_stays_reachable_and_the_table_is_named(self) -> None:
+        homepage = (build_site() / "index.html").read_text(encoding="utf-8")
+        stylesheet = read("docs", "stylesheets", "extra.css")
+
+        # A narrow screen scrolls the table. Nothing in it is taken away.
+        for rule in re.findall(r"([^{}]+)\{[^{}]*display:\s*none[^{}]*\}", stylesheet):
+            self.assertNotIn("brew-col", rule)
+        self.assertRegex(stylesheet, r"\.brew-fleet__frame \{[^}]*overflow-x: auto")
+        self.assertIn(
+            '<div class="brew-fleet__frame" role="region" aria-labelledby="fleet-view-label" '
+            'tabindex="0">',
+            homepage,
+        )
+        self.assertIn(
+            '<table class="brew-fleet__table" aria-labelledby="fleet-view-label">', homepage
+        )
+        self.assertIn('id="fleet-view-label"', homepage)
+        self.assertEqual(homepage.count('<th scope="row" class="brew-host">'), 6)
 
 
 class StructuredDataTests(unittest.TestCase):

@@ -29,3 +29,27 @@
 
 /*.md
   Content-Type: text/markdown; charset=utf-8
+
+# Browser caching. Anything not listed keeps the Workers default, max-age=0 with
+# revalidation, so HTML and the Markdown twins show a deploy at once.
+#
+# Only the fonts are cached for a long time. Replace a font under a new file name,
+# because a browser holding the old one does not ask again for a year.
+#
+# The other assets keep their names when they change, the consent bar among them,
+# so ten minutes is the longest a returning visitor can hold a stale copy. No two
+# of these patterns may match one path: the values would be joined with a comma.
+/assets/fonts/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/assets/brand/*
+  Cache-Control: public, max-age=600
+
+/assets/social/*
+  Cache-Control: public, max-age=600
+
+/stylesheets/*
+  Cache-Control: public, max-age=600
+
+/javascripts/*
+  Cache-Control: public, max-age=600
