@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="640" viewBox="0 0 480 640" role="img" aria-labelledby="title description">
+<!-- Generated from source/ by brewmdm-docs scripts/render_diagram.py; do not edit.
+     Embedded font: subset of Space Grotesk, (c) 2020 The Space Grotesk Project
+     Authors, SIL Open Font License 1.1, https://openfontlicense.org -->
+<title id="title">How brewmdm.app is built and served</title>
+<desc id="description">zensical build --clean turns docs/*.md and zensical.toml into HTML. scripts/finalize_sitemap.py then finishes the sitemap and scripts/markdown_twins.py writes a Markdown twin of each content page. The result in site/ holds the HTML, sitemap.xml, the Markdown twins and llms.txt. Cloudflare Workers serves it as static assets with no script, using the headers in docs/_headers, at https://brewmdm.app/. Requests to brewmdm.com, brewmdm.io and brewmdm.net get a 301 redirect at the edge to brewmdm.app.</desc>
+<style>@font-face{font-family:"Space Grotesk";font-weight:400 600;src:url(data:font/woff2;base64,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) format("woff2")}
+svg{--ground:#f2f7f7;--rule:#d0e2e2;--card:#fff;--ink:#102e2e;--soft:#405d5d;--line:#667f79;
+--main:#00645c;--teal:#003f40;--on:#fff;--onsoft:#d6efeb;--mint:#d3f3ec;--amber:#fff0d6;--amberline:#b4792b}
+@media (prefers-color-scheme:dark){svg{--ground:#07191c;--rule:#25484b;--card:#1b3439;--ink:#f6fcf3;
+--soft:#b4cdc8;--line:#7b9993;--main:#65e6cb;--teal:#8cebd2;--on:#003532;--onsoft:#003532;
+--mint:#143d3d;--amber:#462f16;--amberline:#ffbf47}}
+text{font-family:"Space Grotesk",system-ui,sans-serif;fill:var(--ink);text-anchor:middle}
+.t{font-size:15px;font-weight:600}.s{font-size:13px;font-weight:600}.d{font-size:13px;fill:var(--soft)}.l{font-size:13px}
+.f{font-size:13px;font-weight:600;text-anchor:start;fill:var(--soft)}
+.ground{fill:var(--ground);stroke:var(--rule)}
+.frame{fill:none;stroke:var(--line);stroke-width:1.5}
+.box{fill:var(--card);stroke:var(--line);stroke-width:1.25}
+.accent .box{fill:var(--mint);stroke:var(--main)}.core .box{fill:var(--teal);stroke:var(--teal)}
+.core .t,.core .s{fill:var(--on)}.core .d{fill:var(--onsoft)}
+.trust .box{fill:var(--amber);stroke:var(--amberline)}
+.store .box{stroke:var(--main);stroke-width:2.5}
+.start{fill:var(--ink)}.life{stroke:var(--line);stroke-dasharray:3 5}
+.e{fill:none;stroke:var(--line);stroke-width:1.75}.e.main{stroke:var(--main);stroke-width:2.5}
+.e.trust{stroke:var(--amberline)}.e.dashed{stroke-dasharray:6 5}
+.h{fill:none;stroke:var(--ground);stroke-width:7}
+.m{fill:var(--line)}.m.main{fill:var(--main)}.m.trust{fill:var(--amberline)}
+.mask{fill:var(--ground)}
+</style>
+<defs>
+<marker id="plain" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path class="m plain" d="M0 0 10 5 0 10z"/></marker>
+<marker id="main" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path class="m main" d="M0 0 10 5 0 10z"/></marker>
+<marker id="trust" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path class="m trust" d="M0 0 10 5 0 10z"/></marker>
+<marker id="dashed" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="11" markerHeight="11" orient="auto-start-reverse"><path class="m dashed" d="M0 0 10 5 0 10z"/></marker>
+</defs>
+<rect class="ground" x=".5" y=".5" width="479" height="639" rx="16"/>
+<path class="h" d="M149 76L149 108"/>
+<path class="e plain" d="M149 76L149 108" marker-end="url(#plain)"/>
+<path class="h" d="M149 152L149 184"/>
+<path class="e plain" d="M149 152L149 184" marker-end="url(#plain)"/>
+<path class="h" d="M149 228L149 260"/>
+<path class="e plain" d="M149 228L149 260" marker-end="url(#plain)"/>
+<path class="h" d="M149 304L149 336"/>
+<path class="e plain" d="M149 304L149 336" marker-end="url(#plain)"/>
+<path class="h" d="M149 410L149 446"/>
+<path class="e main" d="M149 410L149 446" marker-end="url(#main)"/>
+<path class="h" d="M149 520L149 564"/>
+<path class="e main" d="M149 520L149 564" marker-end="url(#main)"/>
+<path class="h" d="M396 504L396 581Q396 589 388 589L284 589"/>
+<path class="e dashed" d="M396 504L396 581Q396 589 388 589L284 589" marker-end="url(#dashed)"/>
+<g class="plain">
+<rect class="box" x="14" y="20" width="270" height="56" rx="12"/>
+<text class="t" x="149" y="45">Page source</text>
+<text class="d" x="149" y="61">docs/*.md and zensical.toml</text>
+</g>
+<g class="core">
+<rect class="box" x="14" y="108" width="270" height="44" rx="12"/>
+<text class="t" x="149" y="135">zensical build --clean</text>
+</g>
+<g class="core">
+<rect class="box" x="14" y="184" width="270" height="44" rx="12"/>
+<text class="t" x="149" y="211">finalize_sitemap.py</text>
+</g>
+<g class="core">
+<rect class="box" x="14" y="260" width="270" height="44" rx="12"/>
+<text class="t" x="149" y="287">markdown_twins.py</text>
+</g>
+<g class="store">
+<rect class="box" x="14" y="336" width="270" height="74" rx="12"/>
+<text class="t" x="149" y="362">site/</text>
+<text class="d" x="149" y="378">HTML, sitemap.xml, Markdown twins,</text>
+<text class="d" x="149" y="394">llms.txt</text>
+</g>
+<g class="core">
+<rect class="box" x="14" y="446" width="270" height="74" rx="12"/>
+<text class="t" x="149" y="480">Workers static assets</text>
+<text class="d" x="149" y="496">no script; headers from docs/_headers</text>
+</g>
+<g class="accent">
+<rect class="box" x="14" y="564" width="270" height="50" rx="12"/>
+<text class="t" x="149" y="594">https://brewmdm.app/</text>
+</g>
+<g class="plain">
+<rect class="box" x="326" y="430" width="140" height="74" rx="12"/>
+<text class="t" x="396" y="454">brewmdm.com,</text>
+<text class="t" x="396" y="472">brewmdm.io,</text>
+<text class="t" x="396" y="490">brewmdm.net</text>
+</g>
+<rect class="mask" x="345.6" y="528" width="100.7" height="36" rx="4"/>
+<text class="l" x="396" y="542">301 redirect at</text>
+<text class="l" x="396" y="558">the edge</text>
+</svg>
