@@ -53,7 +53,8 @@ test("each component reports what its own checks saw", async () => {
   for (const [values, want] of [
     [["1", "1"], "up"],
     [["1", "0"], "degraded"],
-    [["0"], "degraded"],
+    [["1"], "unknown"],
+    [["0"], "unknown"],
     [["0", "0"], "down"],
     [[], "unknown"],
     [["1", "NaN"], "unknown"],

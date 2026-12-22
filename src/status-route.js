@@ -16,15 +16,16 @@ const TIMEOUT_MS = 5000;
 const READ_SECONDS = 60;
 const UNREAD_SECONDS = 15;
 
-// One value per check location: 1 passed, 0 failed. A single location's failure
-// can be its own network, so "down" needs two.
+// One value per check location: 1 passed, 0 failed. Every check runs from at
+// least two, so fewer means one stopped reporting and nothing can be claimed.
+const LOCATIONS = 2;
 function state(values) {
-  if (values.length === 0 || values.some((value) => value !== "0" && value !== "1")) {
+  if (values.length < LOCATIONS || values.some((value) => value !== "0" && value !== "1")) {
     return "unknown";
   }
   const failed = values.filter((value) => value === "0").length;
   if (failed === 0) return "up";
-  return failed === values.length && failed > 1 ? "down" : "degraded";
+  return failed === values.length ? "down" : "degraded";
 }
 
 async function readChecks(env) {
