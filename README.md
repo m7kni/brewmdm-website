@@ -58,8 +58,8 @@ warns and exits 0.
 
 ## Markdown copies for agents
 
-Each content page has a Markdown twin, a plain file next to its page: `/index.md`, `/about/index.md`,
-`/contact/index.md` and `/privacy/index.md`. `docs/_headers` serves them as
+Each published page has a Markdown twin, a plain file next to its page, such as `/index.md` and
+`/about/index.md`. `docs/_headers` serves them as
 `text/markdown; charset=utf-8`, and `docs/llms.txt` lists them. A miss is the plain HTML 404 page.
 
 `scripts/markdown_twins.py` derives each twin from the page's own source, so the two cannot drift. It

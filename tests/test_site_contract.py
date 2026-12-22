@@ -509,6 +509,19 @@ class StaticAssetsOnlyTests(unittest.TestCase):
         self.assertFalse((site / "404.md").exists())
         self.assertTrue((site / "404.html").is_file())
 
+    def test_every_published_page_has_a_twin_and_a_discovery_entry(self) -> None:
+        sitemap = (build_site() / "sitemap.xml").read_text(encoding="utf-8")
+        llms = read("docs", "llms.txt")
+        # The sitemap is the published route set: a page added to the site appears
+        # there whether or not anyone remembered the twin list or llms.txt.
+        routes = {urlsplit(url).path for url in re.findall(r"<loc>(.*?)</loc>", sitemap)}
+
+        self.assertEqual(set(markdown_twins.PAGES), routes)
+        for route in sorted(routes):
+            self.assertTrue(markdown_twins.twin_path(ROOT / "site", route).is_file(), route)
+            self.assertIn(f"](https://brewmdm.app{route})", llms)
+            self.assertIn(f"Markdown: https://brewmdm.app{route}index.md\n", llms)
+
     def test_the_twins_are_served_as_markdown(self) -> None:
         headers = read("docs", "_headers")
 
