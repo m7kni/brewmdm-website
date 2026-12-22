@@ -1,7 +1,7 @@
 [project]
 site_name = "BrewMDM"
 site_url = "https://brewmdm.app/"
-site_description = "BrewMDM is a self-hosted control plane for the Homebrew installs across your Macs."
+site_description = "BrewMDM is an open-source, self-hosted MDM for Mac, iPhone and iPad, with Homebrew management built in."
 site_author = "BrewMDM"
 docs_dir = "docs"
 site_dir = "site"

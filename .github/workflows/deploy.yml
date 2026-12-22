@@ -66,7 +66,7 @@ jobs:
       # Placed after the build so a studio outage does not burn a build first;
       # a failure here is infrastructure, not the commit.
       - name: Read the deploy credential from OpenBao
-        uses: rknightion/.github/.github/actions/bao-secret@83276a5af512f579d91664ba17762c4d8cfe1319 # v1.52.3
+        uses: rknightion/.github/.github/actions/bao-secret@372c8826a51ed14dd372725bb7fbe61ccb594250 # v1.54.0
         with:
           role: brewmdm-website
           path: brewmdm/website
@@ -84,4 +84,4 @@ jobs:
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
           # Exactly the wrangler in package-lock.json, which the gate's dry-run
           # build uses; tests/test_site_contract.py keeps the two in step.
-          wranglerVersion: "4.176.1"
+          wranglerVersion: "4.176.2"

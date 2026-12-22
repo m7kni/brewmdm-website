@@ -338,7 +338,7 @@ class SiteContractTests(unittest.TestCase):
 
         homepage = (ROOT / "site" / "index.html").read_text(encoding="utf-8")
         self.assertIn(
-            '<h1 class="brew-title">Fleet-scale Homebrew management, open source.</h1>',
+            '<h1 class="brew-title">Apple device management you run yourself.</h1>',
             homepage,
         )
         self.assertNotIn("<pre><code>", homepage)
