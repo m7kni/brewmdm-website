@@ -26,13 +26,13 @@ jobs:
       id-token: write # exchanged for a probe-only OpenBao token
     steps:
       # Read the address from the same immutable reader metadata instead of
-      # copying a private host into the workflow or adding a secret.
+      # copying a private host into the workflow.
       - name: Get the pinned reader metadata
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: rknightion/.github
-          # renovate: rknightion/.github v1.54.0 (must equal the bao-secret pin below)
-          ref: 372c8826a51ed14dd372725bb7fbe61ccb594250
+          # renovate: rknightion/.github v1.54.1 (must equal the bao-secret pin below)
+          ref: 571c0bfab1c6e088a482cfcaa6d4a36737136b8e
           path: bao-source
           persist-credentials: false
           sparse-checkout: .github/actions/bao-secret/action.yml
@@ -60,14 +60,14 @@ jobs:
 
       - name: Assert role denial and read the canary from OpenBao
         id: bao
-        uses: rknightion/.github/.github/actions/bao-secret@372c8826a51ed14dd372725bb7fbe61ccb594250 # v1.54.0
+        uses: rknightion/.github/.github/actions/bao-secret@571c0bfab1c6e088a482cfcaa6d4a36737136b8e # v1.54.1
         with:
           role: ${{ steps.inputs.outputs.role }}
           path: ${{ steps.inputs.outputs.path }}
           bao-addr: ${{ steps.inputs.outputs.bao-addr }}
           # A hosted runner joins the tailnet as a short-lived node.
-          tailscale-client-id: ${{ vars.TS_WIF_CLIENT_ID }}
-          tailscale-audience: ${{ vars.TS_WIF_AUDIENCE }}
+          tailscale-client-id: ${{ secrets.TS_WIF_CLIENT_ID }}
+          tailscale-audience: ${{ secrets.TS_WIF_AUDIENCE }}
           join-tailnet: "true"
           assert-denial: "true"
 

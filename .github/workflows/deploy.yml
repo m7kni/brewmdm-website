@@ -66,19 +66,26 @@ jobs:
       # Placed after the build so an OpenBao outage does not burn a build first;
       # a failure here is infrastructure, not the commit.
       - name: Read the deploy credential from OpenBao
-        uses: rknightion/.github/.github/actions/bao-secret@372c8826a51ed14dd372725bb7fbe61ccb594250 # v1.54.0
+        uses: rknightion/.github/.github/actions/bao-secret@571c0bfab1c6e088a482cfcaa6d4a36737136b8e # v1.54.1
         with:
           role: brewmdm-website
           path: brewmdm/website
+          # These three are identifiers, not credentials. They are repository
+          # secrets because the log of a public repository is public: GitHub
+          # masks a secret in it, and prints a variable or an input's default.
+          bao-addr: ${{ secrets.BAO_ADDR }}
           # A hosted runner joins the tailnet as a short-lived node through a
-          # federated identity (identifiers, not secrets, kept as repository
-          # variables). The role admits only this repository on main.
-          tailscale-client-id: ${{ vars.TS_WIF_CLIENT_ID }}
-          tailscale-audience: ${{ vars.TS_WIF_AUDIENCE }}
+          # federated identity. The role admits only this repository on main.
+          tailscale-client-id: ${{ secrets.TS_WIF_CLIENT_ID }}
+          tailscale-audience: ${{ secrets.TS_WIF_AUDIENCE }}
           join-tailnet: "true"
 
       - name: Deploy to Cloudflare Workers
         uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        # Warnings and errors only: at its normal level wrangler prints the
+        # version id of the deployment.
+        env:
+          WRANGLER_LOG: warn
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
