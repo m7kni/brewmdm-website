@@ -1,6 +1,6 @@
 {
   "title": "How brewmdm.app is built and served",
-  "description": "zensical build --clean turns docs/*.md and zensical.toml into HTML. scripts/finalize_sitemap.py then finishes the sitemap and scripts/markdown_twins.py writes a Markdown twin of each content page. The result in site/ holds the HTML, sitemap.xml, the Markdown twins and llms.txt. Cloudflare Workers serves it as static assets with no script, using the headers in docs/_headers, at https://brewmdm.app/. Requests to brewmdm.com, brewmdm.io and brewmdm.net get a 301 redirect at the edge to brewmdm.app.",
+  "description": "zensical build --clean turns docs/*.md and zensical.toml into HTML. scripts/finalize_sitemap.py then finishes the sitemap and scripts/markdown_twins.py writes a Markdown twin of each content page. The result in site/ holds the HTML, sitemap.xml, the Markdown twins and llms.txt. Cloudflare Workers serves it as static assets, with a script for /status.json only, using the headers in docs/_headers, at https://brewmdm.app/. Requests to brewmdm.com, brewmdm.io and brewmdm.net get a 301 redirect at the edge to brewmdm.app.",
   "size": [480, 640],
   "boxes": [
     {
@@ -39,7 +39,7 @@
       "id": "cf",
       "kind": "core",
       "label": "Workers static assets",
-      "detail": "no script; headers from docs/_headers",
+      "detail": "script for /status.json only",
       "box": [14, 446, 270, 74]
     },
     {

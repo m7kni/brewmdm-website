@@ -224,6 +224,8 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"ContactPage","@id":"https://brewmdm.app/contact/#page","url":"https://brewmdm.app/contact/","name":"Contact BrewMDM","isPartOf":{"@id":"https://brewmdm.app/#website"},"about":{"@id":"https://brewmdm.app/#organization"},"publisher":{"@id":"https://brewmdm.app/#organization"}}</script>
   {% elif page and page.canonical_url == config.site_url ~ "privacy/" %}
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"PrivacyPolicy","@id":"https://brewmdm.app/privacy/#page","url":"https://brewmdm.app/privacy/","name":"BrewMDM privacy policy","isPartOf":{"@id":"https://brewmdm.app/#website"},"publisher":{"@id":"https://brewmdm.app/#organization"}}</script>
+  {% elif page and page.canonical_url == config.site_url ~ "status/" %}
+  <script src="/javascripts/status.js" defer></script>
   {% endif %}
 {% endblock %}
 

@@ -402,6 +402,7 @@ a.brew-lockup:hover {
 
 .md-typeset .brew-status--ok { background: var(--color-status-ok-bg); color: var(--color-status-ok); }
 .md-typeset .brew-status--warn { background: var(--color-status-warn-bg); color: var(--color-status-warn); }
+.md-typeset .brew-status--unknown { background: var(--color-status-info-bg); color: var(--color-status-info); }
 .md-typeset .brew-status--fail { background: var(--color-status-fail-bg); color: var(--color-status-fail); }
 
 /* The note beside a status is what makes the row actionable: "FileVault off"

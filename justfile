@@ -50,11 +50,12 @@ typecheck:
 release-copy:
     uv run --locked --offline python scripts/check_release_copy.py
 
-# run the Python site-contract suite
+# run the Python site-contract suite and the status route tests
 [group('check')]
 [no-exit-message]
 test:
     uv run --locked python -m unittest discover -s tests -v
+    node --test tests/status-route.test.mjs
 
 # build the Zensical static site into site/, finalize its sitemap and write the Markdown twins (they come last: --clean wipes site/)
 [group('build')]
@@ -63,7 +64,7 @@ site:
     uv run --locked --no-dev python scripts/finalize_sitemap.py
     uv run --locked --no-dev python scripts/markdown_twins.py
 
-# dry-run the assets-only Worker deploy; read wrangler's warnings, an unknown key only warns
+# dry-run the Worker deploy; read wrangler's warnings, an unknown key only warns
 [group('build')]
 [no-exit-message]
 build: site

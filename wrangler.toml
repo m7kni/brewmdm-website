@@ -5,13 +5,23 @@ compatibility_date = "2026-08-03"
 # serving identical content.
 workers_dev = false
 
-# Static assets only: there is no Worker script (no `main`), so nothing runs
-# per request and `docs/_headers` is the only place response headers are set.
+# Static assets, and one script for one path. src/status-route.js answers
+# /status.json; every page and file is served without running it. A path with no
+# asset does reach the script, which hands it back to the asset server's 404.
+# `docs/_headers` sets the response headers of everything but /status.json.
+#
+# The script reads three secrets, set out of band and never named with a value
+# here: STATUS_METRICS_URL, STATUS_METRICS_USER and STATUS_METRICS_TOKEN. Without
+# them both components read "unknown".
 # The Markdown twin of each content page is a plain .md file next to its page,
 # written into site/ by scripts/markdown_twins.py after the Zensical build.
+main = "./src/status-route.js"
+
 [assets]
 directory = "./site"
 not_found_handling = "404-page"
+binding = "ASSETS"
+run_worker_first = ["/status.json"]
 
 # brewmdm.app is the only domain that SERVES the site. The other three are
 # attached to this Worker but never reach it: each of their zones carries a

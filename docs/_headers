@@ -10,7 +10,7 @@
 # as a header, and it is not worth finding out the hard way whether the parser
 # makes an exception for one starting with '#'.
 #
-# There is no Worker script, so these cover every response the site gives.
+# These cover every response but /status.json, which src/status-route.js answers.
 #
 # The Markdown twins (scripts/markdown_twins.py writes each next to its page, so
 # /about/index.md beside /about/) are served as text/markdown. The asset server

@@ -7,7 +7,7 @@ grafana-stack: none
 tracker: github
 landing: pr
 
-The public BrewMDM site: a Zensical build served as static assets by a Cloudflare Worker with no script. Every merge to `main` deploys the
+The public BrewMDM site: a Zensical build served as static assets by a Cloudflare Worker whose one script answers `/status.json`. Every merge to `main` deploys the
 live site, so land by pull request only. Issue bodies, comments and committed docs carry no email,
 handle, account or zone ID, token, device name or address: write the shape, not the instance. Run
 `just` with stdin from `/dev/null`. Never name a competing product.
