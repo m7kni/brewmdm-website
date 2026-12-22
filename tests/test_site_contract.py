@@ -667,6 +667,27 @@ class AgentReadinessTests(unittest.TestCase):
                     f"indented comment inside a _headers rule: {line!r}",
                 )
 
+    def test_only_the_fonts_are_cached_for_long(self) -> None:
+        rules: dict[str, str] = {}
+        path = ""
+        for line in read("docs", "_headers").splitlines():
+            if line.startswith("/"):
+                path = line
+            elif line.strip().startswith("Cache-Control:"):
+                rules[path] = line.strip().removeprefix("Cache-Control: ")
+
+        short = "public, max-age=600"
+        self.assertEqual(
+            rules,
+            {
+                "/assets/fonts/*": "public, max-age=31536000, immutable",
+                "/assets/brand/*": short,
+                "/assets/social/*": short,
+                "/stylesheets/*": short,
+                "/javascripts/*": short,
+            },
+        )
+
     def test_llms_txt_links_every_indexable_page(self) -> None:
         llms = read("docs", "llms.txt")
 
