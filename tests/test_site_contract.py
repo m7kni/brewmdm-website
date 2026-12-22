@@ -357,10 +357,6 @@ class SiteContractTests(unittest.TestCase):
             "space-grotesk-latin.woff2",
             "space-grotesk-latin-ext.woff2",
             "space-grotesk-vietnamese.woff2",
-            "hanken-grotesk-latin.woff2",
-            "hanken-grotesk-latin-ext.woff2",
-            "jetbrains-mono-latin.woff2",
-            "jetbrains-mono-latin-ext.woff2",
         ):
             self.assertTrue(
                 (ROOT / "site" / "assets" / "fonts" / face).is_file(),
@@ -368,6 +364,18 @@ class SiteContractTests(unittest.TestCase):
             )
         # Geist was the v1 face. A leftover copy is 169KB nothing references.
         self.assertFalse((ROOT / "site" / "assets" / "fonts" / "Geist-Variable.ttf").exists())
+        # Everything shipped under assets/fonts/ is a face the stylesheet loads, or its licence.
+        stylesheet = read("docs", "stylesheets", "fonts.css")
+        self.assertEqual(
+            sorted(path.name for path in (ROOT / "site" / "assets" / "fonts").iterdir()),
+            sorted(
+                [
+                    *re.findall(r"url\(\.\./assets/fonts/([^)]+)\)", stylesheet),
+                    "space-grotesk-LICENCE.txt",
+                ]
+            ),
+        )
+        self.assertEqual(stylesheet.count('format("woff2")'), 3)
 
     def test_public_product_surfaces_are_reachable_and_honest(self) -> None:
         site = build_site()
