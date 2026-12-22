@@ -41,16 +41,7 @@ warns and exits 0.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    src["docs/*.md + zensical.toml"] --> zbuild["zensical build --clean"]
-    zbuild --> sitemap["scripts/finalize_sitemap.py"]
-    sitemap --> twins["scripts/markdown_twins.py"]
-    twins --> out["site/ (HTML, sitemap.xml, index.md twins, llms.txt)"]
-    out --> assets["Cloudflare Workers Static Assets (no script, docs/_headers)"]
-    assets --> primary["https://brewmdm.app/"]
-    redir["brewmdm.com / .io / .net"] -- "Edge 301 Single Redirect" --> primary
-```
+![How brewmdm.app is built and served. zensical build --clean turns docs/*.md and zensical.toml into HTML. scripts/finalize_sitemap.py then finishes the sitemap and scripts/markdown_twins.py writes a Markdown twin of each content page. The result in site/ holds the HTML, sitemap.xml, the Markdown twins and llms.txt. Cloudflare Workers serves it as static assets with no script, using the headers in docs/_headers, at https://brewmdm.app/. Requests to brewmdm.com, brewmdm.io and brewmdm.net get a 301 redirect at the edge to brewmdm.app.](.github/diagrams/site-build.svg)
 
 ## Layout
 
