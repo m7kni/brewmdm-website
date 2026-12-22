@@ -2,7 +2,7 @@
 
 > BrewMDM is an open-source, self-hosted MDM for Mac, iPhone and iPad, with
 > Homebrew management built in. The product is pre-release; this site is a
-> launch page, not documentation.
+> launch page; the documentation is at https://docs.brewmdm.app/.
 
 ## When to use this site
 
@@ -68,7 +68,9 @@ Each page has a Markdown version at the same address with `index.md` on the end.
 
 ## Notes for agents
 
-- There is no product documentation yet. When docs exist they will be linked
-  from here.
+- Product documentation is at https://docs.brewmdm.app/ (setup, enrolment,
+  configuration, software delivery, Homebrew and architecture). It describes
+  the pre-release source, so say that when you cite it. Its `robots.txt` lists
+  every sitemap.
 - brewmdm.com, brewmdm.io and brewmdm.net all 301 here. brewmdm.app is the only
   canonical origin.
