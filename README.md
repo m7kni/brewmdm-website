@@ -7,7 +7,7 @@
 Public website for [BrewMDM](https://brewmdm.app/), an open-source, self-hosted MDM for
 Mac, iPhone and iPad with Homebrew management built in. BrewMDM is pre-release and there is no public
 self-host download yet; this repository publishes the product overview, features, status and policy
-pages, not product documentation or server code.
+pages. Product documentation is at [docs.brewmdm.app](https://docs.brewmdm.app/).
 
 The site is built with [Zensical](https://zensical.org/) and served as Cloudflare Workers Static
 Assets with **no Worker script**: every request is answered from the built files in `site/`, so
