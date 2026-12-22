@@ -163,14 +163,33 @@ class SiteContractTests(unittest.TestCase):
         # tailnet itself. A private runner label would wait for ever.
         self.assertIn("    runs-on: ubuntu-24.04\n", deploy_workflow)
         self.assertIn('          join-tailnet: "true"\n', deploy_workflow)
-        self.assertIn(
-            "          tailscale-client-id: ${{ vars.TS_WIF_CLIENT_ID }}\n", deploy_workflow
-        )
-        self.assertIn(
-            "          tailscale-audience: ${{ vars.TS_WIF_AUDIENCE }}\n", deploy_workflow
-        )
         self.assertNotIn("ci-fleet", deploy_workflow)
         self.assertNotIn("self-hosted", deploy_workflow)
+
+    def test_deploy_log_masks_the_private_route_and_lists_no_identifier(self) -> None:
+        # The log of a public repository is public. The runner prints a variable, and an action
+        # input's default, as they are, and masks a secret, so the reader's private inputs are
+        # secrets.
+        workflow = read(".github", "workflows", "deploy.yml")
+        for name in ("deploy.yml", "openbao-probe.yml"):
+            with self.subTest(workflow=name):
+                self.assertNotRegex(read(".github", "workflows", name), r"\bvars\.")
+        steps = workflow.split("\n      - name: ")
+        readers = [step for step in steps if ".github/actions/bao-secret@" in step]
+        self.assertEqual(len(readers), 1)
+        for key, secret in (
+            ("bao-addr", "BAO_ADDR"),
+            ("tailscale-client-id", "TS_WIF_CLIENT_ID"),
+            ("tailscale-audience", "TS_WIF_AUDIENCE"),
+        ):
+            with self.subTest(input=key):
+                self.assertIn(f"          {key}: ${{{{ secrets.{secret} }}}}\n", readers[0])
+        # An environment would change the identity that OpenBao and the tailnet admit.
+        self.assertNotRegex(workflow, r"(?m)^    environment:")
+        # At its normal level wrangler prints the version id of the deployment.
+        deploys = [step for step in steps if "cloudflare/wrangler-action@" in step]
+        self.assertEqual(len(deploys), 1)
+        self.assertIn("\n        env:\n          WRANGLER_LOG: warn\n", deploys[0])
 
     def test_openbao_probe_opts_into_authenticated_denial_only_on_manual_main_runs(self) -> None:
         # The pinned bao-secret reader owns the synthetic transport tests. This
@@ -188,10 +207,10 @@ class SiteContractTests(unittest.TestCase):
         reader = readers[0]
         self.assertIn('          assert-denial: "true"\n', reader)
         # A hosted runner is not on the tailnet, so the reader joins it with the repository's
-        # federated identity, held as variables.
+        # federated identity, held as secrets so that the log masks it.
         self.assertIn('          join-tailnet: "true"\n', reader)
-        self.assertIn("          tailscale-client-id: ${{ vars.TS_WIF_CLIENT_ID }}\n", reader)
-        self.assertIn("          tailscale-audience: ${{ vars.TS_WIF_AUDIENCE }}\n", reader)
+        self.assertIn("          tailscale-client-id: ${{ secrets.TS_WIF_CLIENT_ID }}\n", reader)
+        self.assertIn("          tailscale-audience: ${{ secrets.TS_WIF_AUDIENCE }}\n", reader)
         self.assertIn("    runs-on: ubuntu-24.04\n", workflow)
         for key in ("role", "path", "bao-addr"):
             self.assertIn(f"          {key}: ${{{{ steps.inputs.outputs.{key} }}}}\n", reader)
