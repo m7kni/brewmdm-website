@@ -20,7 +20,7 @@ nav = [
 # Order is load-bearing, and it is the design system's dependency order:
 # tokens.css declares every colour, space, radius and duration variable;
 # fonts.css declares the Space Grotesk subsets; consent-bar
-# is a self-contained component vendored from m7kni-net-site; extra.css is this
+# is a self-contained component vendored from a shared upstream; extra.css is this
 # site's own stylesheet and must be last so it wins the cascade over all three.
 extra_css = [
   "stylesheets/tokens.css",
@@ -32,7 +32,7 @@ extra_css = [
 # consent.hideModal on the zone, so dropping either half leaves visitors no way
 # to give or withdraw consent, with GA4 correctly unloaded forever and nothing
 # on the page saying so. Both files are vendored BYTE-IDENTICAL from
-# m7kni-net-site (shared/stylesheets/, shared/consent/), which owns them —
+# a shared upstream (shared/stylesheets/, shared/consent/), which owns them —
 # change them there first, then copy outward.
 #
 # Keep both out of any formatter or linter for that reason: reformatting the

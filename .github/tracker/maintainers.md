@@ -1,6 +1,6 @@
 # Tracker notes for maintainers
 
-Contributors never need this. The working model is `~/repos/agent-docs/docs/github-tracker.md`.
+Contributors never need this.
 
 - `just tracker <command>` is the only way a root writes issues and the Project. It needs the tracker
   tools and credentials on the maintainer's machine; CI never uses it.

@@ -35,9 +35,9 @@ Use only relevant skills in `.agents/skills/`. Apply `repo-conventions` over ups
 including test order and compatibility. For `review` or `code-review` use `pre-pr-review`.
 <!-- END vended: rknightion/.github -->
 
-Loops: the protocol lives in `~/repos/agent-docs/sources/loop/`; this repository's loop facts are in `LOOP.md`.
+Loops: this repository's loop facts are in `LOOP.md`.
 
-**Never name a competing product** in code, comments, commits, docs, tests, fixtures, tasks or UI prose. A vendor BrewMDM integrates with is named plainly. The full constraint list is in `brewmdm-control-plane/AGENTS.md`.
+**Never name a competing product** in code, comments, commits, docs, tests, fixtures, tasks or UI prose. A vendor BrewMDM integrates with is named plainly. The full constraint list is kept with the control plane.
 
 ## Task interface
 
