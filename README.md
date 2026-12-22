@@ -69,8 +69,7 @@ flowchart LR
 
 Each content page has a Markdown twin, a plain file next to its page: `/index.md`, `/about/index.md`,
 `/contact/index.md` and `/privacy/index.md`. `docs/_headers` serves them as
-`text/markdown; charset=utf-8`, and `docs/llms.txt` lists them. There is no content negotiation: the
-`Accept` header makes no difference, and a miss is the plain HTML 404 page.
+`text/markdown; charset=utf-8`, and `docs/llms.txt` lists them. A miss is the plain HTML 404 page.
 
 `scripts/markdown_twins.py` derives each twin from the page's own source, so the two cannot drift. It
 runs as the last step of `just site`, after `zensical build --clean`, because `--clean` wipes `site/`.
