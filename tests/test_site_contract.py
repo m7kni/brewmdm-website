@@ -982,6 +982,27 @@ class DesignSystemTests(unittest.TestCase):
             self.assertIn(marker, landing, f"the fleet table is missing {marker!r}")
 
 
+class FleetTableTests(unittest.TestCase):
+    def test_every_column_stays_reachable_and_the_table_is_named(self) -> None:
+        homepage = (build_site() / "index.html").read_text(encoding="utf-8")
+        stylesheet = read("docs", "stylesheets", "extra.css")
+
+        # A narrow screen scrolls the table. Nothing in it is taken away.
+        for rule in re.findall(r"([^{}]+)\{[^{}]*display:\s*none[^{}]*\}", stylesheet):
+            self.assertNotIn("brew-col", rule)
+        self.assertRegex(stylesheet, r"\.brew-fleet__frame \{[^}]*overflow-x: auto")
+        self.assertIn(
+            '<div class="brew-fleet__frame" role="region" aria-labelledby="fleet-view-label" '
+            'tabindex="0">',
+            homepage,
+        )
+        self.assertIn(
+            '<table class="brew-fleet__table" aria-labelledby="fleet-view-label">', homepage
+        )
+        self.assertIn('id="fleet-view-label"', homepage)
+        self.assertEqual(homepage.count('<th scope="row" class="brew-host">'), 6)
+
+
 class StructuredDataTests(unittest.TestCase):
     def _graph(self) -> list[dict]:
         homepage = (build_site() / "index.html").read_text(encoding="utf-8")

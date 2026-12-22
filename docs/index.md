@@ -41,68 +41,68 @@ hide:
 <div class="brew-band__inner">
 <div class="brew-fleet">
 <div class="brew-fleet__head">
-<span class="brew-label">Example fleet view</span>
+<span class="brew-label" id="fleet-view-label">Example fleet view</span>
 <span class="brew-fleet__count">6 of 248 devices</span>
 </div>
-<div class="brew-fleet__frame">
-<table class="brew-fleet__table">
+<div class="brew-fleet__frame" role="region" aria-labelledby="fleet-view-label" tabindex="0">
+<table class="brew-fleet__table" aria-labelledby="fleet-view-label">
 <thead>
 <tr>
 <th scope="col">Device</th>
-<th scope="col" class="brew-col--wide">Assigned user</th>
-<th scope="col" class="brew-col--wide">OS</th>
+<th scope="col">Assigned user</th>
+<th scope="col">OS</th>
 <th scope="col" class="brew-num">Outdated Homebrew</th>
-<th scope="col" class="brew-num brew-col--wide">Last check-in</th>
+<th scope="col" class="brew-num">Last check-in</th>
 <th scope="col">Compliance</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td class="brew-host"><span class="brew-dot" aria-hidden="true"></span>mac-eng-0142</td>
-<td class="brew-col--wide"><span class="brew-user">D. Okafor</span><span class="brew-team">Engineering</span></td>
-<td class="brew-col--wide"><span class="brew-os">macOS 27.3</span></td>
+<th scope="row" class="brew-host"><span class="brew-dot" aria-hidden="true"></span>mac-eng-0142</th>
+<td><span class="brew-user">D. Okafor</span><span class="brew-team">Engineering</span></td>
+<td><span class="brew-os">macOS 27.3</span></td>
 <td class="brew-num brew-num--zero">0</td>
-<td class="brew-num brew-col--wide">2m</td>
+<td class="brew-num">2m</td>
 <td><span class="brew-status brew-status--ok"><span aria-hidden="true">■</span> OK</span></td>
 </tr>
 <tr>
-<td class="brew-host"><span class="brew-dot" aria-hidden="true"></span>iphone-fld-0087</td>
-<td class="brew-col--wide"><span class="brew-user">M. Iyer</span><span class="brew-team">Field</span></td>
-<td class="brew-col--wide"><span class="brew-os">iOS 27.3</span></td>
+<th scope="row" class="brew-host"><span class="brew-dot" aria-hidden="true"></span>iphone-fld-0087</th>
+<td><span class="brew-user">M. Iyer</span><span class="brew-team">Field</span></td>
+<td><span class="brew-os">iOS 27.3</span></td>
 <td class="brew-num brew-num--zero">n/a</td>
-<td class="brew-num brew-col--wide">4m</td>
+<td class="brew-num">4m</td>
 <td><span class="brew-status brew-status--ok"><span aria-hidden="true">■</span> OK</span></td>
 </tr>
 <tr>
-<td class="brew-host"><span class="brew-dot" aria-hidden="true"></span>mac-eng-0155</td>
-<td class="brew-col--wide"><span class="brew-user">T. Brennan</span><span class="brew-team">Engineering</span></td>
-<td class="brew-col--wide"><span class="brew-os brew-os--warn">macOS 27.2</span></td>
+<th scope="row" class="brew-host"><span class="brew-dot" aria-hidden="true"></span>mac-eng-0155</th>
+<td><span class="brew-user">T. Brennan</span><span class="brew-team">Engineering</span></td>
+<td><span class="brew-os brew-os--warn">macOS 27.2</span></td>
 <td class="brew-num"><span class="brew-meterline"><span class="brew-meter brew-meter--warn" data-fill="38" aria-hidden="true"><i></i></span><span class="brew-num--warn">11</span></span></td>
-<td class="brew-num brew-col--wide">18m</td>
+<td class="brew-num">18m</td>
 <td><span class="brew-status brew-status--warn"><span aria-hidden="true">◆</span> WARN</span><span class="brew-status__note">OS update due</span></td>
 </tr>
 <tr>
-<td class="brew-host"><span class="brew-dot brew-dot--stale" aria-hidden="true"></span>ipad-ret-0031</td>
-<td class="brew-col--wide"><span class="brew-user">A. Nwosu</span><span class="brew-team">Retail</span></td>
-<td class="brew-col--wide"><span class="brew-os brew-os--fail">iPadOS 27.1</span></td>
+<th scope="row" class="brew-host"><span class="brew-dot brew-dot--stale" aria-hidden="true"></span>ipad-ret-0031</th>
+<td><span class="brew-user">A. Nwosu</span><span class="brew-team">Retail</span></td>
+<td><span class="brew-os brew-os--fail">iPadOS 27.1</span></td>
 <td class="brew-num brew-num--zero">n/a</td>
-<td class="brew-num brew-col--wide"><span class="brew-seen--fail">3d 04h</span></td>
+<td class="brew-num"><span class="brew-seen--fail">3d 04h</span></td>
 <td><span class="brew-status brew-status--fail"><span aria-hidden="true">●</span> FAIL</span><span class="brew-status__note">Update deadline missed</span></td>
 </tr>
 <tr>
-<td class="brew-host"><span class="brew-dot" aria-hidden="true"></span>mac-fin-0402</td>
-<td class="brew-col--wide"><span class="brew-user">H. Mbeki</span><span class="brew-team">Finance</span></td>
-<td class="brew-col--wide"><span class="brew-os">macOS 27.3</span></td>
+<th scope="row" class="brew-host"><span class="brew-dot" aria-hidden="true"></span>mac-fin-0402</th>
+<td><span class="brew-user">H. Mbeki</span><span class="brew-team">Finance</span></td>
+<td><span class="brew-os">macOS 27.3</span></td>
 <td class="brew-num"><span class="brew-meterline"><span class="brew-meter brew-meter--warn" data-fill="48" aria-hidden="true"><i></i></span><span class="brew-num--warn">14</span></span></td>
-<td class="brew-num brew-col--wide">1h 12m</td>
+<td class="brew-num">1h 12m</td>
 <td><span class="brew-status brew-status--warn"><span aria-hidden="true">◆</span> WARN</span><span class="brew-status__note">FileVault off</span></td>
 </tr>
 <tr>
-<td class="brew-host"><span class="brew-dot" aria-hidden="true"></span>mac-sup-0311</td>
-<td class="brew-col--wide"><span class="brew-user">J. Kowalski</span><span class="brew-team">Support</span></td>
-<td class="brew-col--wide"><span class="brew-os">macOS 27.3</span></td>
+<th scope="row" class="brew-host"><span class="brew-dot" aria-hidden="true"></span>mac-sup-0311</th>
+<td><span class="brew-user">J. Kowalski</span><span class="brew-team">Support</span></td>
+<td><span class="brew-os">macOS 27.3</span></td>
 <td class="brew-num brew-num--zero">0</td>
-<td class="brew-num brew-col--wide">1m</td>
+<td class="brew-num">1m</td>
 <td><span class="brew-status brew-status--ok"><span aria-hidden="true">■</span> OK</span></td>
 </tr>
 </tbody>

@@ -270,7 +270,7 @@ body,
   font-size: var(--font-size-md);
 }
 
-.md-typeset .brew-fleet__table th {
+.md-typeset .brew-fleet__table thead th {
   padding: var(--space-2) var(--space-4);
   border: 0;
   border-bottom: 1px solid var(--color-border-strong);
@@ -285,19 +285,27 @@ body,
   white-space: nowrap;
 }
 
-.md-typeset .brew-fleet__table td {
+.md-typeset .brew-fleet__table tbody :is(th, td) {
   height: var(--row-table);
   padding: var(--space-2) var(--space-4);
   border: 0;
   border-bottom: 1px solid var(--color-border-default);
   white-space: nowrap;
+  overflow-wrap: normal;
+  text-align: left;
   vertical-align: middle;
 }
 
-.md-typeset .brew-fleet__table tbody tr:last-child td { border-bottom: 0; }
+.md-typeset .brew-fleet__table tbody tr:last-child :is(th, td) { border-bottom: 0; }
+
+/* The frame scrolls sideways on a narrow screen, so it takes keyboard focus. */
+.md-typeset .brew-fleet__frame:focus-visible {
+  outline: 2px solid var(--color-bg-accent);
+  outline-offset: 3px;
+}
 
 .md-typeset .brew-fleet__table th.brew-num,
-.md-typeset .brew-fleet__table td.brew-num {
+.md-typeset .brew-fleet__table tbody td.brew-num {
   text-align: right;
   font-family: var(--font-family-mono);
   font-size: var(--font-size-sm);
@@ -652,11 +660,8 @@ body,
 /* `rem` in a media query is 16px whatever `html { font-size }` says, so these
    are 960px, 736px and 544px, not a quarter more. */
 @media screen and (max-width: 46rem) {
-  /* Six columns do not fit a phone. Hostname, the magnitude and the verdict are
-     the three that carry the row; the rest go, and the contextual note moves
-     under its status word rather than beside it. */
-  .md-typeset .brew-col--wide { display: none; }
-  .md-typeset .brew-fleet__table td { white-space: normal; }
+  /* Six columns do not fit a phone. All of them stay and the frame scrolls, with
+     the contextual note moved under its status word to keep the row narrow. */
   .md-typeset .brew-status__note { display: block; margin-left: 0; }
 
   /* A 64px indent is most of a 390px viewport, so the rule moves flush left. */
@@ -678,11 +683,10 @@ body,
   .md-typeset .brew-band { padding-block: var(--space-8); }
   .md-typeset .brew-footer { gap: var(--space-4); }
   .md-typeset .brew-footer__mono { margin-left: 0; flex-basis: 100%; }
-  .md-typeset .brew-fleet__table :is(th, td) { padding-inline: var(--space-2); }
-  .md-typeset .brew-fleet__table th { white-space: normal; letter-spacing: normal; }
+  .md-typeset .brew-fleet__table :is(thead, tbody) :is(th, td) { padding-inline: var(--space-2); }
+  .md-typeset .brew-fleet__table thead th { white-space: normal; letter-spacing: normal; }
   .md-typeset .brew-num .brew-meter { display: none; }
   .md-typeset .brew-dot { display: none; }
-  .md-typeset .brew-fleet__table .brew-host { overflow-wrap: normal; }
 }
 
 /* Map the vendored consent bar's legacy names without changing its source. */
