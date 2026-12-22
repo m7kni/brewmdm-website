@@ -17,11 +17,12 @@ concurrency:
 permissions:
   contents: read
 
-# Both jobs run on the Zoomies runner fleet (label ci-fleet-x64, x86_64; see m7kni/ci-fleet).
+# Both jobs run on the standard GitHub-hosted Ubuntu image, because the repository is public and its pull
+# requests may come from forks. See .github/hosted-ci.md.
 
 jobs:
   build:
-    runs-on: ci-fleet-x64-medium
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -35,9 +36,8 @@ jobs:
           node-version: "26"
           cache: npm
 
-      # Just comes from the runner image, which is its only pin; assert this is the image's copy.
-      - name: Assert runner Just is the job image's
-        run: test "$(command -v just)" = /usr/local/bin/just && just --version
+      - name: Install just
+        uses: rknightion/.github/.github/actions/setup-just@372c8826a51ed14dd372725bb7fbe61ccb594250 # v1.54.0
       - uses: rknightion/.github/.github/actions/setup-uv@372c8826a51ed14dd372725bb7fbe61ccb594250 # v1.54.0
 
       - name: Install dependencies
@@ -45,14 +45,13 @@ jobs:
       - name: Run the gate
         run: just check
 
-  # Required by the fleet's gated main ruleset (rknightion/.github
-  # fleet/REPO-SETTINGS-STANDARD.md), which only requires a check named exactly
+  # Required by the main ruleset, which only requires a check named exactly
   # ci-success. deploy.yml has no pull_request trigger and stays out of this.
   # workflow_dispatch is not part of any branch protection decision, so this
   # only evaluates on pull_request and push.
   ci-success:
     name: ci-success
-    runs-on: ci-fleet-x64-small
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     if: always() && (github.event_name == 'pull_request' || github.event_name == 'push')
     needs: [build]

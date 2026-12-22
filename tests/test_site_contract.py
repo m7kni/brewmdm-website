@@ -159,6 +159,19 @@ class SiteContractTests(unittest.TestCase):
         self.assertNotIn("cfat_", deploy_workflow)
         self.assertIn("CLOUDFLARE_API_TOKEN", readme)
 
+        # The repository is public, so the deploy runs on a GitHub-hosted runner that joins the
+        # tailnet itself. A private runner label would wait for ever.
+        self.assertIn("    runs-on: ubuntu-24.04\n", deploy_workflow)
+        self.assertIn('          join-tailnet: "true"\n', deploy_workflow)
+        self.assertIn(
+            "          tailscale-client-id: ${{ vars.TS_WIF_CLIENT_ID }}\n", deploy_workflow
+        )
+        self.assertIn(
+            "          tailscale-audience: ${{ vars.TS_WIF_AUDIENCE }}\n", deploy_workflow
+        )
+        self.assertNotIn("ci-fleet", deploy_workflow)
+        self.assertNotIn("self-hosted", deploy_workflow)
+
     def test_openbao_probe_opts_into_authenticated_denial_only_on_manual_main_runs(self) -> None:
         # The pinned bao-secret reader owns the synthetic transport tests. This
         # caller must select that reader mode, not issue a separate HTTP read.
@@ -174,7 +187,12 @@ class SiteContractTests(unittest.TestCase):
         self.assertEqual(len(readers), 1)
         reader = readers[0]
         self.assertIn('          assert-denial: "true"\n', reader)
-        self.assertIn('          join-tailnet: "false"\n', reader)
+        # A hosted runner is not on the tailnet, so the reader joins it with the repository's
+        # federated identity, held as variables.
+        self.assertIn('          join-tailnet: "true"\n', reader)
+        self.assertIn("          tailscale-client-id: ${{ vars.TS_WIF_CLIENT_ID }}\n", reader)
+        self.assertIn("          tailscale-audience: ${{ vars.TS_WIF_AUDIENCE }}\n", reader)
+        self.assertIn("    runs-on: ubuntu-24.04\n", workflow)
         for key in ("role", "path", "bao-addr"):
             self.assertIn(f"          {key}: ${{{{ steps.inputs.outputs.{key} }}}}\n", reader)
         pin = re.search(r"bao-secret@([a-f0-9]{40}) # v\d+\.\d+\.\d+", reader)
