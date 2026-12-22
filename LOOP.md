@@ -21,8 +21,6 @@ for red proofs (run any red proof in parallel), do not wait for `main`'s merge r
 (check `main` and stop landing only if `main` goes red), and do not re-sync branches on unrelated
 `main` moves (re-sync only for conflicts or overlapping files).
 
-Maintainers: the tracker working model is `~/repos/agent-docs/docs/github-tracker.md`.
-
 ## Queue
 
 - The queue is open GitHub issues labelled `ready`. The retired board is historical only.

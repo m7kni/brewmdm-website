@@ -5,8 +5,8 @@ Content-Signal: search=yes, ai-input=yes, ai-train=yes
 # Every AI crawler is named explicitly as well as covered by the wildcard.
 # A crawler with its own group reads ONLY that group — the wildcard rules and
 # the wildcard Content-Signal never reach it — so the directives are repeated
-# rather than inherited. Keep this list in step with m7kni-net-site's
-# AI_CRAWLER_USER_AGENTS, which generates the hub's copy.
+# rather than inherited. Keep this list in step with the
+# AI_CRAWLER_USER_AGENTS list that generates the m7kni sites' copy.
 User-agent: GPTBot
 Allow: /
 Content-Signal: search=yes, ai-input=yes, ai-train=yes

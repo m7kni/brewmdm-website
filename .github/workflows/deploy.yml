@@ -63,7 +63,7 @@ jobs:
       # environment variables named after the KV keys, so the deploy step below
       # is unchanged apart from reading env instead of secrets.
       #
-      # Placed after the build so a studio outage does not burn a build first;
+      # Placed after the build so an OpenBao outage does not burn a build first;
       # a failure here is infrastructure, not the commit.
       - name: Read the deploy credential from OpenBao
         uses: rknightion/.github/.github/actions/bao-secret@372c8826a51ed14dd372725bb7fbe61ccb594250 # v1.54.0
