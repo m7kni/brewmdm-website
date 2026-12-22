@@ -618,6 +618,25 @@ class StaticAssetsOnlyTests(unittest.TestCase):
             self.assertNotIn(gone, privacy.lower())
 
 
+class ConsentBarTests(unittest.TestCase):
+    """The vendored cookie bar must not hide or lose the focus it covers."""
+
+    def test_the_link_is_underlined_at_rest(self) -> None:
+        css = read("docs", "stylesheets", "consent-bar.css")
+        link = css.split(".m7-cookiebar__text a {", 1)[1].split("}", 1)[0]
+        self.assertIn("text-decoration: underline", link)
+
+    def test_the_open_bar_reserves_room_for_focused_controls(self) -> None:
+        script = read("docs", "javascripts", "consent-bar.js")
+        self.assertIn("style.scrollPaddingBottom", script)
+        self.assertIn("style.paddingBottom", script)
+
+    def test_focus_moves_to_a_reopened_bar_and_back(self) -> None:
+        script = read("docs", "javascripts", "consent-bar.js")
+        for part in ("bar.focus(", "bar.returnTo = trigger", '"Escape"', "handBackFocus(bar)"):
+            self.assertIn(part, script)
+
+
 if __name__ == "__main__":
     unittest.main()
 

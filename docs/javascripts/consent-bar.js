@@ -107,6 +107,27 @@
       hide(bar);
     });
 
+    // The bar sits at the end of the body, so wherever focus came from has to
+    // be remembered for it to go back there when the bar closes.
+    bar.tabIndex = -1;
+    bar.addEventListener("focusin", function (event) {
+      var from = event.relatedTarget;
+      if (from && from !== document.body && !bar.contains(from)) bar.returnTo = from;
+    });
+    // Escape closes a bar that was reopened, leaving the stored choice alone.
+    // On a first visit there is no choice to leave, so it stays.
+    bar.addEventListener("keydown", function (event) {
+      if (event.key !== "Escape" || !choiceMade()) return;
+      event.preventDefault();
+      hide(bar);
+    });
+    // The height changes with the viewport width and the text size.
+    if (window.ResizeObserver) {
+      new window.ResizeObserver(function () {
+        if (bar.classList.contains("is-open")) reserve(bar.offsetHeight);
+      }).observe(bar);
+    }
+
     document.body.appendChild(bar);
     return bar;
   }
@@ -133,13 +154,40 @@
     host.appendChild(button);
   }
 
+  /* A fixed bar covers whatever is under it, including the control that has
+     focus. Room at the end of the page lets the last links scroll clear of it,
+     and scroll padding makes the browser scroll them clear on focus. */
+  function reserve(height) {
+    var value = height ? height + "px" : "";
+    document.documentElement.style.scrollPaddingBottom = value;
+    document.body.style.paddingBottom = value;
+  }
+
   function show(bar) {
     bar.hidden = false;
+    reserve(bar.offsetHeight);
     // Next frame, so the transition has a state to move from.
     requestAnimationFrame(function () { bar.classList.add("is-open"); });
   }
 
+  /* Never leave focus on a bar that is going away: it would fall to the body. */
+  function handBackFocus(bar) {
+    var target = bar.returnTo;
+    bar.returnTo = null;
+    if (!bar.contains(document.activeElement)) return;
+    if (target && target.isConnected && target.getClientRects().length) {
+      target.focus();
+      return;
+    }
+    var main = document.querySelector("main");
+    if (!main) return;
+    if (!main.hasAttribute("tabindex")) main.setAttribute("tabindex", "-1");
+    main.focus({ preventScroll: true });
+  }
+
   function hide(bar) {
+    handBackFocus(bar);
+    reserve(0);
     bar.classList.remove("is-open");
     // hidden removes it from the accessibility tree, but setting it in the same
     // tick would cut the slide-out. 320ms matches the transition in
@@ -159,6 +207,11 @@
       if (!trigger) return;
       event.preventDefault();
       show(bar);
+      // Asked for, so take focus there. Not on the first visit's own opening.
+      // After focus(), so that focusin cannot replace it: not every browser
+      // focuses a button on click.
+      bar.focus({ preventScroll: true });
+      bar.returnTo = trigger;
     });
   }
 
