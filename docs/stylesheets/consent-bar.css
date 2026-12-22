@@ -86,6 +86,9 @@
 
 .m7-cookiebar__text a {
   color: var(--color-accent, var(--md-primary-fg-color, #1d6a8a));
+  /* Underlined at rest: the accent is too close to the text around it for
+     colour alone to mark a link. */
+  text-decoration: underline;
   text-underline-offset: 2px;
 }
 
@@ -141,6 +144,11 @@
 .m7-cookiebar__btn--reject:hover {
   background-color: var(--color-accent-subtle, var(--md-code-bg-color, #e4eef4));
   border-color: var(--color-accent, var(--md-primary-fg-color, #1d6a8a));
+}
+
+.m7-cookiebar:focus-visible {
+  outline: 2px solid var(--color-accent, var(--md-primary-fg-color, #1d6a8a));
+  outline-offset: -2px;
 }
 
 .m7-cookiebar :focus-visible {
