@@ -922,7 +922,7 @@ class DesignSystemTests(unittest.TestCase):
             markup = output.read_text(encoding="utf-8")
             wrapper = re.search(
                 rf'<div class="[^"]*\b{prose_class}\b[^"]*">\s*'
-                r"<header\b.*?</header>\s*<h1\b",
+                r"<h1\b",
                 markup,
                 flags=re.DOTALL,
             )
@@ -930,6 +930,31 @@ class DesignSystemTests(unittest.TestCase):
                 wrapper,
                 f"{output.relative_to(site)} does not render h1 as a direct child of .{prose_class}",
             )
+
+    def test_masthead_and_footer_are_landmarks_outside_main(self) -> None:
+        site = build_site()
+
+        for output in sorted(site.rglob("*.html")):
+            markup = output.read_text(encoding="utf-8")
+            where = output.relative_to(site).as_posix()
+            self.assertEqual(len(re.findall(r"<header\b", markup)), 1, where)
+            self.assertEqual(len(re.findall(r"<footer\b", markup)), 1, where)
+            # The skip link's target comes after the whole masthead, and the footer
+            # after main, so neither is nested in the content it frames.
+            marks = [
+                'href="#__skip"',
+                '<header class="brew-masthead" data-md-component="header">',
+                "</header>",
+                "<main ",
+                'id="__skip"',
+                "</main>",
+                '<footer class="brew-footer">',
+            ]
+            positions = [markup.find(mark) for mark in marks]
+            self.assertNotIn(-1, positions, f"{where}: {positions}")
+            self.assertEqual(positions, sorted(positions), where)
+            # The theme takes light or dark from these; without them it stays light.
+            self.assertIn('name="__palette"', markup, where)
 
     def test_theme_bridge_follows_the_body_palette_after_first_paint(self) -> None:
         overrides = read("overrides", "main.html")

@@ -227,26 +227,31 @@
   {% endif %}
 {% endblock %}
 
-{# Prose pages (about, contact, privacy) opt in with `brew_chrome: true` in
-   their front matter. They keep their body as plain Markdown -- this only
-   wraps it in the design system's masthead and footer, the one copy of that
-   markup, so a page reached with the theme's own header/footer hidden
-   (docs/stylesheets/extra.css, "theme chrome") still has a route back to "/".
-   The landing page carries this same markup itself in raw HTML because its
-   body IS the design; these three pages are prose and should not be.
+{# The masthead and footer replace the theme's header and footer blocks, so they
+   are the page's banner and contentinfo landmarks and sit outside <main>. That
+   also puts the theme's skip link target after the masthead. This is the one
+   copy of that markup, used by every page, the landing page and the 404
+   included.
 
-   The 404 template supplies its own content in place of Markdown. #}
-{% block content %}
-  {% if not_found or (page.meta and page.meta.brew_chrome) %}
-<div class="brew">
-<div class="brew-main brew-prose">
-
-<header class="brew-masthead">
+   The theme's script stops if no element carries data-md-component="header",
+   and it takes the light and dark choice from the palette inputs its own header
+   holds. So the masthead carries the attribute and keeps those inputs, hidden:
+   the site offers no switch, only the system preference. #}
+{% block header %}
+{% set home = page and page.canonical_url == config.site_url %}
+<header class="brew-masthead" data-md-component="header">
+{% if home %}
+<span class="brew-lockup">
+<img class="brew-mark" src="/assets/brand/mark-dark.svg" alt="" width="32" height="32">
+<span class="brew-wordmark">BrewMDM</span>
+</span>
+{% else %}
 <a class="brew-lockup" href="/">
 <img class="brew-mark" src="/assets/brand/mark-dark.svg" alt="" width="32" height="32">
 <span class="brew-wordmark">BrewMDM</span>
 </a>
 <span class="brew-eyebrow">Open source · self-hostable</span>
+{% endif %}
 <nav class="brew-nav" aria-label="Main">
 <a href="/features/"{% if page.url == "features/" %} aria-current="page"{% endif %}>Features</a>
 <a href="/changelog/"{% if page.url == "changelog/" %} aria-current="page"{% endif %}>Changelog</a>
@@ -255,11 +260,33 @@
 <a href="/contact/"{% if page.url == "contact/" %} aria-current="page"{% endif %}>Contact</a>
 <a href="https://docs.brewmdm.app/">Docs</a>
 </nav>
+<div hidden>
+{% include "partials/palette.html" %}
+</div>
+{% include "partials/javascripts/palette.html" %}
 </header>
+{% endblock %}
+
+{# Prose pages (about, contact, privacy and the rest) opt in with
+   `brew_chrome: true` in their front matter. They keep their body as plain
+   Markdown -- this only wraps it in the design system's reading layout. The
+   landing page is raw HTML because its body IS the design. The 404 template
+   supplies its own content in place of Markdown. #}
+{% block content %}
+  {% if not_found or (page.meta and page.meta.brew_chrome) %}
+<div class="brew">
+<div class="brew-main brew-prose">
 
     {{ not_found or super() }}
 
 </div>
+</div>
+  {% else %}
+    {{ super() }}
+  {% endif %}
+{% endblock %}
+
+{% block footer %}
 <footer class="brew-footer">
 <span>© BrewMDM</span>
 <span class="brew-footer__links">
@@ -278,8 +305,4 @@
 </span>
 <span class="brew-footer__mono">Built for the Apple fleet ahead.</span>
 </footer>
-</div>
-  {% else %}
-    {{ super() }}
-  {% endif %}
 {% endblock %}

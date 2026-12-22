@@ -8,21 +8,6 @@ hide:
 
 <div class="brew">
 
-<header class="brew-masthead">
-<span class="brew-lockup">
-<img class="brew-mark" src="/assets/brand/mark-dark.svg" alt="" width="32" height="32">
-<span class="brew-wordmark">BrewMDM</span>
-</span>
-<nav class="brew-nav" aria-label="Main">
-<a href="/features/">Features</a>
-<a href="/changelog/">Changelog</a>
-<a href="/status/">Status</a>
-<a href="/about/">About</a>
-<a href="/contact/">Contact</a>
-<a href="https://docs.brewmdm.app/">Docs</a>
-</nav>
-</header>
-
 <div class="brew-hero">
 
 <div class="brew-intro">
@@ -195,24 +180,5 @@ hide:
 
 </div>
 </div>
-
-<footer class="brew-footer">
-<span>© BrewMDM</span>
-<span class="brew-footer__links">
-<a href="/features/">Features</a>
-<a href="/changelog/">Changelog</a>
-<a href="/status/">Status</a>
-<a href="https://docs.brewmdm.app/">Docs</a>
-<a href="/about/">About</a>
-<a href="/contact/">Contact</a>
-<a href="/privacy/">Privacy</a>
-<!-- The Zaraz consent modal auto-shows once and never again, so this is the only
-     route back to the choice. The privacy policy points at it by name; removing it
-     leaves nobody a way to withdraw consent. Guarded because Zaraz loads
-     asynchronously and a blocker can stop it arriving at all. -->
-<button class="brew-footer__button" type="button" data-consent-open>Manage cookies</button>
-</span>
-<span class="brew-footer__mono">Built for the Apple fleet ahead.</span>
-</footer>
 
 </div>

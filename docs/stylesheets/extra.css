@@ -2,11 +2,10 @@
    preferred scheme onto html before paint. Zensical uses a 20px root, so
    keep type in the shared px scale and media queries in browser rem. */
 
-.md-header,
+/* The theme's header and footer are replaced in overrides/main.html. */
 .md-tabs,
 .md-sidebar--primary,
 .md-sidebar--secondary,
-.md-footer,
 .md-search,
 .md-content__button {
   display: none;
@@ -19,6 +18,9 @@
 
 html { background: var(--color-bg-canvas); }
 
+/* The footer sits at the bottom of the window on a short page. */
+body { min-height: 100vh; }
+
 body,
 .md-typeset {
   background: var(--color-bg-canvas);
@@ -29,39 +31,52 @@ body,
   -webkit-font-smoothing: antialiased;
 }
 
-.md-typeset a {
+.md-typeset a,
+.brew-footer a {
   color: var(--color-bg-accent);
   text-decoration: underline;
   text-underline-offset: 0.17em;
   transition: color var(--duration-base) var(--ease-glide);
 }
 
-.md-typeset a:hover {
+.md-typeset a:hover,
+.brew-footer a:hover {
   color: var(--color-accent-hover);
   text-decoration: underline;
 }
 
-.md-typeset :is(a, button, input, textarea):focus-visible {
+.md-typeset :is(a, button, input, textarea):focus-visible,
+:is(.brew-masthead, .brew-footer) :is(a, button):focus-visible {
   outline: 2px solid var(--color-bg-accent);
   outline-offset: 3px;
 }
 
-.md-typeset .brew {
+.md-typeset .brew,
+.brew-masthead,
+.brew-footer {
   --gutter: max(clamp(var(--space-5), 5vw, var(--space-16)), (100% - 1120px) / 2);
+  overflow-wrap: anywhere;
+}
+
+.md-typeset .brew {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
-  overflow-wrap: anywhere;
 }
 
 .md-typeset .brew *,
 .md-typeset .brew *::before,
-.md-typeset .brew *::after {
+.md-typeset .brew *::after,
+:is(.brew-masthead, .brew-footer),
+:is(.brew-masthead, .brew-footer) *,
+:is(.brew-masthead, .brew-footer) *::before,
+:is(.brew-masthead, .brew-footer) *::after {
   box-sizing: border-box;
 }
 
-/* A single navigation row above the hero and the reading pages. */
-.md-typeset .brew-masthead {
+/* A single navigation row above the hero and the reading pages. The theme's
+   script toggles a shadow class on whatever it takes for the header. */
+.brew-masthead.md-header--shadow { box-shadow: none; }
+.brew-masthead {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -73,8 +88,8 @@ body,
   border-bottom: 1px solid color-mix(in oklab, var(--color-bg-nav-selected) 24%, var(--color-bg-nav));
 }
 
-.md-typeset .brew-lockup,
-.md-typeset a.brew-lockup:hover {
+.brew-lockup,
+a.brew-lockup:hover {
   display: inline-flex;
   align-items: center;
   gap: var(--space-3);
@@ -82,20 +97,20 @@ body,
   text-decoration: none;
 }
 
-.md-typeset .brew-mark { width: 32px; height: 32px; }
-.md-typeset .brew-wordmark {
+.brew-mark { width: 32px; height: 32px; }
+.brew-wordmark {
   font-size: 22px;
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.035em;
 }
 
-.md-typeset .brew-nav {
+.brew-nav {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
 }
 
-.md-typeset .brew-nav a {
+.brew-nav a {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-control);
   font-size: var(--font-size-md);
@@ -105,14 +120,14 @@ body,
   transition: none;
 }
 
-.md-typeset .brew-nav a:hover,
-.md-typeset .brew-nav a[aria-current] {
+.brew-nav a:hover,
+.brew-nav a[aria-current] {
   background: var(--color-bg-nav-selected);
   color: var(--color-fg-on-nav-selected);
   text-decoration: none;
 }
 
-.md-typeset .brew-masthead a:focus-visible,
+.brew-masthead a:focus-visible,
 .md-typeset .brew-hero a:focus-visible {
   outline-color: var(--color-fg-on-nav);
 }
@@ -189,8 +204,8 @@ body,
   .md-typeset .brew-hero { grid-template-columns: 1fr; }
   .md-typeset .brew-art { display: none; }
   .md-typeset .brew-title { font-size: clamp(34px, 8vw, 48px); }
-  .md-typeset .brew-nav a { padding: var(--space-2); }
-  .md-typeset .brew-wordmark { font-size: 20px; }
+  .brew-nav a { padding: var(--space-2); }
+  .brew-wordmark { font-size: 20px; }
 }
 
 .md-typeset .brew-main { flex: 1; }
@@ -200,7 +215,8 @@ body,
   background: var(--color-bg-surface);
 }
 
-.md-typeset .brew-eyebrow {
+.md-typeset .brew-eyebrow,
+.brew-masthead .brew-eyebrow {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
@@ -538,7 +554,7 @@ body,
 
 /* ── footer ─────────────────────────────────────────────────────────────── */
 
-.md-typeset .brew-footer {
+.brew-footer {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -550,14 +566,14 @@ body,
   font-size: var(--font-size-md);
 }
 
-.md-typeset .brew-footer__links {
+.brew-footer__links {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-6);
 }
 
-.md-typeset .brew-footer__mono {
+.brew-footer__mono {
   margin-left: auto;
   font-family: var(--font-family-mono);
   font-size: var(--font-size-xs);
@@ -566,7 +582,7 @@ body,
 
 /* Opens the consent dialog, so it is a button rather than a link, but it sits
    among the footer links and has to read as one. */
-.md-typeset .brew-footer__button {
+.brew-footer__button {
   appearance: none;
   background: none;
   border: 0;
@@ -578,7 +594,7 @@ body,
   transition: color var(--duration-base) var(--ease-glide);
 }
 
-.md-typeset .brew-footer__button:hover {
+.brew-footer__button:hover {
   color: var(--color-accent-hover);
   text-decoration: underline;
 }
@@ -599,7 +615,7 @@ body,
   color: var(--color-bg-accent);
 }
 
-.md-typeset .brew-prose > :not(.brew-masthead) {
+.md-typeset .brew-prose > * {
   max-width: min(760px, 100% - var(--space-5) * 2);
   margin-inline: auto;
 }
@@ -651,7 +667,7 @@ body,
 /* ── responsive ─────────────────────────────────────────────────────────── */
 
 @media screen and (max-width: 60rem) {
-  .md-typeset .brew-masthead .brew-eyebrow { order: 3; width: 100%; }
+  .brew-masthead .brew-eyebrow { order: 3; width: 100%; }
   .md-typeset .brew-row { grid-template-columns: 64px 1fr; }
   .md-typeset .brew-row__body { grid-column: 2; }
   .md-typeset .brew-why { grid-template-columns: 1fr; gap: var(--space-3); }
@@ -670,7 +686,7 @@ body,
   .md-typeset .brew-row { grid-template-columns: 1fr; gap: var(--space-2); }
   .md-typeset .brew-row__body { grid-column: 1; }
 
-  .md-typeset .brew-nav {
+  .brew-nav {
     display: grid;
     width: 100%;
     grid-template-columns: repeat(3, 1fr);
@@ -679,10 +695,10 @@ body,
     border-radius: var(--radius-group);
     padding: var(--space-1);
   }
-  .md-typeset .brew-nav a { padding-inline: var(--space-1); }
+  .brew-nav a { padding-inline: var(--space-1); }
   .md-typeset .brew-band { padding-block: var(--space-8); }
-  .md-typeset .brew-footer { gap: var(--space-4); }
-  .md-typeset .brew-footer__mono { margin-left: 0; flex-basis: 100%; }
+  .brew-footer { gap: var(--space-4); }
+  .brew-footer__mono { margin-left: 0; flex-basis: 100%; }
   .md-typeset .brew-fleet__table :is(thead, tbody) :is(th, td) { padding-inline: var(--space-2); }
   .md-typeset .brew-fleet__table thead th { white-space: normal; letter-spacing: normal; }
   .md-typeset .brew-num .brew-meter { display: none; }
@@ -704,7 +720,10 @@ body,
 @media (prefers-reduced-motion: reduce) {
   .md-typeset *,
   .md-typeset *::before,
-  .md-typeset *::after {
+  .md-typeset *::after,
+  :is(.brew-masthead, .brew-footer) *,
+  :is(.brew-masthead, .brew-footer) *::before,
+  :is(.brew-masthead, .brew-footer) *::after {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;

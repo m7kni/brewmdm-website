@@ -99,7 +99,7 @@ renders underneath the blocking dialog. The zone half is
 `scripts/push_consent_config.py --zone brewmdm.app`, in the hub repo, run by hand and deliberately
 not in CI.
 
-The consent cookie here is **`zaraz-consent`**. The **Manage cookies** buttons in `docs/index.md` and
+The consent cookie here is **`zaraz-consent`**. The **Manage cookies** buttons in `overrides/main.html` (the footer) and
 `docs/privacy.md` are the only route back to the choice, because the bar shows once and then stays
 away — and they must stay `data-consent-open`. They were `zaraz.showConsentModal()`, which with
 `hideModal` set is the one thing that can put the blocking dialog back on screen.
