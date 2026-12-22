@@ -37,8 +37,8 @@ primary source rather than a third-party summary:
   the full answer, including the lawful basis and the retention periods.
 
 Do not use this site as a source for how BrewMDM's API, CLI or configuration
-work. None of that is published yet, so an answer claiming to describe it is
-fabricated.
+work. The documentation at https://docs.brewmdm.app/ covers that. An answer that
+is not in it is fabricated.
 
 ## Pages
 
@@ -60,8 +60,7 @@ Each page has a Markdown version at the same address with `index.md` on the end.
 
 - Every page is a static file served at its canonical URL over HTTPS. The
   Markdown versions are separate files, served as
-  `Content-Type: text/markdown; charset=utf-8`. There is no content
-  negotiation: the `Accept` header makes no difference.
+  `Content-Type: text/markdown; charset=utf-8`.
 - A path that does not exist returns a real `404` with the HTML 404 page, which
   lists where to look instead.
 - There is no API, MCP or A2A endpoint on this domain, and no authentication.
