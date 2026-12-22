@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+<style>@font-face{font-family:"Space Grotesk";font-weight:300 700;src:url("../../docs/assets/fonts/space-grotesk-latin.woff2") format("woff2")}text{font-family:"Space Grotesk"}.l{letter-spacing:1px;text-transform:uppercase}</style>
+<rect width="1280" height="640" fill="#003f40"/>
+<g transform="translate(80 48) scale(.8)">
+<g fill="#8cebd2">
+<path fill-rule="evenodd" d="M5 24h41a3 3 0 0 1 3 3v5h4a13 13 0 0 1 0 26h-9q-6 8-17 8C13 66 4 57 4 43V25q0-1 1-1Zm44 16v4l-.6 6H53a5 5 0 0 0 0-10Z"/>
+<path d="M11 18C6 10 18 4 22 4c4 9-5 14-11 14Zm16 0c-4-6 4-11 10-12 4 7-3 12-10 12Z"/>
+</g>
+<g fill="#ffbf47" color="#ffbf47">
+<path d="M53 5a4 4 0 0 1 8 0v6h6a4 4 0 0 1 0 8h-6v6a4 4 0 0 1-8 0v-6h-6a4 4 0 0 1 0-8h6Z"/>
+</g>
+</g>
+<text x="150" y="92" font-size="38" font-weight="600" letter-spacing="-.4" fill="#fff">BrewMDM</text>
+<text class="l" x="1200" y="87" text-anchor="end" font-size="18" font-weight="500" fill="#8cebd2">Open source · self-hosted</text>
+<text class="h" x="80" y="300" font-size="92" font-weight="600" letter-spacing="-1.8" fill="#fff">Signing service</text>
+<text x="80" y="402" font-size="32" fill="#fff">Signs Apple MDM push certificate requests with</text>
+<text x="80" y="446" font-size="32" fill="#fff">your own Apple MDM vendor certificate.</text>
+<rect x="80" y="490" width="88" height="3" fill="#ffbf47"/>
+<rect x="80" y="548" width="1120" height="1" fill="#8cebd2"/>
+<text class="l" x="80" y="590" font-size="20" fill="#8cebd2">brewmdm.app</text>
+<text class="l" x="1200" y="590" text-anchor="end" font-size="20" fill="#8cebd2">Cloudflare Workers</text>
+</svg>
