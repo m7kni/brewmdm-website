@@ -18,6 +18,102 @@ What a device accepts depends on its OS version and on how it was enrolled.
 BrewMDM is pre-release. There is no public self-host download yet. The release status lives on the
 [about page](/about/#self-host-release-status).
 
+## What is built so far
+
+BrewMDM cannot be downloaded yet, so this is where it stands. Last checked on 22 December 2026.
+
+- **✓ Built** means the feature is in BrewMDM's current code. Not every feature has been proven on every
+  type of device yet.
+- **◐ In progress** means part of it is built, or work has started.
+- **○ Planned** means it is still to come.
+- **–** means it does not apply, or is not offered on that platform.
+
+### Enrolment
+
+| Feature | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Automated Device Enrolment (ADE) | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Account-driven User Enrolment for personal devices | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Account-driven Device Enrolment | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Enrolment by profile | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Mac enrolment page for employees | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Attested device identity (ACME) | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Enrolment identities from your own certificate authority | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Moving from another MDM in planned waves | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Shared iPad | <span class="brew-plan">–</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+
+### Configuration
+
+| Feature | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Configuration profiles, checked against Apple’s schema | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Declarative Device Management (DDM) | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| DDM status reports and drift | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Wi-Fi and VPN certificates (SCEP and ACME) | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Static and rule-based device groups | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Mac security benchmarks | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Platform SSO during Setup Assistant | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-plan">–</span> |
+
+### OS updates
+
+| Feature | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Update deferrals and settings | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Enforced OS version by a deadline | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Apple beta programme choices | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+
+### Security and remote actions
+
+| Feature | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Lock, restart and erase | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Lost Mode and location | <span class="brew-plan">–</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Return to Service after an erase | <span class="brew-plan">–</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Activation Lock management | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| FileVault recovery key escrow and rotation | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Recovery Lock and local administrator passwords | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+
+### Apps and software
+
+| Feature | Mac | iPhone and iPad |
+| --- | --- | --- |
+| App Store apps through Apps and Books | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Managed app configuration | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Optional apps people choose to install | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Signed Mac packages | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Mac self-service app | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| BrewMDM app for iPhone and iPad | <span class="brew-plan">–</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Automatic updates for other Mac apps | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-plan">–</span> |
+| Scripts, on demand or on a schedule | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-plan">–</span> |
+
+### Homebrew
+
+| Feature | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Formula and cask inventory | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Signed policy, enforced offline | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Brewfiles and version locks | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Staged updates in rings | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Vulnerability matching | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+
+### Platform and operations
+
+| Feature | Status |
+| --- | --- |
+| Single sign-on through your identity provider | <span class="brew-status brew-status--ok">✓ Built</span> |
+| SCIM users and groups | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Built-in and custom roles | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Audit log, export and live stream | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Email, Slack and signed webhook notifications | <span class="brew-status brew-status--ok">✓ Built</span> |
+| OpenTelemetry export | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Compliance rules and reports | <span class="brew-status brew-status--ok">✓ Built</span> |
+| API with scoped credentials | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Configuration from a Git repository | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Terraform and OpenTofu provider | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Running on more than one server | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Homebrew on Linux | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Public self-host download | <span class="brew-plan">○ Planned</span> |
+
 ## Enrol devices
 
 ### Automated Device Enrolment
@@ -129,10 +225,3 @@ SCIM. Built-in and custom roles decide who can do what.
 
 Keep an audit trail of policy, device, identity, and administrator actions so an operator can answer
 what changed, when, and by whom.
-
-## Not available yet
-
-- **A public release.** You cannot download BrewMDM yet.
-- **An iPhone and iPad app.** People cannot browse or request software from an iPhone or iPad with a
-  BrewMDM app.
-- **Linux.** A Linux agent is in development.
