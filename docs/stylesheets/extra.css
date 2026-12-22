@@ -707,3 +707,9 @@ body,
     scroll-behavior: auto !important;
   }
 }
+
+/* Feature status tables on the features page. */
+.md-typeset .brew-plan { font-size: var(--font-size-xs); color: var(--color-fg-muted); white-space: nowrap; }
+.md-typeset .md-typeset__table { display: block; margin-inline: 0; padding-inline: 0; }
+.md-typeset .md-typeset__table table:not([class]) { display: table; width: 100%; }
+.md-typeset .md-typeset__table table:not([class]) th:first-child { width: 56%; }
