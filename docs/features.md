@@ -1,6 +1,6 @@
 ---
 title: BrewMDM features
-description: The capabilities BrewMDM brings to Homebrew across a fleet of Macs.
+description: Apple device management for Mac, iPhone and iPad, with Homebrew management built in.
 hide:
   - navigation
   - toc
@@ -9,17 +9,184 @@ brew_chrome: true
 
 # Features
 
-BrewMDM gives a team one place to manage Homebrew across a fleet of Macs, and to manage the Apple
-devices around it, while keeping the control plane on infrastructure the team operates. It does three
-jobs. Each one says which devices it covers and how it reaches them: through the BrewMDM agent on a
-Mac, or through Apple device management.
+BrewMDM is a full MDM for Macs, iPhones and iPads that you host yourself. It enrols devices, configures
+them, keeps them up to date, delivers their software and shows you their state. On Macs it also manages
+Homebrew, through an agent of its own.
+
+What a device accepts depends on its OS version and on how it was enrolled.
 
 BrewMDM is pre-release. There is no public self-host download yet. The release status lives on the
 [about page](/about/#self-host-release-status).
 
-## Inventory and manage Homebrew
+## What is built so far
 
-This works on Macs that run the BrewMDM agent: Apple Silicon Macs on macOS 27 or later.
+BrewMDM cannot be downloaded yet, so this is where it stands. Last checked on 22 December 2026.
+
+- **✓ Built** means the feature is in BrewMDM's current code. Not every feature has been proven on every
+  type of device yet.
+- **◐ In progress** means part of it is built, or work has started.
+- **○ Planned** means it is still to come.
+- **–** means it does not apply, or is not offered on that platform.
+
+### Enrolment
+
+| Feature | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Automated Device Enrolment (ADE) | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Account-driven User Enrolment for personal devices | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Account-driven Device Enrolment | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Enrolment by profile | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Mac enrolment page for employees | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Attested device identity (ACME) | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Enrolment identities from your own certificate authority | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Moving from another MDM in planned waves | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Shared iPad | <span class="brew-plan">–</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+
+### Configuration
+
+| Feature | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Configuration profiles, checked against Apple’s schema | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Declarative Device Management (DDM) | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| DDM status reports and drift | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Wi-Fi and VPN certificates (SCEP and ACME) | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Static and rule-based device groups | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Mac security benchmarks | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Platform SSO during Setup Assistant | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-plan">–</span> |
+
+### OS updates
+
+| Feature | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Update deferrals and settings | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Enforced OS version by a deadline | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Apple beta programme choices | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+
+### Security and remote actions
+
+| Feature | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Lock, restart and erase | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Lost Mode and location | <span class="brew-plan">–</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Return to Service after an erase | <span class="brew-plan">–</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Activation Lock management | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| FileVault recovery key escrow and rotation | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Recovery Lock and local administrator passwords | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+
+### Apps and software
+
+| Feature | Mac | iPhone and iPad |
+| --- | --- | --- |
+| App Store apps through Apps and Books | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Managed app configuration | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Optional apps people choose to install | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Signed Mac packages | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Mac self-service app | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| BrewMDM app for iPhone and iPad | <span class="brew-plan">–</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Automatic updates for other Mac apps | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-plan">–</span> |
+| Scripts, on demand or on a schedule | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-plan">–</span> |
+
+### Homebrew
+
+| Feature | Mac | iPhone and iPad |
+| --- | --- | --- |
+| Formula and cask inventory | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Signed policy, enforced offline | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Brewfiles and version locks | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Staged updates in rings | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Vulnerability matching | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+
+### Platform and operations
+
+| Feature | Status |
+| --- | --- |
+| Single sign-on through your identity provider | <span class="brew-status brew-status--ok">✓ Built</span> |
+| SCIM users and groups | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Built-in and custom roles | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Audit log, export and live stream | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Email, Slack and signed webhook notifications | <span class="brew-status brew-status--ok">✓ Built</span> |
+| OpenTelemetry export | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Compliance rules and reports | <span class="brew-status brew-status--ok">✓ Built</span> |
+| API with scoped credentials | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Configuration from a Git repository | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Terraform and OpenTofu provider | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Running on more than one server | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Homebrew on Linux | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Public self-host download | <span class="brew-plan">○ Planned</span> |
+
+## Enrol devices
+
+### Automated Device Enrolment
+
+Macs, iPhones and iPads that belong to your organisation join during Setup Assistant, once you have
+assigned them to BrewMDM in Apple Business. You choose the setup screens people see and the minimum OS
+version for a Mac.
+
+### Enrolment with a work account
+
+People sign in with a Managed Apple Account in Settings. Personal devices use Apple's User Enrolment,
+which limits what an administrator can see. Organisation devices can use Device Enrolment instead.
+
+### Mac enrolment page and profiles
+
+Share a page where people enrol their own Mac, or download a profile and install it on one device.
+
+## Configure devices
+
+### Profiles and declarations
+
+Build or upload configuration profiles and native declarations. BrewMDM checks them against Apple's
+published schema for each platform before it sends them. Assign them to groups, and withdraw them when you
+no longer need them.
+
+### Declarative Device Management
+
+Devices that support declarations apply them on their own and report their status. BrewMDM shows what you
+configured separately from what the device says is active, so a setting that never took effect is visible.
+
+### Software updates
+
+Set how updates behave, and enforce an OS version by a deadline for a group of devices.
+
+### Certificates
+
+Issue certificates to managed devices for services such as Wi-Fi and VPN, from the built-in authority or
+your own.
+
+## Secure and recover devices
+
+### Recovery keys and passwords
+
+Hold FileVault recovery keys, Activation Lock bypass codes, Recovery Lock passwords and managed local
+administrator passwords. Revealing one is recorded in the audit log.
+
+### Remote actions
+
+Lock, restart, shut down or erase a device. Put a supervised iPhone or iPad into Lost Mode and ask for its
+location.
+
+## Deliver software
+
+### App Store apps
+
+Assign apps from Apple Apps and Books to groups of devices, with their licences and their managed
+configuration.
+
+### Signed Mac packages
+
+Import a signed package, approve that exact version, and assign it to Macs or groups. BrewMDM checks the
+signature against the publishers you trust.
+
+### Self-service
+
+People can ask for software from the BrewMDM app on their Mac: a Homebrew formula, or a signed package you
+have offered to their group. You decide which requests need an administrator's approval. Self-service does
+not install casks.
+
+## Manage Homebrew
+
+This works on Macs that run the BrewMDM agent: Apple Silicon Macs on macOS 27 or later. The agent enrols
+separately from Apple device management, so a Mac can use either or both.
 
 ### Fleet inventory
 
@@ -28,10 +195,9 @@ and the drift between a device and its assigned policy.
 
 ### Signed policy and offline enforcement
 
-Policies are signed before an agent accepts them. An enrolled Mac keeps enforcing the policy it has
-already received while it is away from the network, then reconciles when it returns. For casks, only
-eligible updates to installed, outdated casks run under policy, and a cask the policy prohibits can be
-removed. Cask installation is refused.
+Policies are signed before an agent accepts them. A Mac keeps enforcing the policy it has already received
+while it is away from the network, then reconciles when it returns. BrewMDM updates casks that are already
+installed and can remove ones your policy prohibits. It does not install new casks.
 
 ### Rings and notifications
 
@@ -39,52 +205,21 @@ Put Macs in canary, early and broad rings, and send a Homebrew change to a small
 of the fleet. Notify the people responsible by email, Slack or a signed webhook when an update or a
 device needs their attention.
 
-### Self-service
+## See and control the whole fleet
 
-Self Service is a Homebrew request from the BrewMDM app on the Mac. A person can install a formula the
-policy already allows, or ask for one it does not, with a reason. An administrator approves or rejects
-each request. Self Service does not install casks, and requests for signed packages or store apps are
-not available yet.
+### Compliance
 
-## Configure and update managed Apple devices
-
-This works through Apple device management on enrolled Macs, iPhones and iPads, with or without the
-BrewMDM agent. What a device accepts depends on its OS and how it was enrolled.
-
-### Profiles and declarations
-
-Build or upload configuration profiles and declarations, check them against Apple's published schema
-for each platform, and assign them to groups or withdraw them.
-
-### Software updates
-
-Enforce the latest applicable Apple OS release for a group of devices, with a deadline.
-
-### Not available yet
-
-- **Signed Mac packages.** A signed package can be sent to a Mac from a URL you supply. A hosted
-  package catalogue is not enabled yet.
-- **Store apps.** Apple Apps and Books setup is switched off by default and still needs qualification.
-- **FileVault key escrow.** FileVault settings can be configured, but key escrow is refused in
-  production.
-- **Employee enrolment.** A Mac agent enrols through a claim that an administrator approves. A
-  reusable enrolment token and an employee enrolment portal are not built yet.
-- **Linux.** A Linux agent is in development. It is not available.
-
-## Report fleet state
-
-These apply across the control plane, whichever way a device is managed.
+Check devices against your rules. A missing or old reading is shown as unknown, never as a pass.
 
 ### Vulnerability intelligence
 
-When an operator turns on the vulnerability feeds, Homebrew package inventory from Macs with the agent
-is joined to vulnerability information, so an operator can identify affected Macs and decide which
-updates need attention first.
+When an operator turns on the vulnerability feeds, the Homebrew packages on your Macs are matched to known
+vulnerabilities, so you can see which Macs are affected and what to update first.
 
 ### SCIM and SSO
 
-Use SCIM to keep identity records current and SSO to give people access through the identity provider
-their organisation already uses.
+Sign in through the identity provider your organisation already uses, and bring in people and groups with
+SCIM. Built-in and custom roles decide who can do what.
 
 ### Audit trail
 

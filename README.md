@@ -4,16 +4,16 @@
 [![Release status](https://img.shields.io/badge/release-pre--release-ffbf47?style=flat&labelColor=07191c)](https://brewmdm.app/about/#self-host-release-status)
 [![Build site](https://github.com/m7kni/brewmdm-website/actions/workflows/ci.yml/badge.svg)](https://github.com/m7kni/brewmdm-website/actions/workflows/ci.yml)
 
-Public website for [BrewMDM](https://brewmdm.app/), a self-hosted control plane for Homebrew installs
-and Apple device management across a fleet of Macs. BrewMDM is pre-release and there is no public
+Public website for [BrewMDM](https://brewmdm.app/), an open-source, self-hosted MDM for
+Mac, iPhone and iPad with Homebrew management built in. BrewMDM is pre-release and there is no public
 self-host download yet; this repository publishes the product overview, features, status and policy
-pages, not product documentation or server code.
+pages. Product documentation is at [docs.brewmdm.app](https://docs.brewmdm.app/).
 
 The site is built with [Zensical](https://zensical.org/) and served as Cloudflare Workers Static
 Assets with **no Worker script**: every request is answered from the built files in `site/`, so
 nothing runs per request and the site has no database, email sending, form or public API endpoint.
 
-![BrewMDM website preview - fleet-scale Homebrew management, open source](docs/assets/social/og-image.png)
+![BrewMDM website preview - Apple device management you run yourself](docs/assets/social/og-image.png)
 
 ## Quick start
 
@@ -41,16 +41,7 @@ warns and exits 0.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    src["docs/*.md + zensical.toml"] --> zbuild["zensical build --clean"]
-    zbuild --> sitemap["scripts/finalize_sitemap.py"]
-    sitemap --> twins["scripts/markdown_twins.py"]
-    twins --> out["site/ (HTML, sitemap.xml, index.md twins, llms.txt)"]
-    out --> assets["Cloudflare Workers Static Assets (no script, docs/_headers)"]
-    assets --> primary["https://brewmdm.app/"]
-    redir["brewmdm.com / .io / .net"] -- "Edge 301 Single Redirect" --> primary
-```
+![How brewmdm.app is built and served. zensical build --clean turns docs/*.md and zensical.toml into HTML. scripts/finalize_sitemap.py then finishes the sitemap and scripts/markdown_twins.py writes a Markdown twin of each content page. The result in site/ holds the HTML, sitemap.xml, the Markdown twins and llms.txt. Cloudflare Workers serves it as static assets with no script, using the headers in docs/_headers, at https://brewmdm.app/. Requests to brewmdm.com, brewmdm.io and brewmdm.net get a 301 redirect at the edge to brewmdm.app.](.github/diagrams/site-build.svg)
 
 ## Layout
 
@@ -69,8 +60,7 @@ flowchart LR
 
 Each content page has a Markdown twin, a plain file next to its page: `/index.md`, `/about/index.md`,
 `/contact/index.md` and `/privacy/index.md`. `docs/_headers` serves them as
-`text/markdown; charset=utf-8`, and `docs/llms.txt` lists them. There is no content negotiation: the
-`Accept` header makes no difference, and a miss is the plain HTML 404 page.
+`text/markdown; charset=utf-8`, and `docs/llms.txt` lists them. A miss is the plain HTML 404 page.
 
 `scripts/markdown_twins.py` derives each twin from the page's own source, so the two cannot drift. It
 runs as the last step of `just site`, after `zensical build --clean`, because `--clean` wipes `site/`.

@@ -1,0 +1,94 @@
+{
+  "title": "How brewmdm.app is built and served",
+  "description": "zensical build --clean turns docs/*.md and zensical.toml into HTML. scripts/finalize_sitemap.py then finishes the sitemap and scripts/markdown_twins.py writes a Markdown twin of each content page. The result in site/ holds the HTML, sitemap.xml, the Markdown twins and llms.txt. Cloudflare Workers serves it as static assets with no script, using the headers in docs/_headers, at https://brewmdm.app/. Requests to brewmdm.com, brewmdm.io and brewmdm.net get a 301 redirect at the edge to brewmdm.app.",
+  "size": [480, 640],
+  "boxes": [
+    {
+      "id": "src",
+      "kind": "plain",
+      "label": "Page source",
+      "detail": "docs/*.md and zensical.toml",
+      "box": [14, 20, 270, 56]
+    },
+    {
+      "id": "z",
+      "kind": "core",
+      "label": "zensical build --clean",
+      "box": [14, 108, 270, 44]
+    },
+    {
+      "id": "map",
+      "kind": "core",
+      "label": "finalize_sitemap.py",
+      "box": [14, 184, 270, 44]
+    },
+    {
+      "id": "twin",
+      "kind": "core",
+      "label": "markdown_twins.py",
+      "box": [14, 260, 270, 44]
+    },
+    {
+      "id": "out",
+      "kind": "store",
+      "label": "site/",
+      "detail": "HTML, sitemap.xml, Markdown twins, llms.txt",
+      "box": [14, 336, 270, 74]
+    },
+    {
+      "id": "cf",
+      "kind": "core",
+      "label": "Workers static assets",
+      "detail": "no script; headers from docs/_headers",
+      "box": [14, 446, 270, 74]
+    },
+    {
+      "id": "app",
+      "kind": "accent",
+      "label": "https://brewmdm.app/",
+      "box": [14, 564, 270, 50]
+    },
+    {
+      "id": "red",
+      "kind": "plain",
+      "label": "brewmdm.com, brewmdm.io, brewmdm.net",
+      "box": [326, 430, 140, 74]
+    }
+  ],
+  "arrows": [
+    {
+      "from": "src.bottom",
+      "to": "z.top"
+    },
+    {
+      "from": "z.bottom",
+      "to": "map.top"
+    },
+    {
+      "from": "map.bottom",
+      "to": "twin.top"
+    },
+    {
+      "from": "twin.bottom",
+      "to": "out.top"
+    },
+    {
+      "from": "out.bottom",
+      "to": "cf.top",
+      "kind": "main"
+    },
+    {
+      "from": "cf.bottom",
+      "to": "app.top",
+      "kind": "main"
+    },
+    {
+      "from": "red.bottom",
+      "to": "app.right",
+      "label": "301 redirect at the edge",
+      "at": [396, 546],
+      "width": 100,
+      "kind": "dashed"
+    }
+  ]
+}
