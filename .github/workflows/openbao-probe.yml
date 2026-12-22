@@ -26,7 +26,7 @@ jobs:
       id-token: write # exchanged for a probe-only OpenBao token
     steps:
       # Read the address from the same immutable reader metadata instead of
-      # copying a private host into the workflow or adding a secret.
+      # copying a private host into the workflow.
       - name: Get the pinned reader metadata
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -66,8 +66,8 @@ jobs:
           path: ${{ steps.inputs.outputs.path }}
           bao-addr: ${{ steps.inputs.outputs.bao-addr }}
           # A hosted runner joins the tailnet as a short-lived node.
-          tailscale-client-id: ${{ vars.TS_WIF_CLIENT_ID }}
-          tailscale-audience: ${{ vars.TS_WIF_AUDIENCE }}
+          tailscale-client-id: ${{ secrets.TS_WIF_CLIENT_ID }}
+          tailscale-audience: ${{ secrets.TS_WIF_AUDIENCE }}
           join-tailnet: "true"
           assert-denial: "true"
 

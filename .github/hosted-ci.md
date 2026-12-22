@@ -24,6 +24,7 @@ and confirm that a lint error blocks merging even if the proposed workflow omits
 grant private runner access to clear a queue.
 
 The deploy and the manual OpenBao probe run only on a push to `main` or a manual dispatch, never for a
-pull request. They use a hosted runner that joins the tailnet through a federated identity held as
-repository variables, and an OpenBao role that admits only this repository on `main` from a
-GitHub-hosted runner.
+pull request. They use a hosted runner that joins the tailnet through a federated identity, and
+an OpenBao role that admits only this repository on `main` from a GitHub-hosted runner. The identity
+and the OpenBao address are repository secrets. They are not credentials: a secret is masked in the
+public log, and a variable is printed. Do not turn one back into a variable.
