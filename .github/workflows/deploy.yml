@@ -17,7 +17,7 @@ jobs:
     if: github.repository == 'm7kni/brewmdm-website'
     # A standard GitHub-hosted runner: the repository is public, so no private runner group serves it.
     # The job joins the tailnet as a short-lived node to reach OpenBao.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
       contents: read
