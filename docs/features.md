@@ -5,9 +5,13 @@ hide:
   - navigation
   - toc
 brew_chrome: true
+brew_wide: true
 ---
 
 # Features
+
+<div class="brew-split" markdown>
+<div markdown>
 
 BrewMDM is a full MDM for Macs, iPhones and iPads that you host yourself. It enrols devices, configures
 them, keeps them up to date, delivers their software and shows you their state. On Macs it also manages
@@ -17,6 +21,14 @@ What a device accepts depends on its OS version and on how it was enrolled.
 
 BrewMDM is pre-release. There is no public self-host download yet. The release status lives on the
 [about page](/about/#self-host-release-status).
+
+</div>
+<figure class="brew-shot">
+<a class="brew-shot__light" href="/assets/shots/devices-light.webp"><img src="/assets/shots/devices-light.webp" alt="Console device list showing example Macs with their compliance, OS version and last check-in" width="936" height="640" loading="lazy"></a>
+<a class="brew-shot__dark" href="/assets/shots/devices-dark.webp"><img src="/assets/shots/devices-dark.webp" alt="Console device list showing example Macs with their compliance, OS version and last check-in" width="936" height="640" loading="lazy"></a>
+<figcaption>The BrewMDM console, shown with invented example data.</figcaption>
+</figure>
+</div>
 
 ## What is built so far
 
@@ -28,7 +40,10 @@ BrewMDM cannot be downloaded yet, so this is where it stands. Last checked on 22
 - **○ Planned** means it is still to come.
 - **–** means it does not apply, or is not offered on that platform.
 
-### Enrolment
+<div class="brew-matrix" markdown>
+<div class="brew-matrix__group" markdown>
+
+### <span class="brew-ico brew-ico--laptop" aria-hidden="true"></span>Enrolment
 
 | Feature | Mac | iPhone and iPad |
 | --- | --- | --- |
@@ -42,7 +57,10 @@ BrewMDM cannot be downloaded yet, so this is where it stands. Last checked on 22
 | Moving from another MDM in planned waves | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
 | Shared iPad | <span class="brew-plan">–</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
 
-### Configuration
+</div>
+<div class="brew-matrix__group" markdown>
+
+### <span class="brew-ico brew-ico--sliders" aria-hidden="true"></span>Configuration
 
 | Feature | Mac | iPhone and iPad |
 | --- | --- | --- |
@@ -54,7 +72,10 @@ BrewMDM cannot be downloaded yet, so this is where it stands. Last checked on 22
 | Mac security benchmarks | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
 | Platform SSO during Setup Assistant | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-plan">–</span> |
 
-### OS updates
+</div>
+<div class="brew-matrix__group" markdown>
+
+### <span class="brew-ico brew-ico--updates" aria-hidden="true"></span>OS updates
 
 | Feature | Mac | iPhone and iPad |
 | --- | --- | --- |
@@ -62,7 +83,10 @@ BrewMDM cannot be downloaded yet, so this is where it stands. Last checked on 22
 | Enforced OS version by a deadline | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
 | Apple beta programme choices | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
 
-### Security and remote actions
+</div>
+<div class="brew-matrix__group" markdown>
+
+### <span class="brew-ico brew-ico--shield" aria-hidden="true"></span>Security and remote actions
 
 | Feature | Mac | iPhone and iPad |
 | --- | --- | --- |
@@ -73,7 +97,10 @@ BrewMDM cannot be downloaded yet, so this is where it stands. Last checked on 22
 | FileVault recovery key escrow and rotation | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
 | Recovery Lock and local administrator passwords | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
 
-### Apps and software
+</div>
+<div class="brew-matrix__group" markdown>
+
+### <span class="brew-ico brew-ico--apps" aria-hidden="true"></span>Apps and software
 
 | Feature | Mac | iPhone and iPad |
 | --- | --- | --- |
@@ -86,7 +113,10 @@ BrewMDM cannot be downloaded yet, so this is where it stands. Last checked on 22
 | Automatic updates for other Mac apps | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-plan">–</span> |
 | Scripts, on demand or on a schedule | <span class="brew-status brew-status--warn">◐ In progress</span> | <span class="brew-plan">–</span> |
 
-### Homebrew
+</div>
+<div class="brew-matrix__group" markdown>
+
+### <span class="brew-ico brew-ico--package" aria-hidden="true"></span>Homebrew
 
 | Feature | Mac | iPhone and iPad |
 | --- | --- | --- |
@@ -96,7 +126,10 @@ BrewMDM cannot be downloaded yet, so this is where it stands. Last checked on 22
 | Staged updates in rings | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
 | Vulnerability matching | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
 
-### Platform and operations
+</div>
+<div class="brew-matrix__group" markdown>
+
+### <span class="brew-ico brew-ico--server" aria-hidden="true"></span>Platform and operations
 
 | Feature | Status |
 | --- | --- |
@@ -114,114 +147,212 @@ BrewMDM cannot be downloaded yet, so this is where it stands. Last checked on 22
 | Homebrew on Linux | <span class="brew-status brew-status--warn">◐ In progress</span> |
 | Public self-host download | <span class="brew-plan">○ Planned</span> |
 
+</div>
+</div>
+
 ## Enrol devices
 
-### Automated Device Enrolment
+<div class="brew-cards" markdown>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--laptop" aria-hidden="true"></span>Automated Device Enrolment
 
 Macs, iPhones and iPads that belong to your organisation join during Setup Assistant, once you have
 assigned them to BrewMDM in Apple Business. You choose the setup screens people see and the minimum OS
 version for a Mac.
 
-### Enrolment with a work account
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--user" aria-hidden="true"></span>Enrolment with a work account
 
 People sign in with a Managed Apple Account in Settings. Personal devices use Apple's User Enrolment,
 which limits what an administrator can see. Organisation devices can use Device Enrolment instead.
 
-### Mac enrolment page and profiles
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--file" aria-hidden="true"></span>Mac enrolment page and profiles
 
 Share a page where people enrol their own Mac, or download a profile and install it on one device.
 
+</div>
+</div>
+
 ## Configure devices
 
-### Profiles and declarations
+<div class="brew-split brew-split--media" markdown>
+<div class="brew-cards brew-cards--stack" markdown>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--file" aria-hidden="true"></span>Profiles and declarations
 
 Build or upload configuration profiles and native declarations. BrewMDM checks them against Apple's
 published schema for each platform before it sends them. Assign them to groups, and withdraw them when you
 no longer need them.
 
-### Declarative Device Management
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--stack" aria-hidden="true"></span>Declarative Device Management
 
 Devices that support declarations apply them on their own and report their status. BrewMDM shows what you
 configured separately from what the device says is active, so a setting that never took effect is visible.
 
-### Software updates
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--updates" aria-hidden="true"></span>Software updates
 
 Set how updates behave, and enforce an OS version by a deadline for a group of devices.
 
-### Certificates
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--certificate" aria-hidden="true"></span>Certificates
 
 Issue certificates to managed devices for services such as Wi-Fi and VPN, from the built-in authority or
 your own.
 
+</div>
+</div>
+<div class="brew-shots" markdown>
+<figure class="brew-shot">
+<a class="brew-shot__light" href="/assets/shots/library-light.webp"><img src="/assets/shots/library-light.webp" alt="Console configuration list showing example profiles and declarations with their delivery state" width="936" height="640" loading="lazy"></a>
+<a class="brew-shot__dark" href="/assets/shots/library-dark.webp"><img src="/assets/shots/library-dark.webp" alt="Console configuration list showing example profiles and declarations with their delivery state" width="936" height="640" loading="lazy"></a>
+<figcaption>The BrewMDM console, shown with invented example data.</figcaption>
+</figure>
+<figure class="brew-shot">
+<a class="brew-shot__light" href="/assets/shots/updates-light.webp"><img src="/assets/shots/updates-light.webp" alt="Console OS updates list showing example target versions and deadlines for groups of devices" width="936" height="640" loading="lazy"></a>
+<a class="brew-shot__dark" href="/assets/shots/updates-dark.webp"><img src="/assets/shots/updates-dark.webp" alt="Console OS updates list showing example target versions and deadlines for groups of devices" width="936" height="640" loading="lazy"></a>
+</figure>
+</div>
+</div>
+
 ## Secure and recover devices
 
-### Recovery keys and passwords
+<div class="brew-cards" markdown>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--key" aria-hidden="true"></span>Recovery keys and passwords
 
 Hold FileVault recovery keys, Activation Lock bypass codes, Recovery Lock passwords and managed local
 administrator passwords. Revealing one is recorded in the audit log.
 
-### Remote actions
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--lock" aria-hidden="true"></span>Remote actions
 
 Lock, restart, shut down or erase a device. Put a supervised iPhone or iPad into Lost Mode and ask for its
 location.
 
+</div>
+</div>
+
 ## Deliver software
 
-### App Store apps
+<div class="brew-cards" markdown>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--store" aria-hidden="true"></span>App Store apps
 
 Assign apps from Apple Apps and Books to groups of devices, with their licences and their managed
 configuration.
 
-### Signed Mac packages
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--package" aria-hidden="true"></span>Signed Mac packages
 
 Import a signed package, approve that exact version, and assign it to Macs or groups. BrewMDM checks the
 signature against the publishers you trust.
 
-### Self-service
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--hand" aria-hidden="true"></span>Self-service
 
 People can ask for software from the BrewMDM app on their Mac: a Homebrew formula, or a signed package you
 have offered to their group. You decide which requests need an administrator's approval. Self-service does
 not install casks.
+
+</div>
+</div>
 
 ## Manage Homebrew
 
 This works on Macs that run the BrewMDM agent: Apple Silicon Macs on macOS 27 or later. The agent enrols
 separately from Apple device management, so a Mac can use either or both.
 
-### Fleet inventory
+<div class="brew-split brew-split--media" markdown>
+<div class="brew-cards brew-cards--stack" markdown>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--stack" aria-hidden="true"></span>Fleet inventory
 
 See the formulae and casks installed on each Mac, the versions in use, packages that are out of date,
 and the drift between a device and its assigned policy.
 
-### Signed policy and offline enforcement
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--shield" aria-hidden="true"></span>Signed policy and offline enforcement
 
 Policies are signed before an agent accepts them. A Mac keeps enforcing the policy it has already received
 while it is away from the network, then reconciles when it returns. BrewMDM updates casks that are already
 installed and can remove ones your policy prohibits. It does not install new casks.
 
-### Rings and notifications
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--bell" aria-hidden="true"></span>Rings and notifications
 
 Put Macs in canary, early and broad rings, and send a Homebrew change to a small group before the rest
 of the fleet. Notify the people responsible by email, Slack or a signed webhook when an update or a
 device needs their attention.
 
+</div>
+</div>
+<figure class="brew-shot">
+<a class="brew-shot__light" href="/assets/shots/packages-light.webp"><img src="/assets/shots/packages-light.webp" alt="Console package inventory showing example formulae, the versions installed and how many Macs are behind" width="936" height="640" loading="lazy"></a>
+<a class="brew-shot__dark" href="/assets/shots/packages-dark.webp"><img src="/assets/shots/packages-dark.webp" alt="Console package inventory showing example formulae, the versions installed and how many Macs are behind" width="936" height="640" loading="lazy"></a>
+<figcaption>The BrewMDM console, shown with invented example data.</figcaption>
+</figure>
+</div>
+
 ## See and control the whole fleet
 
-### Compliance
+<div class="brew-cards" markdown>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--checks" aria-hidden="true"></span>Compliance
 
 Check devices against your rules. A missing or old reading is shown as unknown, never as a pass.
 
-### Vulnerability intelligence
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--bug" aria-hidden="true"></span>Vulnerability intelligence
 
 When an operator turns on the vulnerability feeds, the Homebrew packages on your Macs are matched to known
 vulnerabilities, so you can see which Macs are affected and what to update first.
 
-### SCIM and SSO
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--users" aria-hidden="true"></span>SCIM and SSO
 
 Sign in through the identity provider your organisation already uses, and bring in people and groups with
 SCIM. Built-in and custom roles decide who can do what.
 
-### Audit trail
+</div>
+<div class="brew-card" markdown>
+
+### <span class="brew-ico brew-ico--history" aria-hidden="true"></span>Audit trail
 
 Keep an audit trail of policy, device, identity, and administrator actions so an operator can answer
 what changed, when, and by whom.
+
+</div>
+</div>

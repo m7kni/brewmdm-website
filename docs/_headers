@@ -50,6 +50,12 @@
 /assets/social/*
   Cache-Control: public, max-age=600
 
+/assets/shots/*
+  Cache-Control: public, max-age=600
+
+/assets/icons/*
+  Cache-Control: public, max-age=600
+
 /stylesheets/*
   Cache-Control: public, max-age=600
 

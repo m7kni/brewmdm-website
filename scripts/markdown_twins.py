@@ -47,6 +47,12 @@ FRONT_MATTER = re.compile(r"\A---\r?\n.*?\r?\n---\r?\n", re.DOTALL)
 # The feature tables mark each state with a styling span. The words inside it are
 # content, the tags are not.
 SPAN_TAG = re.compile(r"</?span\b[^>]*>")
+# Screenshots and the aria-hidden diagram are pictures, and the div lines are
+# layout. None of them is content in a plain document.
+PICTURE = re.compile(r'<figure\b.*?</figure>|<div[^>]*aria-hidden="true">.*?</div>', re.DOTALL)
+DIV_LINE = re.compile(r"^</?div\b[^>]*>\n", re.MULTILINE)
+# An icon on its own line, or ahead of a heading's words.
+ICON = re.compile(r"<span[^>]*brew-ico[^>]*></span>")
 
 FOOTER = """
 ---
@@ -155,7 +161,8 @@ def render(path: str, source_path: Path) -> str:
             first_break = body.index("\n")
             body = f"{body[:first_break]}\n\n> {description}\n{body[first_break:]}"
     else:
-        body = SPAN_TAG.sub("", body)
+        body = DIV_LINE.sub("", PICTURE.sub("", body))
+        body = SPAN_TAG.sub("", ICON.sub("", body))
     body = body.rstrip() + "\n" + FOOTER.format(url=f"https://brewmdm.app{path}")
     # Extraction leaves runs of blank lines where chrome was dropped.
     return re.sub(r"\n{3,}", "\n\n", body).strip() + "\n"

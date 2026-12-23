@@ -780,6 +780,8 @@ class AgentReadinessTests(unittest.TestCase):
                 "/assets/fonts/*": "public, max-age=31536000, immutable",
                 "/assets/brand/*": short,
                 "/assets/social/*": short,
+                "/assets/shots/*": short,
+                "/assets/icons/*": short,
                 "/stylesheets/*": short,
                 "/javascripts/*": short,
             },
@@ -1289,6 +1291,12 @@ class MarkdownRepresentationTests(unittest.TestCase):
             self.assertFalse(rendered.startswith("---"))
             self.assertNotIn("hide:\n", rendered)
             self.assertTrue(rendered.startswith("# "))
+
+    def test_the_markdown_twins_carry_no_layout_markup(self) -> None:
+        for page in ("/features/", "/about/"):
+            rendered = markdown_twins.render(page, ROOT / "docs" / f"{page.strip('/')}.md")
+            for tag in ("<div", "<span", "<figure", "<img", "brew-"):
+                self.assertNotIn(tag, rendered, f"{page} twin carries {tag}")
 
     def test_the_published_twins_are_what_the_generator_renders(self) -> None:
         site = build_site()
