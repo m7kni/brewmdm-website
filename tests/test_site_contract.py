@@ -626,6 +626,36 @@ class StaticAssetsTests(unittest.TestCase):
         ):
             self.assertNotIn(gone, privacy.lower())
 
+    def test_reporting_copy_is_plain_and_says_who_receives_it(self) -> None:
+        privacy = " ".join(read("docs", "privacy.md").split())
+
+        for jargon in (
+            "closed-code",
+            "closed vocabulary",
+            "argument-shape",
+            "observation point",
+            "user-origin",
+            "privacy grants",
+            "Command telemetry",
+        ):
+            self.assertNotIn(jargon.lower(), privacy.lower())
+        for plain in (
+            "Scripts that your administrators write",
+            "An Owner (the highest console role in your deployment)",
+            "The opt-out does not stop",
+        ):
+            self.assertIn(plain, privacy)
+        # "No telemetry" beside a default-on count of commands reads as a
+        # contradiction. Each page says who receives nothing.
+        for page in ("index.md", "about.md", "privacy.md"):
+            text = " ".join(read("docs", page).split()).lower()
+            self.assertEqual(
+                len(re.findall(r"\bno telemetry\b(?! to m7kni)", text)),
+                0,
+                f"{page} says 'no telemetry' without saying to whom",
+            )
+            self.assertIn("no telemetry to m7kni", text, page)
+
 
 class ConsentBarTests(unittest.TestCase):
     """The vendored cookie bar must not hide or lose the focus it covers."""
