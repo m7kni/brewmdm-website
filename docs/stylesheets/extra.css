@@ -610,6 +610,9 @@ a.brew-lockup:hover {
   color: var(--color-fg-soft);
 }
 
+/* The class sets a display, which would otherwise show a hidden control. */
+.md-typeset .brew-button--quiet[hidden] { display: none; }
+
 .md-typeset .brew-button--quiet:hover:not(:disabled) {
   background: none;
   border-color: var(--color-bg-accent);

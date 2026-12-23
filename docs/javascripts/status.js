@@ -30,6 +30,7 @@
   }
 
   var latest = 0;
+  var paused = false;
   function refresh() {
     var mine = ++latest;
     fetch("/status.json", { cache: "no-store", signal: AbortSignal.timeout(TIMEOUT_MS) })
@@ -49,6 +50,7 @@
 
   // A page left in the background keeps no state for the reader who returns.
   function returned() {
+    if (paused) return;
     show({}, "Reading the checks.");
     refresh();
   }
@@ -60,7 +62,20 @@
     if (event.persisted) returned();
   });
   setInterval(function () {
-    if (document.visibilityState === "visible") refresh();
+    if (!paused && document.visibilityState === "visible") refresh();
   }, REFRESH_MS);
+
+  // Nothing changes while paused, so no state stays up to age. Discard a read already under way.
+  var pause = document.querySelector("[data-status-pause]");
+  if (pause) {
+    pause.hidden = false;
+    pause.addEventListener("click", function () {
+      paused = !paused;
+      pause.textContent = paused ? "Resume updates" : "Pause updates";
+      if (!paused) return returned();
+      latest++;
+      show({}, "Updates are paused. Resume them to read the checks.");
+    });
+  }
   refresh();
 })();
