@@ -575,6 +575,12 @@ class StaticAssetsTests(unittest.TestCase):
             self.assertIn(f"](https://brewmdm.app{route})", llms)
             self.assertIn(f"Markdown: https://brewmdm.app{route}index.md\n", llms)
 
+    def test_the_status_twin_leaves_out_the_script_only_control(self) -> None:
+        twin = markdown_twins.render("/status/", ROOT / "docs" / "status.md")
+
+        self.assertNotIn("<button", twin)
+        self.assertIn("needs JavaScript", twin)
+
     def test_the_twins_are_served_as_markdown(self) -> None:
         headers = read("docs", "_headers")
 

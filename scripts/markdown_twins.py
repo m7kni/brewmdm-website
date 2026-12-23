@@ -50,6 +50,8 @@ SPAN_TAG = re.compile(r"</?span\b[^>]*>")
 # layout. None of them is content in a plain document.
 PICTURE = re.compile(r'<figure\b.*?</figure>|<div[^>]*aria-hidden="true">.*?</div>', re.DOTALL)
 DIV_LINE = re.compile(r"^</?div\b[^>]*>\n", re.MULTILINE)
+# A control that a script reveals does nothing in a plain document.
+HIDDEN_BUTTON = re.compile(r"^<button\b[^>]*\shidden>.*?</button>\n", re.MULTILINE)
 # An icon on its own line, or ahead of a heading's words.
 ICON = re.compile(r"<span[^>]*brew-ico[^>]*></span>")
 
@@ -160,7 +162,7 @@ def render(path: str, source_path: Path) -> str:
             first_break = body.index("\n")
             body = f"{body[:first_break]}\n\n> {description}\n{body[first_break:]}"
     else:
-        body = DIV_LINE.sub("", PICTURE.sub("", body))
+        body = DIV_LINE.sub("", PICTURE.sub("", HIDDEN_BUTTON.sub("", body)))
         body = SPAN_TAG.sub("", ICON.sub("", body))
     body = body.rstrip() + "\n" + FOOTER.format(url=f"https://brewmdm.app{path}")
     # Extraction leaves runs of blank lines where chrome was dropped.
