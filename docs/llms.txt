@@ -51,12 +51,6 @@ Each page has a Markdown version at the same address with `index.md` on the end.
   Markdown: https://brewmdm.app/features/index.md
 - [Changelog](https://brewmdm.app/changelog/): the dated record of public changes.
   Markdown: https://brewmdm.app/changelog/index.md
-- [23 December 2026](https://brewmdm.app/changelog/2026-12-23-the-story-so-far/):
-  the main steps from August to December 2026.
-  Markdown: https://brewmdm.app/changelog/2026-12-23-the-story-so-far/index.md
-- [22 September 2026](https://brewmdm.app/changelog/2026-09-22-public-surfaces/):
-  the features, changelog and status pages were added.
-  Markdown: https://brewmdm.app/changelog/2026-09-22-public-surfaces/index.md
 - [Status](https://brewmdm.app/status/): whether the website and the push certificate
   signing service answer. The live states are at https://brewmdm.app/status.json
   Markdown: https://brewmdm.app/status/index.md

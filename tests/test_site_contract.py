@@ -415,7 +415,7 @@ class SiteContractTests(unittest.TestCase):
         changelog = (site / "changelog" / "index.html").read_text(encoding="utf-8")
         status = (site / "status" / "index.html").read_text(encoding="utf-8")
 
-        for path in ("features", "changelog", "status", "changelog/2026-09-22-public-surfaces"):
+        for path in ("features", "changelog", "status"):
             self.assertTrue((site / path / "index.html").is_file(), f"/{path}/ was not built")
 
         for href in ("/features/", "/changelog/", "/status/", "https://docs.brewmdm.app/"):
@@ -435,7 +435,12 @@ class SiteContractTests(unittest.TestCase):
         ):
             self.assertIn(capability, features)
 
-        self.assertIn("/changelog/2026-09-22-public-surfaces/", changelog)
+        # One changelog page; the old entry addresses redirect to it.
+        self.assertEqual(sorted(p.name for p in (site / "changelog").iterdir() if p.is_dir()), [])
+        redirects = (site / "_redirects").read_text(encoding="utf-8").splitlines()
+        for entry in ("2026-09-22-public-surfaces", "2026-12-23-the-story-so-far"):
+            self.assertIn(f"/changelog/{entry}/* /changelog/ 301", redirects)
+        self.assertIn("August 2026", changelog)
         # The built page claims nothing: only a live read may replace "Unknown".
         self.assertEqual(status.count("– Unknown</span>"), 2)
         for word in ("Working", "Some checks failing", "Not answering"):
@@ -1232,8 +1237,6 @@ class StructuredDataTests(unittest.TestCase):
             "privacy",
             "features",
             "changelog",
-            "changelog/2026-09-22-public-surfaces",
-            "changelog/2026-12-23-the-story-so-far",
             "status",
         )
         self.assertEqual(sitemap.count("<url>"), len(public_pages))
