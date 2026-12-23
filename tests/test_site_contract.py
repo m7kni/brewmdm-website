@@ -1116,6 +1116,29 @@ class FleetTableTests(unittest.TestCase):
         self.assertIn('id="fleet-view-label"', homepage)
         self.assertEqual(homepage.count('<th scope="row" class="brew-host">'), 6)
 
+    def test_the_status_tables_are_styled_from_the_design_tokens(self) -> None:
+        stylesheet = read("docs", "stylesheets", "extra.css")
+        frame = (
+            ".md-typeset .brew-prose > .md-typeset__scrollwrap,\n"
+            ".md-typeset .brew-prose > table:not([class])"
+        )
+        table = ".md-typeset .brew-prose table:not([class])"
+
+        for selector, declaration in (
+            (frame, "border: 1px solid var(--color-border-default)"),
+            (frame, "background: var(--color-bg-surface)"),
+            (frame, "border-radius: var(--radius-container)"),
+            (f"{table} thead th", "background: var(--color-bg-hover)"),
+            (f"{table} :is(th, td)", "border-bottom: 1px solid var(--color-border-default)"),
+        ):
+            self.assertRegex(
+                stylesheet,
+                rf"(?m)^{re.escape(selector)} \{{[^}}]*{re.escape(declaration)};",
+            )
+        # The Markdown the two pages are written in is what the selectors match.
+        for page in ("features.md", "status.md"):
+            self.assertRegex(read("docs", page), r"(?m)^\| --- \|")
+
 
 class StructuredDataTests(unittest.TestCase):
     def _graph(self) -> list[dict]:

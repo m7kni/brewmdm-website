@@ -737,3 +737,55 @@ a.brew-lockup:hover {
 .md-typeset .md-typeset__table { display: block; margin-inline: 0; padding-inline: 0; }
 .md-typeset .md-typeset__table table:not([class]) { display: table; width: 100%; }
 .md-typeset .md-typeset__table table:not([class]) th:first-child { width: 56%; }
+
+/* The same frame and ink as the fleet table. The theme wraps each Markdown
+   table in a scroll wrapper; without JavaScript the table stands on its own. */
+.md-typeset .brew-prose > .md-typeset__scrollwrap,
+.md-typeset .brew-prose > table:not([class]) {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-container);
+  background: var(--color-bg-surface);
+}
+
+.md-typeset .brew-prose .md-typeset__table { margin: 0; }
+
+.md-typeset .brew-prose .md-typeset__table table:not([class]) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.md-typeset .brew-prose table:not([class]) { font-size: var(--font-size-md); }
+
+.md-typeset .brew-prose table:not([class]) :is(th, td) {
+  min-width: 0;
+  height: var(--row-table);
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  border-bottom: 1px solid var(--color-border-default);
+  vertical-align: middle;
+}
+
+.md-typeset .brew-prose table:not([class]) thead th {
+  border-bottom: 1px solid var(--color-border-strong);
+  background: var(--color-bg-hover);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-2xs);
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  color: var(--color-fg-muted);
+}
+
+.md-typeset .brew-prose table:not([class]) tbody tr:last-child td { border-bottom: 0; }
+
+.md-typeset .brew-prose table:not([class]) tbody tr:hover {
+  background: none;
+  box-shadow: none;
+}
+
+@media screen and (max-width: 46rem) {
+  .md-typeset .brew-prose table:not([class]) :is(th, td) { padding-inline: var(--space-2); }
+  .md-typeset .brew-prose table:not([class]) thead th { letter-spacing: normal; }
+  .md-typeset .brew-prose table:not([class]) th:first-child { width: auto; }
+}
