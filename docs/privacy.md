@@ -17,10 +17,43 @@ own infrastructure, and nothing it manages reaches us.
 
 ## The short version
 
-- [Google Analytics](#analytics-and-cookies) runs only if you agree. Saying no does not stop the
-  site working.
-- We do not sell, rent or share personal data for anyone else's marketing, and we run no
-  advertising tags.
+<div class="brew-cards brew-cards--three" markdown>
+<div class="brew-card" markdown>
+
+<span class="brew-ico brew-ico--cloudoff" aria-hidden="true"></span>
+
+BrewMDM sends no telemetry to M7KNI: we get no usage data, and we never see your fleet.
+
+</div>
+<div class="brew-card" markdown>
+
+<span class="brew-ico brew-ico--hand" aria-hidden="true"></span>
+
+[Google Analytics](#analytics-and-cookies) runs only if you agree. Saying no does not stop the
+site working.
+
+</div>
+<div class="brew-card" markdown>
+
+<span class="brew-ico brew-ico--prohibit" aria-hidden="true"></span>
+
+We do not sell, rent or share personal data for anyone else's marketing, and we run no
+advertising tags.
+
+</div>
+</div>
+
+<div class="brew-jump" markdown>
+
+- [The software](#the-software-does-not-report-to-m7kni)
+- [Agent data](#agent-data-in-your-deployment)
+- [Analytics and cookies](#analytics-and-cookies)
+- [Who else handles it](#who-else-handles-it)
+- [How long we keep it](#how-long-we-keep-it)
+- [Your rights](#your-rights)
+- [Complaining](#complaining)
+
+</div>
 
 ## Who is responsible
 

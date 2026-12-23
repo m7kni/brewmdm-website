@@ -107,30 +107,43 @@ hide:
 
 <div class="brew-rows">
 <div class="brew-row">
-<span class="brew-row__num">01</span>
+<span class="brew-ico brew-ico--laptop" aria-hidden="true"></span>
 <h3 class="brew-row__title">Enrol every device</h3>
 <p class="brew-row__body">Bring in organisation-owned Macs, iPhones and iPads through Automated Device Enrolment. Let people enrol their own devices with a work account.</p>
 </div>
 <div class="brew-row">
-<span class="brew-row__num">02</span>
+<span class="brew-ico brew-ico--sliders" aria-hidden="true"></span>
 <h3 class="brew-row__title">Configure them declaratively</h3>
 <p class="brew-row__body">Send profiles and native declarations, checked against Apple’s schema first. See what each device reports back, not only what you sent.</p>
 </div>
 <div class="brew-row">
-<span class="brew-row__num">03</span>
+<span class="brew-ico brew-ico--shield" aria-hidden="true"></span>
 <h3 class="brew-row__title">Keep them current and secure</h3>
 <p class="brew-row__body">Enforce OS updates by a deadline, hold FileVault recovery keys, and lock, locate or erase a lost device.</p>
 </div>
 <div class="brew-row">
-<span class="brew-row__num">04</span>
+<span class="brew-ico brew-ico--apps" aria-hidden="true"></span>
 <h3 class="brew-row__title">Deliver software</h3>
 <p class="brew-row__body">Assign App Store apps and signed Mac packages to groups, or offer them for people to install when they need them.</p>
 </div>
 <div class="brew-row">
-<span class="brew-row__num">05</span>
+<span class="brew-ico brew-ico--package" aria-hidden="true"></span>
 <h3 class="brew-row__title">Manage Homebrew properly</h3>
 <p class="brew-row__body">See every formula and cask across your Macs, set what is allowed, and roll updates out on your schedule.</p>
 </div>
+</div>
+
+<div class="brew-gallery">
+<figure class="brew-shot">
+<a class="brew-shot__light" href="/assets/shots/library-light.webp"><img src="/assets/shots/library-light.webp" alt="Console configuration list showing example profiles and declarations with their delivery state" width="936" height="640" loading="lazy"></a>
+<a class="brew-shot__dark" href="/assets/shots/library-dark.webp"><img src="/assets/shots/library-dark.webp" alt="Console configuration list showing example profiles and declarations with their delivery state" width="936" height="640" loading="lazy"></a>
+<figcaption>The BrewMDM console, shown with invented example data.</figcaption>
+</figure>
+<figure class="brew-shot">
+<a class="brew-shot__light" href="/assets/shots/packages-light.webp"><img src="/assets/shots/packages-light.webp" alt="Console package inventory showing example formulae, the versions installed and how many Macs are behind" width="936" height="640" loading="lazy"></a>
+<a class="brew-shot__dark" href="/assets/shots/packages-dark.webp"><img src="/assets/shots/packages-dark.webp" alt="Console package inventory showing example formulae, the versions installed and how many Macs are behind" width="936" height="640" loading="lazy"></a>
+<figcaption>The BrewMDM console, shown with invented example data.</figcaption>
+</figure>
 </div>
 
 </div>

@@ -1293,7 +1293,7 @@ class MarkdownRepresentationTests(unittest.TestCase):
             self.assertTrue(rendered.startswith("# "))
 
     def test_the_markdown_twins_carry_no_layout_markup(self) -> None:
-        for page in ("/features/", "/about/"):
+        for page in ("/features/", "/about/", "/contact/"):
             rendered = markdown_twins.render(page, ROOT / "docs" / f"{page.strip('/')}.md")
             for tag in ("<div", "<span", "<figure", "<img", "brew-"):
                 self.assertNotIn(tag, rendered, f"{page} twin carries {tag}")

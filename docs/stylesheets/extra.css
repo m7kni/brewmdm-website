@@ -708,7 +708,7 @@ a.brew-lockup:hover {
   .brew-footer { gap: var(--space-4); }
   .brew-footer__mono { margin-left: 0; flex-basis: 100%; }
   .md-typeset .brew-fleet__table :is(thead, tbody) :is(th, td) { padding-inline: var(--space-2); }
-  .md-typeset .brew-fleet__table thead th { white-space: normal; letter-spacing: normal; }
+  .md-typeset .brew-fleet__table thead th { white-space: normal; overflow-wrap: normal; letter-spacing: normal; }
   .md-typeset .brew-num .brew-meter { display: none; }
   .md-typeset .brew-dot { display: none; }
 }
@@ -814,6 +814,9 @@ a.brew-lockup:hover {
 .brew-ico--checks { --ico: url("/assets/icons/checks.svg"); }
 .brew-ico--cloudoff { --ico: url("/assets/icons/cloudoff.svg"); }
 .brew-ico--code { --ico: url("/assets/icons/code.svg"); }
+.brew-ico--envelope { --ico: url("/assets/icons/envelope.svg"); }
+.brew-ico--megaphone { --ico: url("/assets/icons/megaphone.svg"); }
+.brew-ico--prohibit { --ico: url("/assets/icons/prohibit.svg"); }
 .brew-ico--file { --ico: url("/assets/icons/file.svg"); }
 .brew-ico--hand { --ico: url("/assets/icons/hand.svg"); }
 .brew-ico--history { --ico: url("/assets/icons/history.svg"); }
@@ -942,4 +945,29 @@ a.brew-lockup:hover {
   .md-typeset .brew-matrix .md-typeset__table table:not([class]) th:first-child { width: auto; }
   .md-typeset .brew-flow { flex-direction: column; }
   .md-typeset .brew-flow__link { width: 0; height: var(--space-6); border-top: 0; border-left: 2px dashed var(--color-bg-accent); }
+}
+
+.md-typeset .brew-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: var(--space-6); margin-top: var(--space-8); }
+
+.md-typeset .brew-cards--two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.md-typeset .brew-cards--three { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); }
+.md-typeset .brew-card h2 {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  color: var(--color-fg-default);
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
+.md-typeset .brew-jump ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.md-typeset .brew-jump li { margin: 0; }
+.md-typeset .brew-jump a {
+  display: block;
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-md);
+  text-decoration: none;
 }
