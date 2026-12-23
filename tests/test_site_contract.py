@@ -467,7 +467,7 @@ class StaticAssetsTests(unittest.TestCase):
                 "directory": "./site",
                 "not_found_handling": "404-page",
                 "binding": "ASSETS",
-                "run_worker_first": ["/status.json"],
+                "run_worker_first": ["/status.json", "/assets/fonts/*"],
             },
         )
         self.assertEqual(
@@ -784,6 +784,11 @@ class AgentReadinessTests(unittest.TestCase):
                 "/javascripts/*": short,
             },
         )
+        # A rule matches a missing file too, so a long-cached path has to run the Worker.
+        first = tomllib.loads(read("wrangler.toml"))["assets"]["run_worker_first"]
+        for path, value in rules.items():
+            if value != short:
+                self.assertIn(path, first)
 
     def test_llms_txt_links_every_indexable_page(self) -> None:
         llms = read("docs", "llms.txt")
