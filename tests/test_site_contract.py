@@ -333,6 +333,18 @@ class SiteContractTests(unittest.TestCase):
                         if len(line) > 1:
                             self.assertNotIn(line, result.stdout + result.stderr)
 
+    def test_active_deploy_is_not_cancelled_by_a_newer_run(self) -> None:
+        lines = read(".github", "workflows", "deploy.yml").splitlines()
+        start = lines.index("concurrency:") + 1
+        block = lines[start : lines.index("", start)]
+        settings = dict(
+            line.strip().split(": ", 1) for line in block if not line.lstrip().startswith("#")
+        )
+
+        # The group keeps one pending run, which a newer trigger replaces; only an
+        # active run needs protecting from cancellation.
+        self.assertEqual(settings, {"group": "production-deploy", "cancel-in-progress": "false"})
+
     def test_deploy_runs_the_wrangler_the_gate_dry_runs(self) -> None:
         deploy_workflow = read(".github", "workflows", "deploy.yml")
         lock = json.loads(read("package-lock.json"))

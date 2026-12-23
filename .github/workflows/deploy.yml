@@ -8,9 +8,11 @@ on:
 permissions:
   contents: read
 
+# A newer run waits for an active one, so a release is never stopped part way.
+# Only one run can wait, and a newer trigger replaces it.
 concurrency:
   group: production-deploy
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
