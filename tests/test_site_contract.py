@@ -1233,6 +1233,7 @@ class StructuredDataTests(unittest.TestCase):
             "features",
             "changelog",
             "changelog/2026-09-22-public-surfaces",
+            "changelog/2026-12-23-the-story-so-far",
             "status",
         )
         self.assertEqual(sitemap.count("<url>"), len(public_pages))

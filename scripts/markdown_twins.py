@@ -35,6 +35,7 @@ PAGES: dict[str, str] = {
     "/": "docs/index.md",
     "/features/": "docs/features.md",
     "/changelog/": "docs/changelog/index.md",
+    "/changelog/2026-12-23-the-story-so-far/": "docs/changelog/2026-12-23-the-story-so-far.md",
     "/changelog/2026-09-22-public-surfaces/": "docs/changelog/2026-09-22-public-surfaces.md",
     "/status/": "docs/status.md",
     "/about/": "docs/about.md",
