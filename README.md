@@ -11,7 +11,8 @@ pages. Product documentation is at [docs.brewmdm.app](https://docs.brewmdm.app/)
 
 The site is built with [Zensical](https://zensical.org/) and served as Cloudflare Workers Static
 Assets: every page and file is answered from the built files in `site/`. One small script answers
-one path, `/status.json`. The site has no database, email sending or form.
+`/status.json` and stops a missing font being cached. The site has no database, email sending or
+form.
 
 ![BrewMDM website preview - Apple device management you run yourself](docs/assets/social/og-image.png)
 

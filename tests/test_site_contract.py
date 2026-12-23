@@ -450,9 +450,9 @@ class SiteContractTests(unittest.TestCase):
 
 
 class StaticAssetsTests(unittest.TestCase):
-    """The site is static assets, with one script that answers /status.json alone."""
+    """The site is static assets, with one script for the status route and the long-cached paths."""
 
-    def test_wrangler_config_runs_the_script_for_the_status_route_only(self) -> None:
+    def test_wrangler_config_runs_the_script_first_on_two_paths_only(self) -> None:
         config = tomllib.loads(read("wrangler.toml"))
 
         # Anything beyond these keys is a binding or a trigger the site does not use.
@@ -467,7 +467,7 @@ class StaticAssetsTests(unittest.TestCase):
                 "directory": "./site",
                 "not_found_handling": "404-page",
                 "binding": "ASSETS",
-                "run_worker_first": ["/status.json"],
+                "run_worker_first": ["/status.json", "/assets/fonts/*"],
             },
         )
         self.assertEqual(
@@ -784,6 +784,11 @@ class AgentReadinessTests(unittest.TestCase):
                 "/javascripts/*": short,
             },
         )
+        # A rule matches a missing file too, so a long-cached path has to run the Worker.
+        first = tomllib.loads(read("wrangler.toml"))["assets"]["run_worker_first"]
+        for path, value in rules.items():
+            if value != short:
+                self.assertIn(path, first)
 
     def test_llms_txt_links_every_indexable_page(self) -> None:
         llms = read("docs", "llms.txt")
