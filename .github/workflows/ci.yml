@@ -37,8 +37,8 @@ jobs:
           cache: npm
 
       - name: Install just
-        uses: rknightion/.github/.github/actions/setup-just@81621dda098024bcc3b8ef6045fe8117327520ba # v1.58.0
-      - uses: rknightion/.github/.github/actions/setup-uv@81621dda098024bcc3b8ef6045fe8117327520ba # v1.58.0
+        uses: rknightion/.github/.github/actions/setup-just@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
+      - uses: rknightion/.github/.github/actions/setup-uv@6b87c19a6b37d32be7853f694fba290b0bd8a58c # v1.64.0
 
       - name: Install dependencies
         run: just setup
