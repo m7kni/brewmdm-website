@@ -1,6 +1,6 @@
 # BrewMDM website
 
-Public site: a Zensical build served as static assets by a Cloudflare Worker. Its one script, `src/status-route.js`, answers `/status.json` and nothing else.
+Public site: a Zensical build served as static assets by a Cloudflare Worker. Its one script, `src/status-route.js`, answers `/status.json` and keeps a missing asset from being cached.
 
 <!-- BEGIN vended: rknightion/.github -->
 ## Contributor rules (vended)

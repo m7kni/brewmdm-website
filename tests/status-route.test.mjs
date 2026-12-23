@@ -49,6 +49,27 @@ async function get(answer, { path = "/status.json", method = "GET", environment 
   return { response, text, body: response.status === 200 && text ? JSON.parse(text) : null };
 }
 
+// The asset server applies docs/_headers by path, to a 404 as much as to a file.
+test("a missing asset is never kept, and one that exists keeps its lifetime", async () => {
+  const year = "public, max-age=31536000, immutable";
+  for (const [status, want] of [
+    [404, "no-store"],
+    [500, "no-store"],
+    [200, year],
+    [304, year],
+  ]) {
+    const body = status === 304 ? null : "asset server";
+    const assets = { fetch: async () => new Response(body, { status, headers: { "Cache-Control": year } }) };
+    const response = await route.fetch(
+      new Request("https://site.example.test/assets/fonts/a.woff2"),
+      { ...env, ASSETS: assets },
+      { waitUntil() {} },
+    );
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("Cache-Control"), want, String(status));
+  }
+});
+
 test("each component reports what its own checks saw", async () => {
   for (const [values, want] of [
     [["1", "1"], "up"],

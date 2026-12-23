@@ -1,9 +1,12 @@
-/* The site's only server code: GET /status.json, the state of two public
- * components as the outside checks last reported it.
+/* The site's only server code. It answers GET /status.json, the state of two
+ * public components as the outside checks last reported it, and it keeps a
+ * missing asset from being cached.
  *
  * Every other request is a static asset. wrangler.toml runs this first for
- * /status.json alone; a path with no asset also arrives here and gets the
- * asset server's own 404 page.
+ * /status.json and for the paths docs/_headers caches for a long time; a path
+ * with no asset also arrives here and gets the asset server's own 404 page.
+ * _headers matches on the path alone, so that 404 would carry the lifetime of
+ * a real file: an error answer is marked no-store.
  *
  * The answer carries component states and a time, and nothing else: no job
  * name, location, address or error text. Whatever cannot be read is "unknown".
@@ -86,7 +89,13 @@ async function status(request, env, ctx) {
 
 export default {
   async fetch(request, env, ctx) {
-    if (new URL(request.url).pathname !== PATH) return env.ASSETS.fetch(request);
+    if (new URL(request.url).pathname !== PATH) {
+      const asset = await env.ASSETS.fetch(request);
+      if (asset.status < 400) return asset;
+      const refused = new Response(asset.body, asset);
+      refused.headers.set("Cache-Control", "no-store");
+      return refused;
+    }
     if (request.method !== "GET" && request.method !== "HEAD") {
       return new Response(null, { status: 405, headers: { Allow: "GET, HEAD" } });
     }
