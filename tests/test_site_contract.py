@@ -450,9 +450,9 @@ class SiteContractTests(unittest.TestCase):
 
 
 class StaticAssetsTests(unittest.TestCase):
-    """The site is static assets, with one script that answers /status.json alone."""
+    """The site is static assets, with one script for the status route and the long-cached paths."""
 
-    def test_wrangler_config_runs_the_script_for_the_status_route_only(self) -> None:
+    def test_wrangler_config_runs_the_script_first_on_two_paths_only(self) -> None:
         config = tomllib.loads(read("wrangler.toml"))
 
         # Anything beyond these keys is a binding or a trigger the site does not use.

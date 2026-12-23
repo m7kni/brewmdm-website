@@ -5,10 +5,11 @@ compatibility_date = "2026-08-03"
 # serving identical content.
 workers_dev = false
 
-# Static assets, and one script for one path. src/status-route.js answers
-# /status.json; every page and file is served without running it. A path with no
-# asset does reach the script, which hands it back to the asset server's 404.
-# `docs/_headers` sets the response headers of everything but /status.json.
+# Static assets, and one script. src/status-route.js answers /status.json. It
+# also runs first on the paths `docs/_headers` caches for a long time, so that a
+# browser never keeps a missing file there; a path with no asset reaches it too.
+# Every other page and file is served without running it. `docs/_headers` sets
+# the response headers of everything but /status.json.
 #
 # The script reads three secrets, set out of band and never named with a value
 # here: STATUS_METRICS_URL, STATUS_METRICS_USER and STATUS_METRICS_TOKEN. Without
@@ -21,7 +22,7 @@ main = "./src/status-route.js"
 directory = "./site"
 not_found_handling = "404-page"
 binding = "ASSETS"
-run_worker_first = ["/status.json"]
+run_worker_first = ["/status.json", "/assets/fonts/*"]
 
 # brewmdm.app is the only domain that SERVES the site. The other three are
 # attached to this Worker but never reach it: each of their zones carries a
