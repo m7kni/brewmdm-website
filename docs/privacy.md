@@ -36,47 +36,54 @@ people who would answer to one. Messages sent through the m7kni.com form are cov
 
 ## The software does not report to M7KNI
 
-BrewMDM is a control plane you host yourself. It has no telemetry, so we never see your fleet, your
-Macs, or what is installed on them. The one request the control plane sends us is a certificate
-signing request, when it sets up an Apple push certificate through our signing service. That request
-carries no fleet data. The next section describes what
-the agent reports within the deployment you operate. The remaining sections cover the website.
+BrewMDM is a control plane you host yourself. It sends no telemetry to M7KNI: we get no usage data,
+and we never see your fleet, your Macs, or what is installed on them. The one request the control
+plane sends us is a certificate signing request, when it sets up an Apple push certificate through
+our signing service. That request carries no fleet data. The next section describes what the agent
+reports within the deployment you operate. The remaining sections cover the website.
 
 ## Agent data in your deployment
 
 The BrewMDM agent reports to the control plane your organisation runs. That data stays inside the
-deployment you operate. The agent reports the following.
+deployment you operate. These are the main things it reports.
 
 - **Homebrew inventory:** four fixed read-only commands report what is installed, details of the
-  formulae named in your policy, what is outdated, and the installed Homebrew version. It reports at
-  startup and after it detects that the inventory changed.
+  formulae named in your policy, what is outdated, and the installed Homebrew version. It also
+  reports which formulae depend on which. It reports at startup and after it detects that the
+  inventory changed.
 - **Device facts:** macOS version and build; model, chip, architecture, memory, storage capacity and
   free space; serial number; uptime, last boot time, locale and time zone; installed configuration
-  profiles; and security posture. The security posture covers System Integrity Protection, FileVault,
-  Gatekeeper, the firewall, Secure Boot, XProtect version, and the privacy grants available to the
-  daemon. Device facts are reported at startup and then every six hours after a successful report.
-- **Brew command telemetry:** an aggregate of classified `brew` command and argument shapes, with a
-  count and last-run time for each category. The user-origin window is sent every five minutes.
-- **Endpoint log streaming, if an Owner authorises it:** closed-code records about endpoint activity
-  and delivery state. These records do not include a message body, path, origin, credential,
-  manifest, package content, identifier, digest, version, or arbitrary attribute.
+  profiles; whether Apple's Command Line Tools are installed; and security settings. Those settings
+  are System Integrity Protection, FileVault, Gatekeeper, the firewall, Secure Boot, the XProtect
+  version, and whether the agent has Full Disk Access and App Management permission. Device facts are
+  reported at startup and then every six hours after a successful report.
+- **Counts of `brew` commands:** how often each kind of `brew` command ran, and when it last ran.
+  This covers commands that BrewMDM runs and commands that people run themselves. Counts of commands
+  people run themselves are sent every five minutes.
+- **Results of work your administrators set up:** the results and printed output of scripts and other
+  operations, custom attribute values, and, for app updates you manage, whether an app is running and
+  how far its update has got.
+- **Diagnostic logs, if an Owner turns them on:** for a limited time, records of what the BrewMDM
+  agent itself did and whether delivery worked. Each record is made of codes from a fixed list, with a
+  time. It holds no message text, file path, web address, credential, manifest, package content,
+  identifier, checksum, version or other free-form field.
 
 The agent deliberately does not collect file contents, browsing activity, or keystrokes. It has no
-remote shell. Command telemetry does not keep command arguments, command output, package names,
-working directories, environment values, or raw command text. An unknown `brew` subcommand is
-recorded as `other`; the source text is discarded.
+remote shell. Scripts that your administrators write are separate: their output goes to your control
+plane, so it holds whatever the script prints.
 
-### Command telemetry and the opt-out
+### Counting `brew` commands, and the opt-out
 
-Command telemetry uses a closed vocabulary. It records only the generated subcommand and
-argument-shape categories, plus aggregate counts and timestamps. It does not capture a command line
-for someone to read later.
+The agent sorts each command into a kind from a fixed list: the subcommand, such as `install`, and
+the general form of what followed it. It keeps that kind, a count and a time. It does not keep the
+command as typed, its arguments or output, package names, working directories or environment values.
+A subcommand it does not recognise is counted as `other`, and what was typed is discarded.
 
-User-origin command telemetry is enabled by default for a fleet. An Owner can disable it for the
-whole fleet. When the agent receives that decision, it closes the local observation point and purges
-pending user-origin counters. The agent keeps checking for a later Owner decision, so the same
-fleet-wide control can re-enable it without reinstalling the agent. This setting does not change
-telemetry for commands BrewMDM runs itself.
+Counting the commands that people run themselves is on by default for the whole fleet. An Owner (the
+highest console role in your deployment) can turn it off for every Mac at once. When an agent
+receives that decision, it stops watching for those commands and deletes the counts it has not yet
+sent. It keeps checking, so an Owner can turn counting back on without reinstalling the agent. The
+opt-out does not stop BrewMDM counting the commands it runs itself.
 
 ## Analytics and cookies
 

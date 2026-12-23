@@ -40,8 +40,8 @@ it instead of an afterthought.
 
 ## What it is not
 
-It is not a hosted service, and there is no account to create here. It has no telemetry, and
-nothing about your fleet reaches us. The one request the control plane sends us is a certificate
+It is not a hosted service, and there is no account to create here. It sends no telemetry to M7KNI,
+and nothing about your fleet reaches us. The one request the control plane sends us is a certificate
 signing request, when it sets up an Apple push certificate through our signing service. That request
 carries no fleet data.
 
