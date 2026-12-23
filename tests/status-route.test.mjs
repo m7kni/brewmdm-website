@@ -146,11 +146,16 @@ function page(answers) {
   const cells = { website: cell("website"), signing: cell("signing") };
   const note = { textContent: "" };
   const listeners = {};
+  const button = {
+    hidden: true,
+    textContent: "Pause updates",
+    addEventListener: (name, run) => void (listeners[name] = run),
+  };
   let tick;
   const document = {
     visibilityState: "visible",
     querySelectorAll: () => Object.values(cells),
-    querySelector: () => note,
+    querySelector: (selector) => (selector === "[data-status-pause]" ? button : note),
     addEventListener: (name, run) => void (listeners[name] = run),
   };
   vm.runInNewContext(readFileSync(new URL("../docs/javascripts/status.js", import.meta.url), "utf8"), {
@@ -162,7 +167,8 @@ function page(answers) {
     fetch: async () => answers.shift()(),
   });
   const settle = () => new Promise((resolve) => setImmediate(resolve));
-  return { cells, note, settle, tick: () => tick(), show: () => listeners.visibilitychange() };
+  const press = () => listeners.click();
+  return { cells, note, button, press, settle, tick: () => tick(), show: () => listeners.visibilitychange() };
 }
 
 test("the page drops a state it can no longer read", async () => {
@@ -194,4 +200,32 @@ test("the page drops a state it can no longer read", async () => {
   await settle();
   assert.equal(cells.website.textContent, "– Unknown", "a page returned to waits for a fresh read");
   release(new Response("", { status: 503 }));
+});
+
+test("a reader can pause the updates, and a paused page shows no earlier state", async () => {
+  const up = () =>
+    Response.json({ components: { website: "up", signing: "up" }, readAt: "2026-01-01T00:00:00.000Z" });
+  let release;
+  const answers = [up, () => new Promise((resolve) => void (release = resolve)), up];
+  const { cells, note, button, press, settle, tick, show } = page(answers);
+  await settle();
+  assert.equal(button.hidden, false, "the control appears once the script runs");
+
+  tick();
+  press();
+  assert.equal(button.textContent, "Resume updates");
+  assert.equal(cells.website.textContent, "– Unknown");
+  assert.match(note.textContent, /paused/u);
+  release(up());
+  tick();
+  show();
+  await settle();
+  assert.equal(cells.website.textContent, "– Unknown", "a read already under way changes nothing");
+  assert.match(note.textContent, /paused/u);
+  assert.equal(answers.length, 1, "nothing is read while paused");
+
+  press();
+  await settle();
+  assert.equal(button.textContent, "Pause updates");
+  assert.equal(cells.website.textContent, "■ Working");
 });
