@@ -277,7 +277,7 @@
 {% block content %}
   {% if not_found or (page.meta and page.meta.brew_chrome) %}
 <div class="brew">
-<div class="brew-main brew-prose">
+<div class="brew-main brew-prose{% if page and page.meta and page.meta.brew_wide %} brew-prose--wide{% endif %}">
 
     {{ not_found or super() }}
 
