@@ -13,7 +13,10 @@ BrewMDM is made by M7KNI Ltd. There is no support desk yet, because there is not
 support — but every address on this page is read by the people who build it, and you will get a
 person rather than a ticket number.
 
-## General enquiries
+<div class="brew-cards brew-cards--two" markdown>
+<div class="brew-card" markdown>
+
+## <span class="brew-ico brew-ico--envelope" aria-hidden="true"></span>General enquiries
 
 **[hello@brewmdm.app](mailto:hello@brewmdm.app)** is the address for anything about BrewMDM itself:
 what it does, whether it would fit your fleet, when it ships, and what you would need from it before
@@ -23,7 +26,10 @@ this stage, so do not hold off on the grounds that it is not released.
 We answer in English, usually within a couple of working days. We are in the UK, so a message sent
 in the American afternoon is read the next morning.
 
-## Security reports
+</div>
+<div class="brew-card" markdown>
+
+## <span class="brew-ico brew-ico--shield" aria-hidden="true"></span>Security reports
 
 Send anything that looks like a vulnerability to **[security@m7kni.com](mailto:security@m7kni.com)**,
 which is the address published in the
@@ -31,18 +37,27 @@ which is the address published in the
 a reasonable window to fix an issue before publishing it. We do not run a paid bounty programme, and
 we will credit you by whatever name you ask for.
 
-## Press and analysts
+</div>
+<div class="brew-card" markdown>
+
+## <span class="brew-ico brew-ico--megaphone" aria-hidden="true"></span>Press and analysts
 
 Press enquiries also go to [hello@brewmdm.app](mailto:hello@brewmdm.app) — put "press" in the subject
 line and it gets routed. We can supply the logo and product screenshots, and we would rather answer
 a question than have it guessed at.
 
-## Data protection
+</div>
+<div class="brew-card" markdown>
+
+## <span class="brew-ico brew-ico--user" aria-hidden="true"></span>Data protection
 
 M7KNI Ltd is the data controller for this website. Requests about personal data — a copy of what we
 hold, correction, deletion, or withdrawing consent — go to
 [hello@brewmdm.app](mailto:hello@brewmdm.app) and are answered within one month, free of charge. The
 [privacy page](/privacy/) sets out what is held and on what basis.
+
+</div>
+</div>
 
 ## Postal address
 
