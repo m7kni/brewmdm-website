@@ -11,6 +11,14 @@
 {% block extrahead %}
   {{ super() }}
 
+  {# Match the two-column .brew-split layout. In one column the text paints
+     first and the screenshot below it can wait. Keep the hidden theme idle. #}
+  {% if page.meta and page.meta.brew_hero_shot %}
+    {% for theme in ["light", "dark"] %}
+      <link rel="preload" as="image" href="/assets/shots/{{ page.meta.brew_hero_shot }}-{{ theme }}.webp" media="(width > 60rem) and (prefers-color-scheme: {{ theme }})" fetchpriority="high">
+    {% endfor %}
+  {% endif %}
+
   {# Cloudflare Zaraz, loaded explicitly rather than by edge auto-injection.
      Carries analytics AND the cookie consent banner, so if it does not load,
      neither exists. `autoInjectScript` is false on this zone - the two

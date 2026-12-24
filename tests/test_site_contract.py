@@ -15,6 +15,7 @@ from textwrap import dedent
 from urllib.parse import urlsplit
 
 from scripts import finalize_sitemap, markdown_twins
+from scripts.check_release_copy import text_content
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -45,14 +46,6 @@ def build_site() -> Path:
     # After the build, as `just site` does: `zensical build --clean` wipes site/.
     markdown_twins.write(ROOT / "site")
     return ROOT / "site"
-
-
-def text_content(markup: str) -> str:
-    """The text a crawler sees with scripting off."""
-    body = markup[markup.index("<body") :]
-    body = re.sub(r"<script.*?</script>", " ", body, flags=re.DOTALL)
-    body = re.sub(r"<style.*?</style>", " ", body, flags=re.DOTALL)
-    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)).strip()
 
 
 def headings(markup: str) -> list[tuple[int, str]]:

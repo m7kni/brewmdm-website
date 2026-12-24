@@ -6,6 +6,7 @@ hide:
   - toc
 brew_chrome: true
 brew_wide: true
+brew_hero_shot: devices
 ---
 
 # Features

@@ -13,7 +13,7 @@ from html import unescape
 from pathlib import Path
 
 import markdown
-from test_site_contract import ROOT, build_site, read, text_content
+from test_site_contract import ROOT, build_site, read
 
 from scripts import markdown_twins
 from scripts.check_release_copy import (
@@ -21,8 +21,11 @@ from scripts.check_release_copy import (
     HEADING,
     LABELS,
     PRERELEASE,
+    about_html_section,
+    about_markdown_section,
     check,
     release_copy,
+    text_content,
 )
 from scripts.check_release_copy import (
     markdown_twins as published_twins,
@@ -31,9 +34,9 @@ from scripts.check_release_copy import (
 
 class ReleaseStatusTests(unittest.TestCase):
     def assert_about_markdown(self, page: str, statement: str, links: dict[str, str]) -> None:
-        _, heading, rest = page.partition(f"\n{HEADING}\n")
-        self.assertTrue(heading, f"missing {HEADING}")
-        section = rest.split("\n## ", 1)[0].strip()
+        section = about_markdown_section(page)
+        if section is None:
+            self.fail(f"missing {HEADING}")
         copy, _, link_list = section.partition("\n\n")
         self.assertEqual(copy, statement)
         self.assertCountEqual(
@@ -41,17 +44,14 @@ class ReleaseStatusTests(unittest.TestCase):
         )
 
     def assert_about_html(self, page: str, statement: str, links: dict[str, str]) -> None:
-        section = re.search(
-            r'<h2 id="self-host-release-status">.*?</h2>(.*?)<h2\b', page, re.DOTALL
-        )
-        if section is None:
+        body = about_html_section(page)
+        if body is None:
             self.fail(f"missing {HEADING} section in built About page")
-        body = section.group(1)
         actual = re.findall(r'<a href="([^"]+)">([^<]+)</a>', body)
         actual_links = [(unescape(label), unescape(url)) for url, label in actual]
         self.assertCountEqual(actual_links, list(links.items()))
         self.assertEqual(
-            text_content("<body>" + body),
+            text_content(body),
             " ".join([statement, *(label for label, _ in actual_links)]),
         )
 
