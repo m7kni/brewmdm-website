@@ -36,7 +36,7 @@ jobs:
           python-version: "3.15"
 
       - name: Install just
-        uses: rknightion/.github/.github/actions/setup-just@48053f28285f785efb61965a7dbb265e4cc76e90 # v1.64.4
+        uses: rknightion/.github/.github/actions/setup-just@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
@@ -68,7 +68,7 @@ jobs:
       # Placed after the build so an OpenBao outage does not burn a build first;
       # a failure here is infrastructure, not the commit.
       - name: Read the deploy credential from OpenBao
-        uses: rknightion/.github/.github/actions/bao-secret@48053f28285f785efb61965a7dbb265e4cc76e90 # v1.64.4
+        uses: rknightion/.github/.github/actions/bao-secret@296391240ac63a6a9b2d9a1682ff0fe0d96e04f6 # v1.65.0
         with:
           role: brewmdm-website
           path: brewmdm/website
