@@ -55,6 +55,15 @@ class ReleaseStatusTests(unittest.TestCase):
             " ".join([statement, *(label for label, _ in actual_links)]),
         )
 
+    def test_about_section_ends_at_the_next_second_level_heading(self) -> None:
+        markdown_page = "## Before\nOld\n## Self-host release status\n\nCurrent\n\n## After\nOther"
+        html_page = (
+            '<h2>Before</h2>Old<h2 id="self-host-release-status">Self-host release status</h2>'
+            '<p>Current</p><h2 id="after">After</h2>Other'
+        )
+        self.assert_about_markdown(markdown_page, "Current", {})
+        self.assert_about_html(html_page, "Current", {})
+
     def test_declared_release_status_reaches_public_output(self) -> None:
         declaration = read("release-status.toml")
         statement, links = release_copy(declaration)

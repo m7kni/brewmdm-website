@@ -63,6 +63,38 @@ def headings(markup: str) -> list[tuple[int, str]]:
 
 
 class SiteContractTests(unittest.TestCase):
+    def test_text_content_accepts_fragments_and_ignores_document_metadata(self) -> None:
+        fragment = "<p>First <b>word</b></p><style>hidden</style><script>hidden</script> last"
+        self.assertEqual(text_content(fragment), "First word last")
+        document = f"<head><title>Metadata</title></head><body>{fragment}</body>"
+        self.assertEqual(text_content(document), "First word last")
+
+    def test_first_screenshot_is_preloaded_for_the_matching_theme_only(self) -> None:
+        for page, shot in (("features", "devices"), ("about", "packages")):
+            with self.subTest(page=page):
+                html = (build_site() / page / "index.html").read_text(encoding="utf-8")
+                head = html.split("</head>", 1)[0]
+                hints = [
+                    line
+                    for line in head.splitlines()
+                    if "<link " in line and 'href="/assets/shots/' in line
+                ]
+                self.assertEqual(len(hints), 2)
+                first, *later = re.findall(
+                    r'<figure class="brew-shot">.*?</figure>', html, re.DOTALL
+                )
+                for theme in ("light", "dark"):
+                    url = f"/assets/shots/{shot}-{theme}.webp"
+                    hint = next(h for h in hints if f'href="{url}"' in h)
+                    self.assertIn('rel="preload"', hint)
+                    self.assertIn('as="image"', hint)
+                    self.assertIn('fetchpriority="high"', hint)
+                    media = f"(width > 60rem) and (prefers-color-scheme: {theme})"
+                    self.assertIn(f'media="{media}"', hint)
+                    self.assertIn(f'href="{url}"><img src="{url}"', first)
+                for image in re.findall(r"<img [^>]+>", "".join(later)):
+                    self.assertIn('loading="lazy"', image)
+
     def test_every_analytics_collector_is_disclosed(self) -> None:
         template = read("overrides", "main.html")
         site = urlsplit(tomllib.loads(read("zensical.toml"))["project"]["site_url"])
