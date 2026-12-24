@@ -191,6 +191,23 @@ class SiteContractTests(unittest.TestCase):
         self.assertNotIn("ci-fleet", deploy_workflow)
         self.assertNotIn("self-hosted", deploy_workflow)
 
+    def test_workflow_fixtures_depend_on_their_own_setup(self) -> None:
+        workflow = read(".github", "workflows", "workflow-policy.yml")
+        steps = workflow.split("\n      - name: ")
+        for setup, tool, fixture in (
+            ("engine", "git -C candidate cat-file", "python3 -I"),
+            ("lint_setup", "tar -xzf", "undeclared-fixture-input"),
+        ):
+            with self.subTest(setup=setup):
+                prepare = next(step for step in steps if tool in step)
+                prove = next(step for step in steps if fixture in step)
+                self.assertIn(f"\n        id: {setup}\n", prepare)
+                condition = "!cancelled() && steps." + setup + ".outcome == 'success'"
+                self.assertIn("if: ${{ " + condition + " }}\n", prove)
+        # A lint failure still leaves a working binary for the fixture.
+        lint = next(step for step in steps if ".github/workflows/*" in step)
+        self.assertNotIn("tar -xzf", lint)
+
     def test_deploy_log_masks_the_private_route_and_lists_no_identifier(self) -> None:
         # The log of a public repository is public. The runner prints a variable, and an action
         # input's default, as they are, and masks a secret, so the reader's private inputs are
