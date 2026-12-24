@@ -45,6 +45,7 @@ body,
   text-decoration: underline;
 }
 
+[data-theme="light"] .md-typeset a:focus-visible, .md-typeset a.brew-button:focus-visible { color: var(--color-fg-on-nav-selected); }
 .md-typeset :is(a, button, input, textarea):focus-visible,
 :is(.brew-masthead, .brew-footer) :is(a, button):focus-visible {
   outline: 2px solid var(--color-bg-accent);

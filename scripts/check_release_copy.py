@@ -147,18 +147,23 @@ def release_copy(declaration: str) -> tuple[str, dict[str, str]]:
 
 
 def text_content(markup: str) -> str:
-    """The text a crawler sees with scripting off."""
+    """Visible text with scripting off, using the whole fragment when there is no body."""
     body = markup[markup.index("<body") :] if "<body" in markup else markup
     body = re.sub(r"<script.*?</script>", " ", body, flags=re.DOTALL)
     body = re.sub(r"<style.*?</style>", " ", body, flags=re.DOTALL)
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", body)).strip()
 
 
-def about_markdown_problems(page: str, statement: str, links: dict[str, str]) -> list[str]:
+def about_markdown_section(page: str) -> str | None:
     _, heading, rest = page.partition(f"\n{HEADING}\n")
-    if not heading:
+    return rest.split("\n## ", 1)[0].strip() if heading else None
+
+
+def about_markdown_problems(
+    section: str | None, statement: str, links: dict[str, str]
+) -> list[str]:
+    if section is None:
         return [f"Markdown About is missing {HEADING}"]
-    section = rest.split("\n## ", 1)[0].strip()
     copy, _, link_list = section.partition("\n\n")
     problems = []
     if copy != statement:
@@ -175,11 +180,9 @@ def about_html_section(page: str) -> str | None:
     return section.group(1) if section else None
 
 
-def about_html_problems(page: str, statement: str, links: dict[str, str]) -> list[str]:
-    section = re.search(r'<h2 id="self-host-release-status">.*?</h2>(.*?)<h2\b', page, re.DOTALL)
-    if section is None:
+def about_html_problems(body: str | None, statement: str, links: dict[str, str]) -> list[str]:
+    if body is None:
         return [f"built About page is missing the {HEADING} section"]
-    body = section.group(1)
     actual = [
         (unescape(label), unescape(url))
         for url, label in re.findall(r'<a href="([^"]+)">([^<]+)</a>', body)
@@ -188,7 +191,7 @@ def about_html_problems(page: str, statement: str, links: dict[str, str]) -> lis
     if sorted(actual) != sorted(links.items()):
         problems.append("built About links differ from the declared targets")
     expected_text = " ".join([statement, *(label for label, _ in actual)])
-    if text_content("<body>" + body) != expected_text:
+    if text_content(body) != expected_text:
         problems.append("built About section text differs from the declared statement")
     return problems
 
@@ -271,17 +274,17 @@ def check(site: Path, declaration: str, twins: dict[str, str]) -> list[str]:
             "the site config does not build the About page that carries the release status"
         )
     else:
-        about_markup = decode(about.read_bytes())
-        problems += about_html_problems(about_markup, statement, links)
-        section_claims = claims(html_view(about_html_section(about_markup) or ""))
+        section = about_html_section(decode(about.read_bytes()))
+        problems += about_html_problems(section, statement, links)
+        section_claims = claims(html_view(section or ""))
     twin = twins.get("/about/")
     twin_section_claims = 0
     if twin is None:
         problems.append("the Markdown twin has no About page")
     else:
-        problems += about_markdown_problems(twin, statement, links)
-        _, heading, rest = twin.partition(f"\n{HEADING}\n")
-        twin_section_claims = claims(rest.split("\n## ", 1)[0]) if heading else 0
+        twin_section = about_markdown_section(twin)
+        problems += about_markdown_problems(twin_section, statement, links)
+        twin_section_claims = claims(twin_section or "")
     # The sentence is allowed once, inside About's release section, and only when qualified.
     expected_in_section = 1 if qualified else 0
     for path, html in pages.items():
