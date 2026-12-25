@@ -495,6 +495,46 @@ class SiteContractTests(unittest.TestCase):
             ROOT / "docs" / "changelog" / "index.md",
         )
 
+    def test_built_site_exposes_a_visible_public_source_link_without_private_repos(self) -> None:
+        site = build_site()
+        public_repos = frozenset(
+            {
+                "brewmdm-control-plane",
+                "brewmdm-macos-agent",
+                "brewmdm-linux-agent",
+                "brewmdm-agent-core",
+                "brewmdm-protocol",
+                "brewmdm-signing-service",
+                "brewmdm-website",
+            }
+        )
+        private_repos = ("brewmdm-environments", "brewmdm-docs", "brewmdm-terraform-provider")
+
+        for page in ("index.html", "features/index.html", "contact/index.html"):
+            html = (site / page).read_text(encoding="utf-8")
+            footer = html.split('<footer class="brew-footer">', 1)[1].split("</footer>", 1)[0]
+            self.assertIn('<a href="https://github.com/brewmdm">GitHub</a>', footer, page)
+
+        for artifact in (*site.rglob("*.html"), *site.rglob("*.md"), site / "llms.txt"):
+            text = artifact.read_text(encoding="utf-8")
+            where = artifact.relative_to(site).as_posix()
+            for private_repo in private_repos:
+                self.assertNotIn(private_repo, text, f"{where} references private {private_repo}")
+            for owner, repo in re.findall(
+                r"https://github\.com/(m7kni|brewmdm)/([A-Za-z0-9_.-]+)",
+                text,
+            ):
+                self.assertEqual(
+                    owner,
+                    "m7kni",
+                    f"{where} links unexpected GitHub owner {owner}/{repo}",
+                )
+                self.assertIn(
+                    repo,
+                    public_repos,
+                    f"{where} links unverified repository {owner}/{repo}",
+                )
+
 
 class StaticAssetsTests(unittest.TestCase):
     """The site is static assets, with one script for the status route and the long-cached paths."""
@@ -875,6 +915,15 @@ class AgentReadinessTests(unittest.TestCase):
         self.assertIn("bad one for", llms)
         self.assertIn("fabricated", llms)
 
+    def test_built_llms_txt_states_public_source_and_prerelease_status(self) -> None:
+        llms = (build_site() / "llms.txt").read_text(encoding="utf-8")
+        normalised = " ".join(llms.split()).lower()
+
+        self.assertNotIn("no public repository", normalised)
+        self.assertIn("not released", normalised)
+        self.assertIn("no download", normalised)
+        self.assertIn("https://github.com/brewmdm", llms)
+
 
 class ServerRenderedContentTests(unittest.TestCase):
     """What a crawler with no JavaScript sees."""
@@ -934,6 +983,18 @@ class ServerRenderedContentTests(unittest.TestCase):
         self.assertIn("security@m7kni.com", contact)
         self.assertIn("BH16 6FA", contact)
         self.assertIn("17385187", contact)
+
+    def test_the_contact_page_directs_ordinary_bugs_to_github_issues(self) -> None:
+        site = build_site()
+        html = (site / "contact" / "index.html").read_text(encoding="utf-8")
+        twin = (site / "contact" / "index.md").read_text(encoding="utf-8")
+        issues_url = "https://github.com/m7kni/brewmdm-control-plane/issues"
+
+        self.assertIn(f'href="{issues_url}"', html)
+        self.assertRegex(html, r'(?s)Security reports.*?href="mailto:security@[^"]+"')
+        self.assertIn(issues_url, twin)
+        self.assertIn("Do not open a public issue", " ".join(twin.split()))
+        self.assertIn("security.txt", twin)
 
     def test_the_privacy_policy_no_longer_claims_no_mailbox_is_published(self) -> None:
         privacy = read("docs", "privacy.md")
