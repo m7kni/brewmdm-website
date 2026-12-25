@@ -35,7 +35,8 @@ Send anything that looks like a vulnerability to **[security@m7kni.com](mailto:s
 which is the address published in the
 [security.txt](/.well-known/security.txt) for this domain and every other one we run. Please give us
 a reasonable window to fix an issue before publishing it. We do not run a paid bounty programme, and
-we will credit you by whatever name you ask for.
+we will credit you by whatever name you ask for. Ordinary bugs that are not security issues go to
+[GitHub issues](https://github.com/m7kni/brewmdm-control-plane/issues) instead.
 
 </div>
 <div class="brew-card" markdown>
@@ -57,6 +58,19 @@ hold, correction, deletion, or withdrawing consent — go to
 [privacy page](/privacy/) sets out what is held and on what basis.
 
 </div>
+</div>
+
+## Bug reports
+
+<div class="brew-callout" markdown>
+
+<span class="brew-ico brew-ico--bug" aria-hidden="true"></span>
+
+Report ordinary bugs on
+[GitHub issues](https://github.com/m7kni/brewmdm-control-plane/issues) rather than by email. Do not
+open a public issue for anything that looks like a security vulnerability; use the private security
+address listed above instead.
+
 </div>
 
 ## Postal address
