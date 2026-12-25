@@ -144,7 +144,7 @@ test("only reads are answered, and every other path is the asset server's", asyn
 function page(answers) {
   const cell = (name) => ({ textContent: "– Unknown", className: "", getAttribute: () => name });
   const cells = { website: cell("website"), signing: cell("signing") };
-  const note = { textContent: "" };
+  const note = { textContent: "The current state is read when the page opens, and needs JavaScript." };
   const listeners = {};
   const button = {
     hidden: true,
@@ -171,6 +171,22 @@ function page(answers) {
   return { cells, note, button, press, settle, tick: () => tick(), show: () => listeners.visibilitychange() };
 }
 
+test("the page says it is reading the checks before the first read finishes, and notes the retry on failure", async () => {
+  let release;
+  const { cells, note, settle } = page([() => new Promise((resolve) => (release = resolve))]);
+  assert.equal(cells.website.textContent, "– Unknown");
+  assert.equal(cells.signing.textContent, "– Unknown");
+  assert.match(note.textContent, /reading the checks/iu);
+  assert.doesNotMatch(note.textContent, /needs JavaScript/u);
+
+  release(new Response("", { status: 503 }));
+  await settle();
+  assert.equal(cells.website.textContent, "– Unknown");
+  assert.equal(cells.signing.textContent, "– Unknown");
+  assert.match(note.textContent, /could not be read/u);
+  assert.match(note.textContent, /every minute/iu);
+});
+
 test("the page drops a state it can no longer read", async () => {
   const read = (website, signing) => () =>
     Response.json({ components: { website, signing }, readAt: "2026-01-01T00:00:00.000Z" });
@@ -190,6 +206,7 @@ test("the page drops a state it can no longer read", async () => {
   assert.equal(cells.website.textContent, "– Unknown");
   assert.equal(cells.signing.textContent, "– Unknown");
   assert.match(note.textContent, /could not be read/u);
+  assert.match(note.textContent, /every minute/iu);
 
   tick();
   await settle();
