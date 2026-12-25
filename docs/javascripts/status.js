@@ -44,7 +44,7 @@
         if (mine === latest) show(body.components, "Last read at " + readAt.toLocaleTimeString() + ".");
       })
       .catch(function () {
-        if (mine === latest) show({}, "The checks could not be read just now.");
+        if (mine === latest) show({}, "The checks could not be read just now. This page tries again every minute.");
       });
   }
 
@@ -77,5 +77,6 @@
       show({}, "Updates are paused. Resume them to read the checks.");
     });
   }
+  show({}, "Reading the checks.");
   refresh();
 })();
