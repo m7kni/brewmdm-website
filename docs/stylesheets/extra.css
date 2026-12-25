@@ -333,7 +333,6 @@ a.brew-lockup:hover {
 /* Zero renders as a dim figure, never as empty furniture. */
 .md-typeset .brew-num--zero { color: var(--color-fg-muted); }
 .md-typeset .brew-num--warn { color: var(--color-status-warn); font-weight: var(--font-weight-semibold); }
-.md-typeset .brew-num--fail { color: var(--color-status-fail); font-weight: var(--font-weight-semibold); }
 
 .md-typeset .brew-host {
   font-family: var(--font-family-mono);
@@ -384,11 +383,8 @@ a.brew-lockup:hover {
 
 .md-typeset .brew-meter i { display: block; height: 100%; width: 0; }
 .md-typeset .brew-meter--warn i { background: var(--color-status-warn); }
-.md-typeset .brew-meter--fail i { background: var(--color-status-fail); }
-.md-typeset .brew-meter[data-fill="24"] i { width: 24%; }
 .md-typeset .brew-meter[data-fill="38"] i { width: 38%; }
 .md-typeset .brew-meter[data-fill="48"] i { width: 48%; }
-.md-typeset .brew-meter[data-fill="82"] i { width: 82%; }
 
 /* Shape and word, never colour alone. */
 .md-typeset .brew-status {
@@ -451,14 +447,6 @@ a.brew-lockup:hover {
 }
 
 .md-typeset .brew-row:first-child { border-top-color: var(--color-border-strong); }
-
-.md-typeset .brew-row__num {
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  letter-spacing: var(--tracking-label);
-  color: var(--color-fg-muted);
-}
 
 .md-typeset .brew-row__title {
   margin: 0;
