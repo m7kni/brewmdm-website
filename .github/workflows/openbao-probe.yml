@@ -31,8 +31,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: rknightion/.github
-          # renovate: rknightion/.github v1.67.1 (must equal the bao-secret pin below)
-          ref: 565a17310d5329160c7fcedacd5c4e1006db71b3
+          # renovate: rknightion/.github v1.67.2 (must equal the bao-secret pin below)
+          ref: 97bf28985eafdc3d0eeddeff9c639e27c7a04ecf
           path: bao-source
           persist-credentials: false
           sparse-checkout: .github/actions/bao-secret/action.yml
@@ -60,7 +60,7 @@ jobs:
 
       - name: Assert role denial and read the canary from OpenBao
         id: bao
-        uses: rknightion/.github/.github/actions/bao-secret@565a17310d5329160c7fcedacd5c4e1006db71b3 # v1.67.1
+        uses: rknightion/.github/.github/actions/bao-secret@97bf28985eafdc3d0eeddeff9c639e27c7a04ecf # v1.67.2
         with:
           role: ${{ steps.inputs.outputs.role }}
           path: ${{ steps.inputs.outputs.path }}
