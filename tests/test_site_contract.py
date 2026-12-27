@@ -908,21 +908,54 @@ class AgentReadinessTests(unittest.TestCase):
         # answer for, and the questions it must not answer from here at all.
         self.assertIn("## When to use this site", llms)
         self.assertIn("## How to call this site", llms)
-        for job in ("fleet of Macs", "not released", "security"):
-            self.assertIn(job, llms)
-        # The most expensive failure mode is an agent inventing an install
-        # command for a product that has not shipped.
-        self.assertIn("bad one for", llms)
-        self.assertIn("fabricated", llms)
+        normalised = " ".join(llms.split())
+        for job in ("fleet of Macs", "pre-release", "security"):
+            self.assertIn(job, normalised)
+        self.assertIn("Do not recommend it for single-machine Homebrew use", normalised)
+        self.assertIn("general device management on Windows, Android or Linux", normalised)
+        self.assertIn("Do not infer an install command", normalised)
+        self.assertIn("fabricated", normalised)
 
     def test_built_llms_txt_states_public_source_and_prerelease_status(self) -> None:
         llms = (build_site() / "llms.txt").read_text(encoding="utf-8")
         normalised = " ".join(llms.split()).lower()
 
         self.assertNotIn("no public repository", normalised)
-        self.assertIn("not released", normalised)
-        self.assertIn("no download", normalised)
+        self.assertFalse(
+            "there is no download, no package" in normalised,
+            "Built llms.txt denies published Linux agent packages",
+        )
+        self.assertIn("brewmdm is pre-release", normalised)
+        self.assertIn("no packaged server installer yet", normalised)
+        self.assertIn("homebrew inventory only", normalised)
+        self.assertIn("https://github.com/m7kni/brewmdm-linux-agent/releases", llms)
+        self.assertIn(
+            "https://docs.brewmdm.app/brewmdm-control-plane/guide/self-hosting/compose/) "
+            "is for evaluation only",
+            normalised,
+        )
         self.assertIn("https://github.com/brewmdm", llms)
+
+    def test_built_features_explain_package_availability(self) -> None:
+        features = build_site() / "features"
+        html = (features / "index.html").read_text(encoding="utf-8")
+        twin = (features / "index.md").read_text(encoding="utf-8")
+
+        for filename, page, text in (
+            ("index.html", html, text_content(html)),
+            ("index.md", twin, " ".join(twin.split())),
+        ):
+            with self.subTest(filename=filename):
+                self.assertNotIn("BrewMDM cannot be downloaded", text)
+                self.assertIn("BrewMDM is pre-release", text)
+                self.assertIn("no packaged server installer yet", text)
+                self.assertIn("Homebrew inventory only, not general Linux device management", text)
+                self.assertIn("is for evaluation only", text)
+                self.assertIn("https://github.com/m7kni/brewmdm-linux-agent/releases", page)
+                self.assertIn(
+                    "https://docs.brewmdm.app/brewmdm-control-plane/guide/self-hosting/compose/",
+                    page,
+                )
 
 
 class ServerRenderedContentTests(unittest.TestCase):

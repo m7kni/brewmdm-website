@@ -78,7 +78,9 @@ class ReleaseStatusTests(unittest.TestCase):
             self.assertIn(PRERELEASE, text_content(homepage))
             self.assertIn(PRERELEASE, markdown["/"])
             llms = " ".join((site / "llms.txt").read_text(encoding="utf-8").split())
-            self.assertIn("it is not released. There is no download", llms)
+            self.assertIn(
+                "BrewMDM is pre-release. There is no packaged server installer yet.", llms
+            )
             block = re.search(
                 r'<script type="application/ld\+json">(.*?)</script>', homepage, re.DOTALL
             )
@@ -90,7 +92,7 @@ class ReleaseStatusTests(unittest.TestCase):
                 if node["@type"] == "SoftwareApplication"
             )
             self.assertEqual(
-                software["releaseNotes"], "Pre-release. Not yet available to download."
+                software["releaseNotes"], "Pre-release. No packaged server release yet."
             )
             self.assertFalse({"downloadUrl", "installUrl", "softwareVersion"} & software.keys())
 

@@ -20,8 +20,8 @@ Homebrew, through an agent of its own.
 
 What a device accepts depends on its OS version and on how it was enrolled.
 
-BrewMDM is pre-release. There is no public self-host download yet. The release status lives on the
-[about page](/about/#self-host-release-status).
+BrewMDM is pre-release. There is no packaged server installer yet. See the
+[about page](/about/#self-host-release-status) for the self-host release status.
 
 </div>
 <figure class="brew-shot">
@@ -33,7 +33,11 @@ BrewMDM is pre-release. There is no public self-host download yet. The release s
 
 ## What is built so far
 
-BrewMDM cannot be downloaded yet, so this is where it stands. Last checked on 22 December 2026.
+The [published server image](https://docs.brewmdm.app/brewmdm-control-plane/guide/self-hosting/compose/)
+is for evaluation only. [Linux agent packages](https://github.com/m7kni/brewmdm-linux-agent/releases)
+are available for Homebrew inventory only, not general Linux device management.
+
+Last checked on 22 December 2026.
 
 - **✓ Built** means the feature is in BrewMDM's current code. Not every feature has been proven on every
   type of device yet.
@@ -146,7 +150,7 @@ BrewMDM cannot be downloaded yet, so this is where it stands. Last checked on 22
 | Terraform and OpenTofu provider | <span class="brew-status brew-status--warn">◐ In progress</span> |
 | Running on more than one server | <span class="brew-status brew-status--warn">◐ In progress</span> |
 | Homebrew on Linux | <span class="brew-status brew-status--warn">◐ In progress</span> |
-| Public self-host download | <span class="brew-plan">○ Planned</span> |
+| Packaged self-host release | <span class="brew-plan">○ Planned</span> |
 
 </div>
 </div>
