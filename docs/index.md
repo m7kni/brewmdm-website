@@ -114,7 +114,7 @@ hide:
 <div class="brew-row">
 <span class="brew-ico brew-ico--sliders" aria-hidden="true"></span>
 <h3 class="brew-row__title">Configure them declaratively</h3>
-<p class="brew-row__body">Send profiles and native declarations, checked against Apple’s schema first. See what each device reports back, not only what you sent.</p>
+<p class="brew-row__body">Send profiles and native declarations, with Apple payloads checked against Apple’s schema first. See what each device reports back, not only what you sent.</p>
 </div>
 <div class="brew-row">
 <span class="brew-ico brew-ico--shield" aria-hidden="true"></span>
