@@ -329,7 +329,7 @@ device needs their attention.
 
 ### <span class="brew-ico brew-ico--checks" aria-hidden="true"></span>Compliance
 
-Check devices against your rules. A missing or old reading is shown as unknown, never as a pass.
+Check devices against your rules. A missing or old reading is shown as unknown or stale, never as a pass.
 
 </div>
 <div class="brew-card" markdown>
