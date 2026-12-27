@@ -69,7 +69,7 @@ Last checked on 22 December 2026.
 
 | Feature | Mac | iPhone and iPad |
 | --- | --- | --- |
-| Configuration profiles, checked against Apple’s schema | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
+| Configuration profiles, with Apple payloads checked against Apple’s schema | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
 | Declarative Device Management (DDM) | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
 | DDM status reports and drift | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
 | Wi-Fi and VPN certificates (SCEP and ACME) | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
@@ -192,7 +192,7 @@ Share a page where people enrol their own Mac, or download a profile and install
 
 ### <span class="brew-ico brew-ico--file" aria-hidden="true"></span>Profiles and declarations
 
-Build or upload configuration profiles and native declarations. BrewMDM checks them against Apple's
+Build or upload configuration profiles and native declarations. BrewMDM checks Apple payloads against Apple's
 published schema for each platform before it sends them. Assign them to groups, and withdraw them when you
 no longer need them.
 
