@@ -4,10 +4,13 @@
 [![Release status](https://img.shields.io/badge/release-pre--release-ffbf47?style=flat&labelColor=07191c)](https://brewmdm.app/about/#self-host-release-status)
 [![Build site](https://github.com/m7kni/brewmdm-website/actions/workflows/ci.yml/badge.svg)](https://github.com/m7kni/brewmdm-website/actions/workflows/ci.yml)
 
-Public website for [BrewMDM](https://brewmdm.app/), an open-source, self-hosted MDM for
-Mac, iPhone and iPad with Homebrew management built in. BrewMDM is pre-release and there is no public
-self-host download yet; this repository publishes the product overview, features, status and policy
-pages. Product documentation is at [docs.brewmdm.app](https://docs.brewmdm.app/).
+Source for the [BrewMDM website](https://brewmdm.app/). BrewMDM is a pre-release, open-source,
+self-hosted MDM for Mac, iPhone and iPad with Homebrew management built in. The site publishes
+the [feature matrix](https://brewmdm.app/features/), the
+[self-host release status](https://brewmdm.app/about/#self-host-release-status) and the
+[component status](https://brewmdm.app/status/).
+For setup and day-to-day use, see the [product documentation](https://docs.brewmdm.app/).
+For the server and agents, see the [BrewMDM repositories](https://github.com/brewmdm).
 
 The site is built with [Zensical](https://zensical.org/) and served as Cloudflare Workers Static
 Assets: every page and file is answered from the built files in `site/`. One small script answers
