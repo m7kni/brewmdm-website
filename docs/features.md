@@ -127,7 +127,7 @@ Last checked on 22 December 2026.
 | --- | --- | --- |
 | Formula and cask inventory | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
 | Signed policy, enforced offline | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
-| Brewfiles and version locks | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
+| Brewfiles and advisory version locks | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
 | Staged updates in rings | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
 | Vulnerability matching | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
 
