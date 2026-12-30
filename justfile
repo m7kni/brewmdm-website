@@ -73,6 +73,7 @@ build: site
 # the full PR gate -- exactly what CI enforces, in CI's own step order
 [group('check')]
 check: fmt-check lint typecheck build release-copy test
+    PYTHONPATH=. uv run --locked python tests/site_contract_entry_point_proof.py
 
 # Sweep the lines this branch adds for identifiers that must not be published.
 [group('check')]
