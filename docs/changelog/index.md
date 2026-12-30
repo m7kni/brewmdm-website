@@ -9,9 +9,8 @@ brew_chrome: true
 
 # Changelog
 
-The main steps in BrewMDM, newest first. BrewMDM is still pre-release, so these are changes to its
-source rather than releases you can install. What works today, and what is still in progress, is on the
-[features page](/features/).
+The main steps in BrewMDM, newest first. BrewMDM is still pre-release. There is no packaged server
+installer yet. What works today, and what is still in progress, is on the [features page](/features/).
 
 ## December 2026 - into people's hands
 
