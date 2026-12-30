@@ -107,7 +107,8 @@ BrewMDM is pre-release. There is no public self-host download yet.
 The [features page](/features/) describes what BrewMDM does today and what is not ready yet. The
 [status page](/status/) shows whether our public services answer. The
 [documentation](https://docs.brewmdm.app/) covers setup, enrolment and day-to-day use as the product
-stands today. BrewMDM will be open source and self-hostable when it ships.
+stands today. The source is public. A server image is published for evaluation only, and there is no
+packaged server installer yet.
 
 ## Who makes it
 
