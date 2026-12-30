@@ -781,10 +781,6 @@ class ConsentBarTests(unittest.TestCase):
             self.assertIn(part, script)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 CONTENT_SIGNAL = "Content-Signal: search=yes, ai-input=yes, ai-train=yes"
 
 
@@ -1456,3 +1452,7 @@ class MarkdownRepresentationTests(unittest.TestCase):
                 markdown_twins.render(path, ROOT / source),
                 f"{twin.relative_to(site)} is not the rendering of {source}",
             )
+
+
+if __name__ == "__main__":
+    unittest.main()
