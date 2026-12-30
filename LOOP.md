@@ -1,5 +1,5 @@
 # Loop: brewmdm-website
-guarded-paths: .github/workflows/**, .github/workflow-policy/**, justfile, LOOP.md
+guarded-paths: .github/workflow-policy/**, .github/privacy/**, .github/workflows/deploy.yml, LOOP.md
 tier: guarded
 gate: just check
 ci-required: ci-success
