@@ -112,7 +112,7 @@
     bar.tabIndex = -1;
     bar.addEventListener("focusin", function (event) {
       var from = event.relatedTarget;
-      if (from && from !== document.body && !bar.contains(from)) bar.returnTo = from;
+      if (from && from !== document.body && !bar.contains(from)) bar.enteredFrom = from;
     });
     // Escape closes a bar that was reopened, leaving the stored choice alone.
     // On a first visit there is no choice to leave, so it stays.
@@ -121,13 +121,6 @@
       event.preventDefault();
       hide(bar);
     });
-    // The height changes with the viewport width and the text size.
-    if (window.ResizeObserver) {
-      new window.ResizeObserver(function () {
-        if (bar.classList.contains("is-open")) reserve(bar.offsetHeight);
-      }).observe(bar);
-    }
-
     document.body.appendChild(bar);
     return bar;
   }
@@ -139,7 +132,9 @@
      zaraz.showConsentModal(), which with hideModal set would reopen the
      centred blocking dialog this bar replaces. */
   function addManageControl() {
-    var host = document.querySelector(".md-copyright") || document.body;
+    // The corporate theme hides Material's footer.
+    var host = document.querySelector(".m7-footer") ||
+      document.querySelector(".md-copyright") || document.body;
     // Scoped to the host, NOT the whole document: the privacy page carries its
     // own in-content Manage cookies button, and a document-wide check would
     // read that as "this site ships its own" and leave every other page in the
@@ -158,26 +153,54 @@
      focus. Room at the end of the page lets the last links scroll clear of it,
      and scroll padding makes the browser scroll them clear on focus. */
   function reserve(height) {
-    var value = height ? height + "px" : "";
+    // Leave room for the focused control's outline as well as its box.
+    var value = height ? height + 4 + "px" : "";
     document.documentElement.style.scrollPaddingBottom = value;
     document.body.style.paddingBottom = value;
+    // Material's independently scrolling sidebars use the same clearance.
+    document.documentElement.style.setProperty("--m7-cookiebar-offset", value);
+  }
+
+  function keepFocusVisible(bar) {
+    if (bar.hidden || bar.classList.contains("m7-cookiebar--in-flow")) return;
+    var focused = document.activeElement;
+    if (!focused || focused === document.body || bar.contains(focused)) return;
+    // Scroll padding alone cannot move focus that was already behind the bar.
+    if (focused.getBoundingClientRect().bottom > bar.getBoundingClientRect().top) {
+      focused.scrollIntoView({ block: "nearest" });
+    }
+  }
+
+  function syncLayout(bar) {
+    if (bar.hidden) return;
+    var height = bar.offsetHeight;
+    // Give most of the screen to the page when text wraps or the view is short.
+    var inFlow = height > document.documentElement.clientHeight / 2;
+    var movingIntoFlow = inFlow && !bar.classList.contains("m7-cookiebar--in-flow");
+    bar.classList.toggle("m7-cookiebar--in-flow", inFlow);
+    reserve(inFlow ? 0 : height);
+    // A focused control moves to the end of the document along with the bar.
+    var focused = document.activeElement;
+    if (movingIntoFlow && bar.contains(focused)) {
+      focused.scrollIntoView({ block: focused === bar ? "start" : "nearest" });
+    }
+    keepFocusVisible(bar);
   }
 
   function show(bar) {
     bar.hidden = false;
-    reserve(bar.offsetHeight);
-    // Next frame, so the transition has a state to move from.
-    requestAnimationFrame(function () { bar.classList.add("is-open"); });
+    syncLayout(bar);
   }
 
   /* Never leave focus on a bar that is going away: it would fall to the body. */
   function handBackFocus(bar) {
-    var target = bar.returnTo;
+    var target = bar.returnTo || bar.enteredFrom;
     bar.returnTo = null;
+    bar.enteredFrom = null;
     if (!bar.contains(document.activeElement)) return;
     if (target && target.isConnected && target.getClientRects().length) {
       target.focus();
-      return;
+      if (document.activeElement === target) return;
     }
     var main = document.querySelector("main");
     if (!main) return;
@@ -186,20 +209,20 @@
   }
 
   function hide(bar) {
-    handBackFocus(bar);
     reserve(0);
-    bar.classList.remove("is-open");
-    // hidden removes it from the accessibility tree, but setting it in the same
-    // tick would cut the slide-out. 320ms matches the transition in
-    // shared/stylesheets/consent-bar.css.
-    setTimeout(function () {
-      if (!bar.classList.contains("is-open")) bar.hidden = true;
-    }, 320);
+    handBackFocus(bar);
+    bar.hidden = true;
   }
 
   function start() {
     var bar = build();
     addManageControl();
+    // Instant navigation replaces a page's footer without rerunning this script.
+    if (window.document$) window.document$.subscribe(addManageControl);
+    function updateLayout() { syncLayout(bar); }
+    if (window.ResizeObserver) new window.ResizeObserver(updateLayout).observe(bar);
+    window.addEventListener("resize", updateLayout);
+    document.addEventListener("focusin", function () { keepFocusVisible(bar); });
     if (!choiceMade()) show(bar);
 
     document.addEventListener("click", function (event) {
@@ -208,10 +231,11 @@
       event.preventDefault();
       show(bar);
       // Asked for, so take focus there. Not on the first visit's own opening.
-      // After focus(), so that focusin cannot replace it: not every browser
-      // focuses a button on click.
-      bar.focus({ preventScroll: true });
       bar.returnTo = trigger;
+      bar.focus({ preventScroll: true });
+      if (bar.classList.contains("m7-cookiebar--in-flow")) {
+        bar.scrollIntoView({ block: "start" });
+      }
     });
   }
 
