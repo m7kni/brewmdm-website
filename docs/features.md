@@ -111,7 +111,7 @@ Last checked on 22 December 2026.
 | --- | --- | --- |
 | App Store apps through Apps and Books | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
 | Managed app configuration | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--ok">✓ Built</span> |
-| Optional apps people choose to install | <span class="brew-status brew-status--warn">✓ Built</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
+| Optional apps people choose to install | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
 | Signed Mac packages | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
 | Mac self-service app | <span class="brew-status brew-status--ok">✓ Built</span> | <span class="brew-plan">–</span> |
 | BrewMDM app for iPhone and iPad | <span class="brew-plan">–</span> | <span class="brew-status brew-status--warn">◐ In progress</span> |
