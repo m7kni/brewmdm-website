@@ -705,18 +705,6 @@ a.brew-lockup:hover {
   .md-typeset .brew-dot { display: none; }
 }
 
-/* Map the vendored consent bar's legacy names without changing its source. */
-.m7-cookiebar {
-  --font-sans: var(--font-family-sans);
-  --color-surface: var(--color-bg-surface);
-  --color-border: var(--color-border-default);
-  --color-border-hover: var(--color-border-strong);
-  --color-ink-light: var(--color-fg-soft);
-  --color-accent: var(--color-bg-accent);
-  --color-accent-subtle: var(--color-bg-accent-soft);
-  --radius-sm: var(--radius-control);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .md-typeset *,
   .md-typeset *::before,
